@@ -1733,10 +1733,17 @@ function acharOuCriarMateria(nome, questoes) {
 }
 function instalarGuias() {
   const novos = [];
+  // Um pacote de conteúdo pode criar a matéria antes do pacote do edital (sem saber quantas questões ela tem na prova).
+  // O edital completa a quantidade e o peso das matérias que ainda estão com 0 questões, mesmo já instalado.
+  GUIAS.forEach(g => (g.materias || []).forEach(cfg => {
+    const m = state.materias.find(x => x.nome.trim().toLowerCase() === cfg.nome.toLowerCase());
+    if (m && !m.questoes && cfg.questoes) { m.questoes = cfg.questoes; if (!m.pesoManual && cfg.peso) m.peso = cfg.peso; }
+  }));
   GUIAS.forEach(g => {
     if (state.guiasInstalados.includes(g.id)) return;
     (g.materias || []).forEach(cfg => {
       const m = acharOuCriarMateria(cfg.nome, cfg.questoes);
+      if (!m.questoes && cfg.questoes) m.questoes = cfg.questoes;
       if (!m.pesoManual) m.peso = cfg.peso;
     });
     let n = 0, anterior = null;
