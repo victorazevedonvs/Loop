@@ -1,0 +1,43 @@
+// Loop — service worker: guarda o app para abrir sem internet.
+// Com internet, a página principal sempre vem nova do site (é assim que as atualizações chegam).
+// Ao mudar algum arquivo além do index.html, troque o número da VERSAO.
+const VERSAO = 'loop-1';
+const ARQUIVOS = ['./', './index.html', './manifest.webmanifest',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png',
+  './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/favicon-48.png'];
+
+self.addEventListener('install', ev => {
+  ev.waitUntil(caches.open(VERSAO).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', ev => {
+  ev.waitUntil(caches.keys()
+    .then(ks => Promise.all(ks.filter(k => k !== VERSAO).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', ev => {
+  const req = ev.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (req.mode === 'navigate') {
+    // página: tenta a versão nova (até 4 s); sem internet, usa a guardada
+    ev.respondWith((async () => {
+      const cache = await caches.open(VERSAO);
+      try {
+        const resp = await Promise.race([fetch(req, { cache: 'no-cache' }),
+          new Promise((_, nao) => setTimeout(() => nao(new Error('tempo')), 4000))]);
+        if (resp.ok) cache.put('./index.html', resp.clone());
+        return resp;
+      } catch (e) {
+        return (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
+      }
+    })());
+    return;
+  }
+  // ícones e manifesto: do cache, atualizando em segundo plano
+  ev.respondWith(caches.open(VERSAO).then(async cache => {
+    const guardado = await cache.match(req);
+    const rede = fetch(req).then(r => { if (r.ok) cache.put(req, r.clone()); return r; }).catch(() => guardado);
+    return guardado || rede;
+  }));
+});
