@@ -222,6 +222,27 @@
   .recon-grid{display:grid;grid-template-columns:1fr;gap:1rem}
   .recon-grid.revelado{grid-template-columns:1fr 1fr}
   .notes-view{background:var(--card2);border-radius:8px;padding:.75rem;white-space:pre-wrap;word-wrap:break-word;min-height:240px;margin-top:.25rem}
+  .resumo{line-height:1.65;max-width:78ch;font-size:1rem;overflow-wrap:anywhere}
+  .resumo p{margin:.45rem 0}
+  .resumo .r-fonte{color:var(--muted);font-size:.85rem;margin-top:0}
+  .resumo .r-titulo{font-size:.8rem;letter-spacing:.07em;text-transform:uppercase;color:var(--azul);margin:1.2rem 0 .35rem;padding-bottom:.25rem;border-bottom:1px solid var(--borda)}
+  .resumo .r-titulo:first-child{margin-top:.2rem}
+  .resumo .r-sub{font-size:.95rem;font-weight:600;margin:.9rem 0 .2rem}
+  .resumo .r-titulo.r-alerta{color:var(--amarelo)}
+  .resumo ul,.resumo ol{margin:.3rem 0 .7rem 1.3rem;padding:0}
+  .resumo li{margin:.25rem 0}
+  .resumo .r-destaque{border-left:3px solid var(--azul);background:var(--card2);padding:.5rem .8rem;border-radius:0 8px 8px 0;margin:.6rem 0}
+  .resumo .r-destaque.r-alerta{border-left-color:var(--amarelo)}
+  .resumo .r-formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--card2);padding:.35rem .7rem;border-radius:6px;display:inline-block;margin:.25rem 0}
+  .resumo .r-formula-in{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--card2);padding:0 .35rem;border-radius:4px}
+  .resumo-topo{display:flex;align-items:center;gap:.5rem;margin:.6rem 0 .2rem}
+  .resumo-topo .rotulo{margin:0}
+  .resumo-topo .r-origem{color:var(--muted);font-size:.8rem}
+  .btn-discreto{margin-left:auto;background:none;border:1px solid transparent;color:var(--muted);font-size:.82rem;padding:.2rem .5rem;border-radius:6px;cursor:pointer}
+  .btn-discreto:hover,.btn-discreto:focus-visible{border-color:var(--borda);color:var(--txt)}
+  #g-resumo{background:var(--card2);border-radius:10px;padding:.6rem 1rem .8rem}
+  #g-resumo .r-destaque,#g-resumo .r-formula,#g-resumo .r-formula-in{background:var(--card)}
+  .dica-edicao{font-size:.82rem;color:var(--muted);margin:.3rem 0 .6rem}
   .banco-box{display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap;
              background:var(--card2);border-radius:var(--raio);padding:.8rem 1rem;margin:.6rem 0}
   .enunciado{font-size:1.1rem;white-space:pre-wrap;margin:.4rem 0 .8rem}
@@ -319,6 +340,10 @@
   .sg-intro h2{margin:.2rem 0 .1rem}
   .sg-por{background:var(--card2);border-radius:8px;padding:.6rem .8rem}
   .sg-notas{max-height:55vh;overflow:auto}
+  .sg-crono{float:right;font-weight:500;color:var(--muted);letter-spacing:0;text-transform:none}
+  .sg-crono.passou{color:var(--amarelo)}
+  .link-discreto{display:block;margin:.7rem auto 0;background:none;border:none;color:var(--muted);font-size:.85rem;text-decoration:underline;cursor:pointer;padding:.2rem}
+  .link-discreto:hover{color:var(--txt)}
   .sessao-head{display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.4rem}
   body.em-sessao #menu{display:none}
   body.em-sessao .conteudo{margin-left:0;max-width:860px;margin-right:auto;margin-left:auto}
@@ -516,6 +541,7 @@
       <p class="muted" style="margin-top:0">Tópicos que mais custam pontos (peso × erros), com a causa mais provável e o que fazer. Causas: não sabia → teoria; esqueceu → revisão; interpretou errado → treino de enunciado; pressa → simulado cronometrado; sorte → refazer.</p>
       <div id="an-diagnostico"></div></div>
     <div class="card so-completo"><h3>Por matéria e tópico</h3><div id="an-materias"></div></div>
+    <div class="card so-completo"><h3>Tempo de teoria</h3><div id="an-teoria"></div></div>
     <div class="card"><h3>Mapa de estudo e de erros</h3><div id="an-calor"></div></div>
     <p class="muted">Velocidade, retenção e o diagnóstico usam as respostas dadas no app a partir desta versão. Questões lançadas à mão contam só na linha da matéria.</p>
   </section>
@@ -557,16 +583,25 @@
       <!-- Modo normal: anotações + link -->
       <div id="g-normal">
         <div id="g-banco"></div>
-        <label>Anotações / resumo
-          <textarea id="g-notas" rows="14" placeholder="Seu resumo deste tópico"></textarea></label>
-          <div id="g-figuras"></div>
-        <label>Link externo (PDF, vídeo, questão)
-          <input id="g-link" type="url" placeholder="https://"></label>
-        <div class="row">
+        <div class="resumo-topo"><span class="rotulo">RESUMO</span><span class="r-origem" id="g-origem"></span>
+          <button class="btn-discreto" id="g-btn-editar" data-action="editarResumo" title="Editar o resumo e o link">✎ Editar</button></div>
+        <div class="resumo" id="g-resumo"></div>
+        <div id="g-edicao" hidden>
+          <textarea id="g-notas" rows="16" placeholder="Seu resumo deste tópico" aria-label="Resumo do tópico"></textarea>
+          <p class="dica-edicao">Formatação: linha em MAIÚSCULAS vira título · “•” ou “-” no começo vira lista · “1.” vira lista numerada · “Pegadinha:”, “Regra de ouro:” ou “Atenção:” vira destaque · **texto** fica em negrito.</p>
+          <label>Link externo (PDF, vídeo, questão)
+            <input id="g-link" type="url" placeholder="https://"></label>
+          <div class="row" style="margin-top:.5rem">
+            <button class="primary" data-action="concluirEdicaoResumo">Pronto</button>
+            <button id="g-btn-restaurar" data-action="restaurarResumo" hidden>Restaurar texto do guia</button>
+          </div>
+          <div class="muted" id="g-salvo" style="margin-top:.4rem"></div>
+        </div>
+        <div id="g-figuras" hidden></div>
+        <div class="row" style="margin-top:.6rem">
           <a id="g-abrir" target="_blank" rel="noopener" hidden><button type="button"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Abrir link</button></a>
           <button data-action="iniciarReconstrucao">Reconstrução</button>
         </div>
-        <div class="muted" id="g-salvo" style="margin-top:.4rem"></div>
       </div>
 
       <!-- Modo questões do guia (preenchido pelo JS) -->
@@ -581,8 +616,8 @@
             <textarea id="g-lembro" rows="12"></textarea>
           </div>
           <div id="g-revelado" hidden>
-            <h4>Minhas anotações</h4>
-            <div class="notes-view" id="g-notas-view"></div>
+            <h4>Resumo</h4>
+            <div class="resumo" id="g-notas-view"></div>
           </div>
         </div>
         <div class="row" style="margin-top:.6rem">
@@ -1281,6 +1316,7 @@ let GUIAS = [];                 // guias de todos os pacotes instalados
 let PACOTES = [];               // resumo dos pacotes instalados
 const BANCO = {};               // banco → {guia, questoes}
 const FIGURAS = {};             // banco → figuras das anotações
+const TEXTO_GUIA = {};          // "matéria|tópico" → texto do guia (resumo que vem dos pacotes)
 const TEXTOS = {};              // id → [parágrafo (texto) | {i: id da imagem}] — textos-base compartilhados entre questões
 const IMAGENS_TX = {};          // id → imagem (data URL) usada nos textos-base
 let TOTAL_QUESTOES_GUIAS = 0;
@@ -1294,12 +1330,17 @@ function montarConteudo(pacotes) {
   GUIAS.sort((a, b) => a._ord[0] - b._ord[0] || a._ord[1] - b._ord[1] || a._ord[2] - b._ord[2]);
   Object.keys(BANCO).forEach(k => delete BANCO[k]);
   Object.keys(FIGURAS).forEach(k => delete FIGURAS[k]);
+  Object.keys(TEXTO_GUIA).forEach(k => delete TEXTO_GUIA[k]);
   Object.keys(TEXTOS).forEach(k => delete TEXTOS[k]);
   Object.keys(IMAGENS_TX).forEach(k => delete IMAGENS_TX[k]);
   GUIAS.forEach(g => {
     Object.assign(TEXTOS, g.textos || {}); Object.assign(IMAGENS_TX, g.imagens || {});
     g.topicos.forEach(t => {
       if (t.banco && t.figuras) FIGURAS[t.banco] = t.figuras;
+      if (t.notas && t.notas.trim()) {
+        const ch = chaveTopico(t.materia || g.materia || '', t.nome);
+        if (!(TEXTO_GUIA[ch] || []).includes(t.notas)) (TEXTO_GUIA[ch] = TEXTO_GUIA[ch] || []).push(t.notas);
+      }
       if (!t.banco || !t.questoes) return;
       t.questoes.forEach(q => { q.id = q.id || g.id + '-q' + q.n; });
       const b = BANCO[t.banco];
@@ -1313,6 +1354,74 @@ function montarConteudo(pacotes) {
 }
 // Imagem da questão (q.img, embutida no arquivo), mostrada entre o enunciado e as alternativas
 function htmlImgQ(q) { return q && q.img ? `<img class="q-img" src="${q.img}" alt="Imagem da questão" loading="lazy">` : ''; }
+/* Resumo formatado (texto simples → HTML):
+   linha em MAIÚSCULAS ou "# título" = título · "•", "-" ou "–" = lista · "1." = lista numerada ·
+   "Regra de ouro:", "Pegadinha:", "Atenção:", "Dica:"… = destaque · linha com "=" curta = fórmula · **negrito** ·
+   figuras entram depois do trecho que mais combina com a legenda. */
+const R_DESTAQUE = /^(Regra de ouro|Pegadinhas?|Atenção|Cuidado|Dica|Importante|Macete|Lembre-se|Lembre|Observação|Obs\.|Exemplo|Na prova|Não confunda|Resumo|Em resumo)\s*[:—–]\s*(.*)$/i;
+function ehFormulaTxt(l) {
+  if (!/=/.test(l) || l.length > 90) return false;
+  const longas = (l.match(/[A-Za-zÀ-ÿ]{5,}/g) || []).length;
+  return /[·×÷^√²³]|\(1\s*[+−-]/.test(l) || longas <= 2;
+}
+function ehTituloTxt(l) {
+  const letras = l.replace(/[^A-Za-zÀ-ÿ]/g, '');
+  return letras.length >= 4 && l.length <= 70 && letras === letras.toUpperCase() && !/[.;,]$/.test(l) && !/=/.test(l);
+}
+function fmtResumo(texto, figs) {
+  const inl = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/⟦/g, '<u>').replace(/⟧/g, '</u>');
+  const item = x => ehFormulaTxt(x) ? `<span class="r-formula-in">${inl(x)}</span>` : inl(x);
+  const out = [], txt = [], tipos = []; let lista = null;
+  const fechar = () => {
+    if (!lista) return;
+    out.push(`<${lista.tipo}${lista.ini > 1 ? ` start="${lista.ini}"` : ''}>${lista.itens.map(x => `<li>${x}</li>`).join('')}</${lista.tipo}>`);
+    txt.push(lista.cru.join(' ')); lista = null;
+  };
+  const por = (html, cru, tipo) => { fechar(); out.push(html); txt.push(cru); tipos.push(tipo || ''); };
+  // "Termo: explicação" → termo em negrito
+  const termo = l => { const m = l.match(/^([A-ZÀ-Ý][^:]{1,44}):\s+(\S.*)$/); return m && m[1].split(/\s+/).length <= 6 && !/=/.test(m[1]) ? `<strong>${inl(m[1])}:</strong> ${inl(m[2])}` : null; };
+  String(texto || '').replace(/\r/g, '').split('\n').forEach(l0 => {
+    const l = l0.trim(); let m;
+    if (!l) { fechar(); return; }
+    if (/^📘/.test(l)) return por(`<p class="r-fonte">${inl(l.replace(/^📘\s*/, ''))}</p>`, l.replace(/^📘\s*/, ''), 'fonte');
+    // linha que começa em minúscula continua o parágrafo anterior (quebra que veio do PDF)
+    if (/^[a-zà-ÿ]/.test(l) && !lista && out.length && (tipos[tipos.length - 1] === 'p' || tipos[tipos.length - 1] === 'fonte')) {
+      const i = out.length - 1, cru = txt[i] + ' ' + l; txt[i] = cru;
+      out[i] = tipos[i] === 'fonte' ? `<p class="r-fonte">${inl(cru)}</p>` : `<p>${termo(cru) || inl(cru)}</p>`;
+      return;
+    }
+    // linha curta terminada em ":" = subtítulo
+    if (l.length <= 55 && /:$/.test(l) && !/=/.test(l)) return por(`<h5 class="r-sub">${inl(l.replace(/:$/, ''))}</h5>`, l, 'sub');
+    if ((m = l.match(/^#{1,3}\s+(.*)$/)) || ehTituloTxt(l)) {
+      const tx = m ? m[1] : l;
+      return por(`<h4 class="r-titulo${/PEGADINHA|ATENÇÃO|CUIDADO|NÃO CONFUNDA/i.test(tx) ? ' r-alerta' : ''}">${inl(tx)}</h4>`, tx);
+    }
+    if ((m = l.match(/^[•▪►*–-]\s*(.+)$/)) && !/^-\d/.test(l)) {
+      if (!lista || lista.tipo !== 'ul') { fechar(); lista = { tipo: 'ul', itens: [], cru: [] }; }
+      lista.itens.push(item(m[1])); lista.cru.push(m[1]); return;
+    }
+    if ((m = l.match(/^(\d{1,2})[.)]\s+(.+)$/))) {
+      if (!lista || lista.tipo !== 'ol') { fechar(); lista = { tipo: 'ol', itens: [], cru: [], ini: +m[1] }; }
+      lista.itens.push(item(m[2])); lista.cru.push(m[2]); return;
+    }
+    if ((m = l.match(R_DESTAQUE))) return por(`<div class="r-destaque${/pegadinha|atenção|cuidado|não confunda/i.test(m[1]) ? ' r-alerta' : ''}"><strong>${esc(m[1])}:</strong> ${inl(m[2])}</div>`, l);
+    if (ehFormulaTxt(l)) return por(`<div class="r-formula">${inl(l)}</div>`, l);
+    por(`<p>${termo(l) || inl(l)}</p>`, l, 'p');
+  });
+  fechar();
+  // figuras: depois do trecho que mais combina com a legenda (ou no fim)
+  const sem = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const fim = [];
+  (figs || []).forEach(f => {
+    const pal = new Set((sem(f.legenda || '').match(/[a-z0-9]{4,}/g) || []));
+    let melhor = -1, pts = 1;
+    txt.forEach((t, i) => { const p = (sem(t).match(/[a-z0-9]{4,}/g) || []).filter((w, j, a) => pal.has(w) && a.indexOf(w) === j).length; if (p > pts) { pts = p; melhor = i; } });
+    const html = `<figure class="fig-guia"><img src="${f.img}" alt="${esc(f.legenda)}" loading="lazy"><figcaption>${esc(f.legenda)}</figcaption></figure>`;
+    if (melhor >= 0) out[melhor] += html; else fim.push(html);
+  });
+  return out.join('') + fim.join('');
+}
+
 // Texto da questão: escapa e mostra ⟦trecho⟧ sublinhado
 function fmtQ(s) { return esc(s).replace(/⟦/g, '<u>').replace(/⟧/g, '</u>'); }
 // Textos-base da questão (antes do enunciado). Fechado = só o título, para abrir quando quiser.
@@ -1731,8 +1840,21 @@ function acharOuCriarMateria(nome, questoes) {
   if (!m) { m = { id: uid(), nome, questoes: questoes || 0, peso: 1, topicos: [] }; state.materias.push(m); }
   return m;
 }
+function chaveTopico(materia, topico) { return String(materia).trim().toLowerCase() + '|' + String(topico).trim().toLowerCase(); }
+function textoGuia(m, t) { const p = m && t ? TEXTO_GUIA[chaveTopico(m.nome, t.nome)] : null; return p ? p.join('\n\n') : ''; }
+function materiaDoTopico(t) { return state.materias.find(m => m.topicos.includes(t)); }
+// O que aparece no resumo: sua versão, se você editou; senão, o texto do guia
+function resumoTexto(t) { return (t.notas || '').trim() ? t.notas : textoGuia(materiaDoTopico(t), t); }
+function resumoTemTexto(t) { return !!resumoTexto(t).trim(); }
+function htmlResumo(t) { return fmtResumo(resumoTexto(t), FIGURAS[t.banco] || []); }
+const soEspaco = x => String(x || '').replace(/\s+/g, ' ').trim();
 function instalarGuias() {
   const novos = [];
+  // anotações que são só a cópia do texto do guia deixam de ser guardadas: o texto vem direto do pacote
+  state.materias.forEach(m => m.topicos.forEach(t => {
+    const g = textoGuia(m, t);
+    if (g && t.notas && soEspaco(t.notas) === soEspaco(g)) t.notas = '';
+  }));
   // Um pacote de conteúdo pode criar a matéria antes do pacote do edital (sem saber quantas questões ela tem na prova).
   // O edital completa a quantidade e o peso das matérias que ainda estão com 0 questões, mesmo já instalado.
   GUIAS.forEach(g => (g.materias || []).forEach(cfg => {
@@ -1768,9 +1890,8 @@ function instalarGuias() {
       anterior = { m, t };
       if (gt.banco) t.banco = gt.banco;
       if (gt.link && !t.link) t.link = gt.link;
-      if (gt.notas) {
-        if (!t.notas.trim()) t.notas = gt.notas;
-        else if (!t.notas.includes(gt.notas.slice(0, 60))) t.notas += '\n\n' + gt.notas;
+      if (gt.notas) { // texto do guia: aparece direto do pacote; só entra nas suas anotações se você já tinha escrito algo
+        if (t.notas.trim() && !t.notas.includes(gt.notas.slice(0, 60))) t.notas += '\n\n' + gt.notas;
       }
     });
     state.guiasInstalados.push(g.id);
@@ -2566,7 +2687,7 @@ function cabecalhoTopico(t) {
   $('g-materia-nome').textContent = nomeMateria(state.ui.guiaMateria);
   $('g-titulo').textContent = t.nome;
   $('g-inc').innerHTML = selectInc(state.ui.guiaMateria, t);
-  $('g-figuras').innerHTML = (FIGURAS[t.banco] || []).map(f => `<figure class="fig-guia"><img src="${f.img}" alt="${esc(f.legenda)}" loading="lazy"><figcaption>${esc(f.legenda)}</figcaption></figure>`).join('');
+  $('g-figuras').innerHTML = ''; // as figuras ficam dentro do resumo
   atualizarStatusTopico(t);
 }
 function atualizarStatusTopico(t) {
@@ -2580,11 +2701,10 @@ function mostrarEditorGuia() {
   const t = getTopico(state.ui.guiaMateria, guiaTopico); if (!t) return;
   $('g-editor').hidden = false;
   cabecalhoTopico(t);
-  $('g-notas').value = t.notas;
   $('g-link').value = t.link;
   atualizarLinkGuia();
   $('g-normal').hidden = false; $('g-recon').hidden = true; $('g-pratica').hidden = true;
-  $('g-salvo').textContent = 'As anotações são salvas automaticamente.';
+  mostrarResumo(t);
   renderBancoGuia(t);
 }
 
@@ -2611,10 +2731,39 @@ function agendarSalvarGuia() {
 function salvarGuia() {
   guiaTimer = null;
   const t = getTopico(state.ui.guiaMateria, guiaTopico); if (!t) return;
-  t.notas = $('g-notas').value;
+  const v = $('g-notas').value, g = textoGuia(materiaDoTopico(t), t);
+  t.notas = g && soEspaco(v) === soEspaco(g) ? '' : v; // igual ao guia = não editado
   t.link = $('g-link').value.trim();
   salvar();
   $('g-salvo').textContent = '✓ Salvo automaticamente';
+  $('g-btn-restaurar').hidden = !(g && t.notas.trim());
+}
+// Resumo: leitura formatada; edição só depois de "✎ Editar"
+function mostrarResumo(t) {
+  $('g-edicao').hidden = true; $('g-resumo').hidden = false; $('g-btn-editar').hidden = false;
+  const g = textoGuia(materiaDoTopico(t), t), proprio = (t.notas || '').trim();
+  $('g-origem').textContent = proprio && g ? '· editado por você' : proprio ? '· seu' : g ? '· do guia' : '';
+  $('g-resumo').innerHTML = resumoTemTexto(t) ? htmlResumo(t)
+    : '<p class="muted" style="margin:.3rem 0">Sem resumo neste tópico ainda. Use “✎ Editar” para escrever o seu.</p>';
+}
+function editarResumo() {
+  const t = getTopico(state.ui.guiaMateria, guiaTopico); if (!t) return;
+  $('g-notas').value = resumoTexto(t);
+  $('g-resumo').hidden = true; $('g-edicao').hidden = false; $('g-btn-editar').hidden = true;
+  const g = textoGuia(materiaDoTopico(t), t);
+  $('g-btn-restaurar').hidden = !(g && (t.notas || '').trim());
+  $('g-salvo').textContent = 'As alterações são salvas automaticamente.';
+  $('g-notas').focus();
+}
+function concluirEdicaoResumo() {
+  salvarGuiaPendente();
+  const t = getTopico(state.ui.guiaMateria, guiaTopico); if (t) mostrarResumo(t);
+}
+function restaurarResumo() {
+  const t = getTopico(state.ui.guiaMateria, guiaTopico); if (!t) return;
+  if (!confirm('Descartar a sua versão e voltar ao texto original do guia?')) return;
+  clearTimeout(guiaTimer); guiaTimer = null;
+  t.notas = ''; salvar(); mostrarResumo(t); toast('Texto do guia restaurado');
 }
 function salvarGuiaPendente() { if (guiaTimer) { clearTimeout(guiaTimer); salvarGuia(); } }
 
@@ -2629,7 +2778,7 @@ function iniciarReconstrucao() {
 }
 function revelarReconstrucao() {
   const t = getTopico(state.ui.guiaMateria, guiaTopico); if (!t) return;
-  $('g-notas-view').textContent = t.notas.trim() ? t.notas : '(Sem anotações neste tópico ainda.)';
+  $('g-notas-view').innerHTML = resumoTemTexto(t) ? htmlResumo(t) : '<p class="muted">(Sem resumo neste tópico ainda.)</p>';
   $('g-revelado').hidden = false;
   $('g-recon-grid').classList.add('revelado');
   $('g-btn-revelar').hidden = true;
@@ -3570,12 +3719,21 @@ function sessaoNaTela() {
 
 // ---------- Contas de estudo (um por tópico) ----------
 // Questões que cabem num bloco de "min" minutos (regra fixa ou, com 0, pelo tempo-alvo da prova)
+// Tempo de um bloco com n questões (arredondado para 5 min; mínimo 10)
+function minutosQuestoes(n) { return Math.max(10, Math.ceil(n * tempoAlvoSeg() / 60 / 5) * 5); }
+// Quantas questões o tópico tem no banco (0 = sem banco)
+function tamanhoTopico(m, tp) { const t = getTopico(m, tp); return t && t.banco ? questoesDoBanco(t.banco).length : 0; }
+// Questões que o bloco pede de verdade: nunca mais do que o tópico tem
+function nDoBloco(b) {
+  const n = b.n || questoesNoBloco(b.min), tam = b.tipo === 'questoes' ? tamanhoTopico(b.m, b.tp) : 0;
+  return tam ? Math.min(n, tam) : n;
+}
 function questoesNoBloco(min) {
   const r = regra('questoesPorBloco');
   return r > 0 ? r : Math.max(3, Math.round((min || regra('duracaoQuestoes')) * 60 / tempoAlvoSeg()));
 }
 function fatorInc(t) { return t.inc === 'alta' ? regra('incAlta') : t.inc === 'baixa' ? regra('incBaixa') : 1; }
-function teoriaNecessaria(t) { const b = regra('teoriaBlocos'); return b ? Math.max(1, Math.round(b * fatorInc(t))) : 0; }
+function teoriaNecessaria(t) { const b = regra('teoriaBlocos'); return b ? Math.max(1, Math.round(b * fatorInc(t))) + (t.teoExtra || 0) : 0; }
 
 // Eventos agrupados por tópico e por dia (para memória e diagnóstico)
 function eventosPorTopico() {
@@ -3646,13 +3804,13 @@ function contasEstudo() {
       const lacuna = !visto ? 1 : Math.max(lacMin, 1 - pHat);
       const diasSem = mem.ultimo ? diasEntre(mem.ultimo, h) : null;
       const risco = mem.ultimo ? 1 - fsrsR(diasSem, mem.S) : 1;
-      const teoriaFalta = t.status >= 2 ? 0 : Math.max(0, teoriaNecessaria(t) - teoFeita - (t.status === 1 ? 1 : 0));
+      const teoriaFalta = t.status >= 2 ? 0 : Math.max(0, teoriaNecessaria(t) - teoFeita - (t.status === 1 && !teoFeita ? 1 : 0)); // "estudando" marcado à mão conta como uma teoria
       const peso = valorMateria(m) / totalValor * fatorInc(t) / somaInc;
       const foco = state.plano.foco[t.id] && state.plano.foco[t.id] >= h;
       const bonus = (divida[t.id] ? regra('bonusDivida') : 1) * (foco ? regra('bonusFoco') : 1);
       contas.push({ m: m.id, tp: t.id, t, materia: m, peso, pHat, resp: st.resp, acertos: st.acertos, visto, lacuna, risco,
         S: mem.S, D: mem.D, prox: mem.prox, estagio: mem.estagio, ultimo: mem.ultimo, diasSem, teoriaFalta, temBanco: qs.length > 0,
-        naoVistas, naoDominadas, divida: divida[t.id] || 0, foco: !!foco, bonus,
+        naoVistas, naoDominadas, nq: qs.length, divida: divida[t.id] || 0, foco: !!foco, bonus,
         prio: peso * lacuna * Math.max(risco, 0.05) * bonus });
     });
   });
@@ -3753,11 +3911,15 @@ function gerarPlano(opc) {
       let tipo = c.teoriaFalta > 0 && (!c.temBanco || !c._teoSim || (c._qSim || 0) >= c._teoSim) ? 'teoria' : c.temBanco ? 'questoes' : 'teoria';
       if (tipo === 'teoria' && livre < bT && c.temBanco && !c._teoSim && c.teoriaFalta > 0) { c._semTempo = k; continue; } // teoria nova não cabe no resto do dia
       if (tipo === 'teoria' && livre < bT) { if (c.temBanco && livre >= bQ) tipo = 'questoes'; else { c._semTempo = k; continue; } }
-      if (tipo === 'questoes' && livre < bQ) { c._semTempo = k; continue; }
-      const bloco = tipo === 'teoria' ? bT : bQ;
+      // banco pequeno: o bloco pede só o que o tópico tem (e fica mais curto); no mesmo dia, não repete o banco inteiro
+      const nBloco = tipo === 'questoes' ? Math.min(nQ, c.nq || nQ) : 0;
+      if (tipo === 'questoes' && c.nq && c.nq <= nQ && c._qDia === k) { c._semTempo = k; continue; }
+      const bloco = tipo === 'teoria' ? bT : nBloco < nQ ? Math.min(bQ, minutosQuestoes(nBloco)) : bQ;
+      if (tipo === 'questoes' && livre < bloco) { c._semTempo = k; continue; }
+      if (tipo === 'questoes') c._qDia = k;
       if (tipo === 'teoria') c._teoSim = (c._teoSim || 0) + 1; else c._qSim = (c._qSim || 0) + 1;
       c._pendQ = tipo === 'teoria' && c.temBanco && regra('questoesAposTeoria') ? true : false;
-      blocos.push({ tipo, m: c.m, tp: c.tp, min: bloco, n: tipo === 'questoes' ? nQ : 0, prio: c._p });
+      blocos.push({ tipo, m: c.m, tp: c.tp, min: bloco, n: nBloco, prio: c._p });
       if (tipo === 'teoria') { c.teoriaFalta--; c.lacuna = Math.max(lacMin, c.lacuna * (1 - ganho / 2)); }
       else c.lacuna = Math.max(lacMin, c.lacuna * (1 - ganho));
       contato(c, k); c.bonus = 1;
@@ -3768,11 +3930,12 @@ function gerarPlano(opc) {
     }
     // 5) sobra do dia que não comporta um bloco inteiro: questões de um tópico já estudado
     if (!opc.apenasExtra && livre >= 15) {
-      const extra = sim.filter(c => c.temBanco && c.ultimo && (porTop[c.tp] || 0) < regra('maxBlocosTopicoDia'));
+      const extra = sim.filter(c => c.temBanco && c.ultimo && (porTop[c.tp] || 0) < regra('maxBlocosTopicoDia') && !(c.nq <= nQ && c._qDia === k));
       if (extra.length) {
         extra.forEach(c => { c._p = prioEm(c, k); }); extra.sort((a, b) => b._p - a._p);
-        const c = extra[0], min = Math.floor(livre / 5) * 5;
-        blocos.push({ tipo: 'questoes', m: c.m, tp: c.tp, min, n: questoesNoBloco(min), prio: c._p, sobra: true });
+        const c = extra[0], nS = Math.min(questoesNoBloco(Math.floor(livre / 5) * 5), c.nq || 999);
+        const min = Math.min(Math.floor(livre / 5) * 5, minutosQuestoes(nS)); c._qDia = k;
+        blocos.push({ tipo: 'questoes', m: c.m, tp: c.tp, min, n: nS, prio: c._p, sobra: true });
         c.lacuna = Math.max(lacMin, c.lacuna * (1 - ganho * min / bQ)); contato(c, k); c.bonus = 1;
         porTop[c.tp] = (porTop[c.tp] || 0) + 1; livre -= min; usar(c.m, min); tocados.add(c.tp);
       }
@@ -3789,17 +3952,19 @@ function eventosDoDia(k) { return state.eventos.filter(e => diaDe(e.t) === k); }
 // Marca automaticamente o que já foi feito no dia (questões, revisão, simulado, flashcards)
 function atualizarFeitos(k, d) {
   const evs = eventosDoDia(k);
-  const qPorTp = {};
-  evs.forEach(e => { if (e.k === 'q' && e.o !== 's') qPorTp[e.tp] = (qPorTp[e.tp] || 0) + 1; });
+  const qPorTp = {}, distintas = {};
+  evs.forEach(e => { if (e.k === 'q' && e.o !== 's') { qPorTp[e.tp] = (qPorTp[e.tp] || 0) + 1; (distintas[e.tp] = distintas[e.tp] || new Set()).add(e.q); } });
   const contato = new Set(evs.filter(e => e.tp).map(e => e.tp));
   const nSim = evs.filter(e => e.k === 'q' && e.o === 's').length;
   const flashOk = k === hoje() ? !cartoesVencidos().length : evs.some(e => e.k === 'f');
   d.blocos.forEach(b => {
     if (b.feito || b.tipo === 'folga') return;
     if (b.tipo === 'questoes') {
-      const n = qPorTp[b.tp] || 0;
+      const nEf = nDoBloco(b);
+      if (nEf < b.n) { b.n = nEf; b.min = Math.min(b.min, minutosQuestoes(nEf)); } // bloco antigo que pedia mais do que o tópico tem
+      const n = qPorTp[b.tp] || 0, tam = tamanhoTopico(b.m, b.tp);
       b.prog = Math.min(n, b.n);
-      if (n >= b.n) { b.feito = true; qPorTp[b.tp] = n - b.n; } else qPorTp[b.tp] = 0;
+      if (n >= b.n || (tam && distintas[b.tp] && distintas[b.tp].size >= tam)) { b.feito = true; b.prog = b.n; qPorTp[b.tp] = Math.max(0, n - b.n); } else qPorTp[b.tp] = 0;
     } else if (b.tipo === 'revisao') { if (contato.has(b.tp)) b.feito = true; }
     else if (b.tipo === 'simulado') { b.prog = Math.min(nSim, b.n); if (nSim >= Math.ceil(b.n * 0.8)) b.feito = true; }
     else if (b.tipo === 'flash') { if (flashOk) b.feito = true; }
@@ -3870,6 +4035,7 @@ function concluirBloco(el) {
   const d = state.plano.dias[el.dataset.dia]; if (!d) return;
   const b = d.blocos.find(x => x.id === el.dataset.id); if (!b) return;
   b.feito = !b.feito;
+  if (b.tipo === 'questoes') b.manual = b.feito; // marcado à mão (pode desfazer)
   if (b.feito && b.tipo === 'revisao') addEvento({ k: 'rev', t: Date.now(), m: b.m, tp: b.tp });
   if (b.feito && b.tipo === 'redacao') addEvento({ k: 'red', t: Date.now(), min: b.min });
   if (b.feito && b.tipo === 'teoria') {
@@ -3992,10 +4158,10 @@ function htmlBloco(b, k, comAcoes) {
   const sub = b.tp ? nomeMateria(b.m) : b.tipo === 'redacao' ? 'Fora do app: marque “Concluí” quando terminar' : '';
   const prog = b.prog !== undefined && !b.feito && b.n ? ` · ${b.prog}/${b.n}` : '';
   const acoes = !comAcoes || b.tipo === 'folga' ? '' : b.feito
-    ? (b.tipo === 'teoria' || b.tipo === 'redacao' ? `<button class="mini" data-action="concluirBloco" data-dia="${k}" data-id="${b.id}" title="Desmarcar">Desfazer</button>` : '')
+    ? (b.tipo === 'teoria' || b.tipo === 'redacao' || b.manual ? `<button class="mini" data-action="concluirBloco" data-dia="${k}" data-id="${b.id}" title="Desmarcar">Desfazer</button>` : '')
     : b.tipo === 'redacao' ? `<button class="primary" data-action="concluirBloco" data-dia="${k}" data-id="${b.id}">Concluí</button>`
     : `<button class="primary" data-action="comecarBloco" data-dia="${k}" data-id="${b.id}">${icone('play')}Começar</button>
-       ${b.tipo === 'teoria' || b.tipo === 'revisao' ? `<button data-action="concluirBloco" data-dia="${k}" data-id="${b.id}">Concluí</button>` : ''}`;
+       ${b.tipo === 'teoria' || b.tipo === 'revisao' || b.tipo === 'questoes' ? `<button data-action="concluirBloco" data-dia="${k}" data-id="${b.id}">Concluí</button>` : ''}`;
   return `<div class="bloco-plano${b.feito ? ' feito' : ''}">
     <span class="marca tb-${b.tipo}" aria-hidden="true">${b.feito ? '✓' : icone(tb.ic)}</span>
     <div class="bp-corpo" title="${esc(comAcoes && !b.feito ? motivoBloco(b) : '')}"><div class="bp-tit"><span class="bp-tipo">${tb.nome}${b.min ? ' · ' + fmtMin(b.min) : ''}${prog}${b.daDivida ? ' · da dívida' : ''}${b.extra ? ' · extra' : ''}</span>
@@ -4228,8 +4394,33 @@ function retencaoDe(evs) {
 }
 function mediana(v) { if (!v.length) return null; const s = v.slice().sort((a, b) => a - b), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; }
 
+// Tempo real dos blocos de teoria (medido no "Estudar agora"), por matéria, nos últimos 90 dias
+function renderTempoTeoria() {
+  const el = $('an-teoria'); if (!el) return;
+  const desde = Date.now() - 90 * 86400000, prev = regra('duracaoBloco');
+  const evs = state.eventos.filter(e => e.k === 'teo' && e.s && !e.parcial && e.t >= desde);
+  if (!evs.length) { el.innerHTML = '<p class="muted">Ainda sem medições. O tempo é medido quando você faz a teoria pelo “Estudar agora”.</p>'; return; }
+  const med = a => { const x = a.slice().sort((p, q) => p - q), i = x.length >> 1; return x.length % 2 ? x[i] : (x[i - 1] + x[i]) / 2; };
+  const por = {}; evs.forEach(e => (por[e.m] = por[e.m] || []).push(e.s / 60));
+  const linhas = Object.entries(por).map(([m, a]) => `<tr><td>${esc(nomeMateria(m))}</td><td class="num">${a.length}</td><td class="num">${Math.round(med(a))} min</td></tr>`).join('');
+  const geral = Math.round(med(evs.map(e => e.s / 60)));
+  let sug = '';
+  if (evs.length >= 3) {
+    const alvo = Math.min(REGRA_ITENS.duracaoBloco.max, Math.max(REGRA_ITENS.duracaoBloco.min, Math.round(geral / 5) * 5));
+    if (geral >= prev * 1.3 || geral <= prev * 0.7) sug = `<p>Você costuma levar <strong>${geral} min</strong> num bloco de teoria, e o plano reserva ${prev} min.
+      <button class="mini" data-action="ajustarTempoTeoria" data-min="${alvo}">Usar ${alvo} min no plano</button></p>`;
+  }
+  el.innerHTML = `${sug}<table class="tabela"><thead><tr><th>Matéria</th><th class="num">Blocos medidos</th><th class="num">Tempo típico</th></tr></thead><tbody>${linhas}</tbody></table>
+    <p class="muted" style="margin-top:.4rem">Previsto no plano: ${prev} min por bloco de teoria (Ajustes → Cronograma).</p>`;
+}
+function ajustarTempoTeoria(el) {
+  const v = +el.dataset.min; if (!v) return;
+  if (v === REGRA_ITENS.duracaoBloco.valor) delete state.regras.duracaoBloco; else state.regras.duracaoBloco = v;
+  recalcularHoje(true); salvar(); renderAnalise(); toast(`Bloco de teoria agora com ${v} min`);
+}
 function renderAnalise() {
   fecharDiasPassados();
+  renderTempoTeoria();
   const J = state.ui.janelaAnalise || 30;
   document.querySelectorAll('#an-janela button').forEach(b => b.classList.toggle('ativo', +b.dataset.j === J));
   const contas = contasEstudo(), pesos = {}; contas.forEach(c => { pesos[c.tp] = c.peso; });
@@ -4611,7 +4802,7 @@ function questoesParaBloco(b) {
     if (!lista.length) lista = embaralhar(qs.slice()).slice(0, 3);
   } else {
     // vencidas (a chance de lembrar caiu até o alvo) primeiro, até metade do bloco; depois as novas; depois o resto
-    const n = Math.max(1, (b.n || questoesNoBloco()) - (b.prog || 0));
+    const n = Math.max(1, nDoBloco(b) - (b.prog || 0));
     const novas = embaralhar(qs.filter(q => !hist(q.id) || !hist(q.id).vistas));
     const vencidas = qs.filter(q => hist(q.id) && hist(q.id).vistas && mq[q.id] && mq[q.id].prox <= h).sort((a, c) => rq(a.id) - rq(c.id));
     const resto = qs.filter(q => !novas.includes(q) && !vencidas.includes(q)).sort((a, c) => rq(a.id) - rq(c.id));
@@ -4695,11 +4886,67 @@ function teoriaAvaliar(el) {
   const et = etapaAtual(); if (!et) return;
   const rc = +el.dataset.rc;
   et.rc = rc;
-  addEvento({ k: 'teo', t: Date.now(), m: et.m, tp: et.tp, rc });
-  const t = getTopico(et.m, et.tp); if (t && t.status === 0) t.status = 1;
-  marcarEstudo();
+  registrarTeoria(et, { rc });
+  // compara o tempo real com o previsto (só blocos de teoria; revisão é curta)
+  const b = blocoDaEtapa(et), prev = b ? b.min : regra('duracaoBloco'), real = et.seg / 60;
+  if (!et.revisao && et.seg) {
+    if (real > prev + 10) { et.fase = 'passou'; et.dif = Math.round(real - prev); renderSessao(); return; }
+    if (real < prev - 10) { et.fase = 'sobrou'; et.dif = Math.round(prev - real); renderSessao(); return; }
+  }
   concluirEtapa();
 }
+// Tempo da teoria: do primeiro "Ler" até avaliar (fica no registro como s, em segundos)
+function registrarTeoria(et, extra) {
+  et.seg = et.t0 ? Math.min(4 * 3600, Math.round((Date.now() - et.t0) / 1000)) : 0;
+  addEvento(Object.assign({ k: 'teo', t: Date.now(), m: et.m, tp: et.tp }, et.seg ? { s: et.seg } : {}, extra || {}));
+  const t = getTopico(et.m, et.tp); if (t && t.status === 0) t.status = 1;
+  marcarEstudo();
+}
+// "Não deu tempo de terminar": guarda o tempo, conclui a etapa e pede mais um bloco de teoria do tópico em outro dia
+function teoriaContinuarDepois() {
+  const et = etapaAtual(); if (!et) return;
+  const t = getTopico(et.m, et.tp); if (!t) return;
+  registrarTeoria(et, { parcial: 1 });
+  t.teoExtra = (t.teoExtra || 0) + 1;
+  toast('Combinado: mais um bloco de teoria deste tópico entra num dos próximos dias.');
+  concluirEtapa();
+}
+// Passou do previsto: tira o excesso do resto de hoje (o que não couber vai para os próximos dias, sem virar dívida)
+function teoriaAjustarDia() {
+  const et = etapaAtual(); if (!et) return;
+  const k = hoje(), b = blocoDaEtapa(et);
+  if (b) b.feito = true;
+  const atualH = state.plano.excecoes[k] !== undefined ? state.plano.excecoes[k] : (state.config.horasSemana[parseKey(k).getDay()] || 0);
+  const d = state.plano.dias[k], usadoH = d ? d.blocos.filter(x => x.feito).reduce((a, x) => a + x.min, 0) / 60 : 0;
+  state.plano.excecoes[k] = Math.max(usadoH, Math.round((atualH - (et.dif || 0) / 60) * 10) / 10);
+  recalcularHoje(true);
+  // a sessão segue com o que sobrou na agenda
+  const resto = montarSessao().etapas.filter(e => e.tipo !== 'flash');
+  sg.etapas = sg.etapas.slice(0, sg.i + 1).concat(resto);
+  toast('Resto de hoje ajustado. O que saiu volta nos próximos dias.');
+  concluirEtapa();
+}
+function teoriaSeguir() { concluirEtapa(); }
+// Sobrou tempo: questões do próprio tópico agora, se ainda não houver um bloco delas hoje
+function teoriaMaisQuestoes() {
+  const et = etapaAtual(); if (!et) return;
+  const d = compromissoHoje(), tam = tamanhoTopico(et.m, et.tp);
+  if (!tam) return concluirEtapa();
+  const n = Math.min(questoesNoBloco(et.dif), tam);
+  const b = { id: uid(), feito: false, extra: true, tipo: 'questoes', m: et.m, tp: et.tp, min: Math.min(et.dif, minutosQuestoes(n)), n };
+  d.blocos.push(b);
+  const itens = questoesParaBloco(b);
+  if (itens.length) sg.etapas.splice(sg.i + 1, 0, { tipo: 'questoes', bloco: b.id, m: b.m, tp: b.tp, run: novoRunner(itens), intro: false });
+  salvar(); concluirEtapa();
+}
+// cronômetro discreto da teoria
+setInterval(() => {
+  const el = document.getElementById('sg-crono'), et = sg && sg.etapas && sg.etapas[sg.i];
+  if (!el || !et || !et.t0) return;
+  const b = blocoDaEtapa(et), prev = b ? b.min : regra('duracaoBloco'), min = Math.floor((Date.now() - et.t0) / 60000);
+  el.textContent = `⏱ ${min} de ${prev} min`;
+  el.classList.toggle('passou', min > prev);
+}, 1000);
 
 // ---------- Flashcards na sessão ----------
 function avaliarCartao(c, r) { // usado pela aba Revisão e pela sessão
@@ -4882,21 +5129,37 @@ function htmlFlashSessao(et) {
 function htmlTeoriaSessao(et) {
   const t = getTopico(et.m, et.tp);
   if (!t) { setTimeout(concluirEtapa, 0); return ''; }
-  const notas = (t.notas || '').trim();
-  const figs = (FIGURAS[t.banco] || []).map(f => `<figure class="fig-guia"><img src="${f.img}" alt="${esc(f.legenda)}" loading="lazy"><figcaption>${esc(f.legenda)}</figcaption></figure>`).join('');
-  const material = notas ? `<div class="notes-view sg-notas">${esc(notas)}</div>${figs}`
+  if (!et.t0) et.t0 = Date.now();
+  const b = blocoDaEtapa(et), prev = b ? b.min : regra('duracaoBloco');
+  const crono = `<span class="sg-crono" id="sg-crono">⏱ ${Math.floor((Date.now() - et.t0) / 60000)} de ${prev} min</span>`;
+  if (et.fase === 'passou') return `<div class="card">
+      <div class="bp-tipo">Teoria concluída</div><h3>${esc(t.nome)}</h3>
+      <p>Você levou cerca de <strong>${et.dif} min a mais</strong> que o previsto (${prev} min).</p>
+      <p class="muted">Ajustar tira esse tempo do resto de hoje: os blocos de menor prioridade vão para os próximos dias, sem virar dívida.</p>
+      <div class="row"><button class="primary" data-action="teoriaAjustarDia" data-enter>Ajustar o resto de hoje</button>
+        <button data-action="teoriaSeguir">Não, tenho tempo</button></div></div>`;
+  if (et.fase === 'sobrou') {
+    const temQ = tamanhoTopico(et.m, et.tp) && !compromissoHoje().blocos.some(x => x.tipo === 'questoes' && x.tp === et.tp && !x.feito);
+    return `<div class="card">
+      <div class="bp-tipo">Teoria concluída</div><h3>${esc(t.nome)}</h3>
+      <p>Sobraram cerca de <strong>${et.dif} min</strong> do previsto.</p>
+      <div class="row"><button class="primary" data-action="teoriaSeguir" data-enter>Adiantar o próximo bloco</button>
+        ${temQ ? `<button data-action="teoriaMaisQuestoes">Questões deste tópico (${et.dif} min)</button>` : ''}</div></div>`;
+  }
+  const material = resumoTemTexto(t) ? `<div class="resumo sg-notas">${htmlResumo(t)}</div>`
     : `<p class="muted">Este tópico ainda não tem anotações no app. Estude pelo seu material (apostila, PDF, videoaula)${t.link ? `, por exemplo <a href="${esc(t.link)}" target="_blank" rel="noopener">o link salvo</a>` : ''}, e volte aqui quando terminar.</p>`;
   if (et.fase === 'ler') return `<div class="card">
-      <div class="bp-tipo">Passo 1 de 3 · Ler</div><h3>${esc(t.nome)}</h3>
+      <div class="bp-tipo">Passo 1 de 3 · Ler ${crono}</div><h3>${esc(t.nome)}</h3>
       ${material}
-      <button class="primary grande" data-action="teoriaAvancar" data-fase="lembrar" data-enter>Já estudei → testar o que lembro</button></div>`;
+      <button class="primary grande" data-action="teoriaAvancar" data-fase="lembrar" data-enter>Já estudei → testar o que lembro</button>
+      ${et.revisao ? '' : '<button class="link-discreto" data-action="teoriaContinuarDepois">Não deu tempo de terminar · continuo outro dia</button>'}</div>`;
   if (et.fase === 'lembrar') return `<div class="card">
-      <div class="bp-tipo">Passo 2 de 3 · Lembrar sem olhar</div><h3>${esc(t.nome)}</h3>
+      <div class="bp-tipo">Passo 2 de 3 · Lembrar sem olhar ${crono}</div><h3>${esc(t.nome)}</h3>
       <p>Sem olhar as anotações, escreva (ou diga em voz alta) as <strong>3 ideias mais importantes</strong> deste tópico. Tentar lembrar fixa mais do que reler.</p>
       <textarea id="sg-recall" rows="6" style="width:100%" placeholder="1. …\n2. …\n3. …"></textarea>
       <button class="primary grande" data-action="teoriaAvancar" data-fase="conferir">Conferir com as anotações</button></div>`;
   return `<div class="card">
-      <div class="bp-tipo">Passo 3 de 3 · Conferir</div><h3>${esc(t.nome)}</h3>
+      <div class="bp-tipo">Passo 3 de 3 · Conferir ${crono}</div><h3>${esc(t.nome)}</h3>
       ${et.lembrado.trim() ? `<div class="rotulo">O QUE VOCÊ LEMBROU</div><div class="notes-view" style="min-height:0">${esc(et.lembrado)}</div>` : ''}
       <div class="rotulo" style="margin-top:.6rem">ANOTAÇÕES</div>${material}
       <p style="margin-top:.8rem"><strong>Comparando, quanto você lembrou?</strong></p>
@@ -5042,6 +5305,8 @@ const ACOES = {
   irAba,
   // Estudar agora, confiança e modo
   iniciarSessao, pausarSessao, encerrarSessao, comecarEtapa, pularEtapa, concluirEtapa, teoriaAvancar, teoriaAvaliar,
+  teoriaContinuarDepois, teoriaAjustarDia, teoriaSeguir, teoriaMaisQuestoes, ajustarTempoTeoria,
+  editarResumo, concluirEdicaoResumo, restaurarResumo,
   sessaoRevelar, sessaoCartao, responderSessao, sessaoProxima, sessaoAnterior, enviarErroSessao, maisUmBlocoSessao,
   concluirOnboarding, escolherModo, definirConfianca,
   escolherPacotes: () => $('pacote-file').click(), removerPacote, adicionarPacotesHoje: () => { mostrarAba('ajustes'); $('pacote-file').click(); },
