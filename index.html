@@ -348,6 +348,25 @@
   .sg-crono.passou{color:var(--amarelo)}
   .link-discreto{display:block;margin:.7rem auto 0;background:none;border:none;color:var(--muted);font-size:.85rem;text-decoration:underline;cursor:pointer;padding:.2rem}
   .link-discreto:hover{color:var(--txt)}
+  /* Hoje (modo simples): o "Estudar agora" no centro */
+  .hero-estudar{text-align:center;padding:2.6rem 1.6rem 2rem;border:1px solid var(--azul);margin-bottom:1rem}
+  .hero-estudar .hero-rot{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .hero-estudar h2{font-size:1.6rem;line-height:1.25;margin:.5rem auto .35rem;max-width:34ch}
+  .hero-estudar .hero-sub{color:var(--muted)}
+  .hero-estudar .grande{width:auto;min-width:260px;padding:0 2rem;margin-top:1.5rem;font-size:1.15rem;min-height:58px}
+  .hero-estudar .hero-dia{color:var(--muted);font-size:.85rem;margin-top:1.1rem}
+  .agenda-toggle{all:unset;cursor:pointer;display:flex;width:100%;align-items:center;gap:.4rem;font-weight:600;font-size:1rem}
+  .agenda-toggle .seta{margin-left:auto;color:var(--muted);transition:transform .15s}
+  .agenda-toggle[aria-expanded="true"] .seta{transform:rotate(180deg)}
+  .agenda-toggle:focus-visible{outline:2px solid var(--azul);outline-offset:4px;border-radius:4px}
+  body.modo-simples #p-plano-card.fechada{padding-top:.9rem;padding-bottom:.9rem}
+  /* foco total no Estudar agora */
+  body.em-sessao .barra-topo{display:none}
+  details.sg-por-d{margin:.4rem 0 0;font-size:.9rem}
+  details.sg-por-d summary{cursor:pointer;color:var(--muted);list-style:none;display:inline}
+  details.sg-por-d summary::-webkit-details-marker{display:none}
+  details.sg-por-d[open] summary{display:none}
+  details.sg-por-d p{background:var(--card2);border-radius:8px;padding:.6rem .8rem;margin:.3rem 0 0}
   .sessao-head{display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.4rem}
   body.em-sessao #menu{display:none}
   body.em-sessao .conteudo{margin-left:0;max-width:860px;margin-right:auto;margin-left:auto}
@@ -494,7 +513,7 @@
     <div id="p-aviso-storage"></div>
     <div id="p-alerta"></div>
     <div id="p-estudar-agora"></div>
-    <div class="metricas">
+    <div class="metricas" id="p-metricas">
       <div class="metrica"><div class="m-lbl">Até a prova</div><div class="m-val" id="p-dias"></div><div class="m-sub" id="p-data"></div></div>
       <div class="metrica"><div class="m-lbl">Edital estudado</div><div class="m-val" id="p-prog"></div><div class="bar"><span id="p-prog-bar"></span></div></div>
       <div class="metrica"><div class="m-lbl">Sequência</div><div class="m-val" id="p-seq"></div><div class="m-sub" id="p-seq-sub"></div></div>
@@ -502,7 +521,7 @@
     </div>
     <!-- Agenda de hoje: compromisso do dia vindo do cronograma -->
     <div class="card" id="p-plano-card">
-      <h3>Agenda de hoje</h3>
+      <h3 id="p-agenda-tit">Agenda de hoje</h3>
       <div id="p-plano"></div>
     </div>
   </section>
@@ -2083,6 +2102,7 @@ function mostrarAba(nome) {
   relogioParar();
   if (ALIAS[nome]) { if (ALIAS[nome][1]) subRev = ALIAS[nome][1]; nome = ALIAS[nome][0]; }
   abaAtual = nome;
+  if (nome !== 'sessao' && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
   document.body.classList.toggle('em-sessao', nome === 'sessao');
   document.querySelectorAll('.tab').forEach(s => { s.hidden = s.id !== 'tab-' + nome; });
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('ativo', b.dataset.tab === nome));
@@ -2131,6 +2151,12 @@ function escolherTema(el) {
    5. MÓDULO 1 — PAINEL
    ===================================================================== */
 function renderPainel() {
+  renderMetricas();
+  renderAlertasHoje();
+  renderEstudarAgora();
+  renderAgendaHoje();
+}
+function renderMetricas() {
   const d = diasAteProva();
   $('p-dias').textContent = d >= 0 ? pl(d, 'dia', 'dias') : '—';
   $('p-data').textContent = d === 0 ? 'A prova é hoje' : d < 0 ? 'A prova já passou' : 'Prova em ' + fmtKey(state.config.dataProva);
@@ -2148,7 +2174,8 @@ function renderPainel() {
   const aSem = regsSem.reduce((a, r) => a + r.acertos, 0);
   $('p-sem-q').textContent = qSem;
   $('p-sem-sub').textContent = qSem ? pct(aSem, qSem) + '% de acerto' : 'nenhuma ainda';
-
+}
+function renderAlertasHoje() {
   // Lembrete de backup: dados novos e último backup há mais de 3 dias (ou nunca)
   const temDados = state.registros.length || state.erros.length || Object.keys(state.historicoQ).length;
   const diasBackup = state.ui.ultimoBackup ? Math.floor((Date.now() - state.ui.ultimoBackup) / 86400000) : null;
@@ -2164,8 +2191,6 @@ function renderPainel() {
     : faltaPacote ? `<div class="alerta"><span><strong>Faltam pacotes de conteúdo:</strong> ${pl(faltaPacote, 'tópico está', 'tópicos estão')} sem as questões neste navegador.</span><button class="primary" data-action="adicionarPacotesHoje">Adicionar pacotes</button></div>`
     : storageFunciona() ? '' :
     '<div class="alerta erro">Este navegador está bloqueando o armazenamento local: os dados não serão salvos ao fechar. Use “Exportar backup” em Ajustes.</div>';
-  renderEstudarAgora();
-  renderAgendaHoje();
 }
 
 function renderAjustes() {
@@ -4220,7 +4245,8 @@ function verificarMudancas(contas) {
   P.revSnap = agora;
   if (novas.length) {
     P.mudancas = novas.concat(P.mudancas).slice(0, 30);
-    if (state.config.avisarMudancas) toast(novas.length === 1 ? 'Plano ajustado · ' + textoMudanca(novas[0]) : `Plano ajustado: ${novas.length} revisões mudaram de data. Veja em Plano.`, 7000);
+    if (state.config.avisarMudancas && abaAtual === 'sessao' && sg) { (sg.mudancas = sg.mudancas || []).push(...novas); }
+    else if (state.config.avisarMudancas) toast(novas.length === 1 ? 'Plano ajustado · ' + textoMudanca(novas[0]) : `Plano ajustado: ${novas.length} revisões mudaram de data. Veja em Plano.`, 7000);
   }
   return novas;
 }
@@ -4428,14 +4454,23 @@ function htmlBloco(b, k, comAcoes) {
       <strong>${esc(nome)}</strong></div>${sub ? `<div class="muted">${esc(sub)}</div>` : ''}</div>
     <div class="bp-acoes">${acoes}</div></div>`;
 }
+function alternarAgenda() { state.ui.agendaAberta = !state.ui.agendaAberta; salvar(); renderAgendaHoje(); }
 function renderAgendaHoje() {
   const k = hoje(), d = compromissoHoje();
   const total = d.blocos.reduce((a, b) => a + b.min, 0), feito = d.blocos.filter(b => b.feito).reduce((a, b) => a + b.min, 0);
   const nFeitos = d.blocos.filter(b => b.feito && b.tipo !== 'folga').length, nTot = d.blocos.filter(b => b.tipo !== 'folga').length;
   const div = dividaLista();
   const cap = capacidadeDia(k);
+  const simples = state.config.modo === 'simples', aberta = !simples || !!state.ui.agendaAberta;
+  $('p-agenda-tit').innerHTML = simples
+    ? `<button class="agenda-toggle" data-action="alternarAgenda" aria-expanded="${aberta}" aria-controls="p-plano">Agenda de hoje
+        <span class="muted" style="font-weight:400">· ${nTot ? `${nFeitos} de ${nTot} feitos` : cap ? 'nada planejado' : 'folga'}</span><span class="seta">▾</span></button>`
+    : 'Agenda de hoje';
+  $('p-agenda-tit').style.margin = simples && !aberta ? '0' : '';
+  $('p-plano').hidden = !aberta;
+  $('p-plano-card').classList.toggle('fechada', !aberta);
   $('p-plano').innerHTML = `
-    <div class="agenda-topo"><span>${nTot ? `${nFeitos} de ${nTot} feitos · ${fmtMin(feito)} de ${fmtMin(total)}` : cap ? 'Nada planejado ainda' : 'Dia de folga'}</span>
+    <div class="agenda-topo"><span>${nTot ? `${simples ? '' : `${nFeitos} de ${nTot} feitos · `}${fmtMin(feito)} de ${fmtMin(total)}` : cap ? 'Nada planejado ainda' : 'Dia de folga'}</span>
       <span class="row" style="gap:.3rem">
         <button class="mini" data-action="recalcularHoje" title="Refaz o plano de hoje com os dados atuais">${icone('refazer')}Recalcular</button>
         <button class="mini" data-action="menosTempoHoje">Imprevisto</button>
@@ -4680,6 +4715,7 @@ function ajustarTempoTeoria(el) {
   recalcularHoje(true); salvar(); renderAnalise(); toast(`Bloco de teoria agora com ${v} min`);
 }
 function renderAnalise() {
+  if (state.config.modo === 'simples') renderMetricas();
   fecharDiasPassados();
   renderTempoTeoria();
   const J = state.ui.janelaAnalise || 30;
@@ -5145,6 +5181,11 @@ function iniciarSessao(el) {
   if (!sg.etapas.length) { sg = null; toast('Nada pendente na agenda de hoje. Use “+ bloco” se quiser estudar mais.'); return; }
   mostrarAba('sessao');
 }
+function alternarTelaCheia() {
+  const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  if (p && p.then) p.then(() => renderSessao(), () => toast('O navegador não deixou abrir em tela cheia'));
+}
+document.addEventListener('fullscreenchange', () => { if (abaAtual === 'sessao' && sg) renderSessao(); });
 function pausarSessao() { mostrarAba('hoje'); toast('Sessão pausada. “Continuar” retoma de onde parou.'); }
 function encerrarSessao() { sg = null; mostrarAba('hoje'); }
 function etapaAtual() { return sg && sg.etapas[sg.i]; }
@@ -5335,7 +5376,8 @@ function renderSessao() {
     <div class="sg-progresso" role="progressbar" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${i}" aria-label="Etapas da sessão">
       ${sg.etapas.map((e, k) => `<span class="${k < i ? 'feito' : k === i ? 'atual' : ''}" title="${esc(tituloEtapa(e))}"></span>`).join('')}</div>
     <div class="sg-barra"><span>${i < tot ? `Etapa ${i + 1} de ${tot}` : 'Fim da sessão'}</span>
-      ${i < tot ? '<button class="mini" data-action="pausarSessao">Pausar</button>' : ''}</div>`;
+      <span class="row" style="gap:.3rem">${document.fullscreenEnabled ? `<button class="mini" data-action="alternarTelaCheia">${document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'}</button>` : ''}
+      ${i < tot ? '<button class="mini" data-action="pausarSessao">Pausar</button>' : ''}</span></div>`;
   const el = $('sessao-corpo');
   if (sg.i >= tot) { el.innerHTML = htmlFechamento(); return; }
   const et = sg.etapas[sg.i], b = blocoDaEtapa(et);
@@ -5356,7 +5398,7 @@ function renderSessao() {
         <h2>${esc(et.tipo === 'flash' || et.tipo === 'simulado' ? tituloEtapa(et) : et.tipo === 'misto' ? 'Questões misturadas' : nomeTopico(et.m, et.tp))}</h2>
         ${et.m ? `<div class="muted">${esc(nomeMateria(et.m))}</div>` : ''}
         <p><strong>O que fazer:</strong> ${oque}.</p>
-        ${por ? `<p class="sg-por"><strong>Por quê agora:</strong> ${esc(por)}.</p>` : ''}
+        ${por ? `<details class="sg-por-d"><summary>por quê?</summary><p>${esc(por[0].toUpperCase() + por.slice(1))}.</p></details>` : ''}
         <button class="primary grande" data-action="comecarEtapa" data-enter>${icone('play')}Começar</button>
         <div class="row" style="margin-top:.6rem;justify-content:center"><button class="mini" data-action="pularEtapa">Pular esta etapa</button></div>
       </div>`;
@@ -5503,6 +5545,8 @@ function htmlFechamento() {
       ${voltas ? `<p><strong>Segunda tentativa:</strong> ${voltasOk} de ${voltas} certas depois de ver a resolução.</p>` : ''}
       ${obs.map(o => `<p><strong>Dica:</strong> ${esc(o)}</p>`).join('')}
       ${amanha.length ? `<p><strong>Amanhã:</strong> ${amanha.map(esc).join(' · ')}.</p>` : ''}
+      ${(() => { if (!state.config.avisarMudancas) return ''; verificarMudancas(contasEstudo()); const L = sg.mudancas || [];
+        return L.length ? `<p class="muted"><strong>Plano ajustado:</strong> ${L.slice(0, 3).map(x => esc(textoMudanca(x))).join('; ')}${L.length > 3 ? ` e mais ${L.length - 3}` : ''}.</p>` : ''; })()}
       ${!bem && !atencao && !obs.length && !amanha.length ? '<p class="muted">Bom trabalho. O plano dos próximos dias já considera o que você fez hoje.</p>' : ''}
       <div class="row" style="margin-top:.6rem">
         <button class="primary" data-action="encerrarSessao" data-enter>Voltar ao início</button>
@@ -5538,6 +5582,20 @@ function renderEstudarAgora() {
   const pend = d.blocos.filter(b => !b.feito && b.tipo !== 'folga' && b.tipo !== 'redacao');
   const emCurso = sg && sg.dia === hoje() && sg.i < sg.etapas.length;
   const avisoRed = redPend ? `<p class="muted" style="margin:.3rem 0 0">E a redação (${fmtMin(redPend.min)}, fora do app): marque “Concluí” na agenda quando terminar.</p>` : '';
+  const simples = state.config.modo === 'simples';
+  if (!pend.length && !emCurso && redPend && simples) {
+    el.innerHTML = `<div class="card hero-estudar"><div class="hero-rot">Falta só</div><h2>A redação</h2>
+      <div class="hero-sub">${fmtMin(redPend.min)} para escrever e corrigir, fora do app</div>
+      <button class="primary grande" data-action="concluirBloco" data-dia="${hoje()}" data-id="${redPend.id}">Concluí a redação</button></div>`;
+    return;
+  }
+  if (!pend.length && !emCurso && simples) {
+    const fez = d.blocos.some(b => b.feito);
+    el.innerHTML = `<div class="card hero-estudar"><div class="hero-rot">Hoje</div><h2>${fez ? 'Hoje está feito' : 'Dia de folga'}</h2>
+      <div class="hero-sub">${fez ? 'Bom trabalho. Amanhã o plano continua daqui.' : 'Nada planejado para hoje no seu plano.'}</div>
+      <button class="link-discreto" data-action="maisUmBlocoSessao">estudar mais um bloco</button></div>`;
+    return;
+  }
   if (!pend.length && !emCurso && redPend) {
     el.innerHTML = `<div class="card estudar-agora"><div><h3 style="margin:0">Falta só a redação</h3>
       <p class="muted" style="margin:.3rem 0 0">${fmtMin(redPend.min)} para escrever e corrigir uma redação, fora do app.</p></div>
@@ -5551,12 +5609,33 @@ function renderEstudarAgora() {
     return;
   }
   const min = pend.reduce((a, b) => a + b.min, 0);
+  if (state.config.modo === 'simples') { el.innerHTML = htmlHeroEstudar(d, pend, emCurso, min, avisoRed); return; }
   const nomes = [...new Set(pend.map(b => b.tipo === 'flash' ? 'flashcards' : b.tipo === 'simulado' ? 'simulado' : b.tipo === 'misto' ? 'misto de ' + nomeMateria(b.m) : nomeTopico(b.m, b.tp)))];
   const itens = nomes.slice(0, 4).map(esc).join(' · ');
   el.innerHTML = `<div class="card estudar-agora">
     <div><h3 style="margin:0">${emCurso ? 'Sessão pausada' : 'Pronto para estudar?'}</h3>
       <p class="muted" style="margin:.3rem 0 0">${emCurso ? `Etapa ${sg.i + 1} de ${sg.etapas.length}` : `Cerca de ${fmtMin(min)}`} · ${itens}${nomes.length > 4 ? ' · …' : ''}</p>${avisoRed}</div>
     <button class="primary grande" style="margin-top:0" data-action="iniciarSessao">${icone('play')}${emCurso ? 'Continuar' : 'Estudar agora'}</button></div>`;
+}
+function nomeDoBloco(b) {
+  return b.tipo === 'flash' ? 'Flashcards' : b.tipo === 'simulado' ? 'Simulado curto' : b.tipo === 'redacao' ? 'Redação'
+    : b.tipo === 'misto' ? 'Questões misturadas' : nomeTopico(b.m, b.tp);
+}
+function htmlHeroEstudar(d, pend, emCurso, min, avisoRed) {
+  const b = pend[0], et = emCurso ? sg.etapas[sg.i] : null;
+  const tit = et ? (et.tipo === 'misto' ? 'Questões misturadas' : et.tp ? nomeTopico(et.m, et.tp) : tituloEtapa(et)) : nomeDoBloco(b);
+  const tipo = et ? (et.tipo === 'flash' ? 'Flashcards' : (TIPOS_BLOCO[et.tipo] || {}).nome || '') : (TIPOS_BLOCO[b.tipo] || {}).nome || '';
+  const mat = et ? (et.m ? nomeMateria(et.m) : '') : b.m ? nomeMateria(b.m) : '';
+  const blocosDia = d.blocos.filter(x => x.tipo !== 'folga'), feitos = blocosDia.filter(x => x.feito).length;
+  const depois = [...new Set(pend.filter(x => !et || x.id !== et.bloco).slice(emCurso ? 0 : 1).map(x => nomeDoBloco(x) === tit
+    ? ((TIPOS_BLOCO[x.tipo] || {}).nome || '').toLowerCase() + ' do mesmo tópico' : nomeDoBloco(x)))].slice(0, 2);
+  return `<div class="card hero-estudar">
+    <div class="hero-rot">${emCurso ? `Sessão pausada · etapa ${sg.i + 1} de ${sg.etapas.length}` : 'Agora'}</div>
+    <h2>${esc(tit)}</h2>
+    <div class="hero-sub">${[tipo, mat, !emCurso && b.min ? 'cerca de ' + fmtMin(b.min) : ''].filter(Boolean).map(esc).join(' · ')}</div>
+    <button class="primary grande" data-action="iniciarSessao">${icone('play')}${emCurso ? 'Continuar' : 'Estudar agora'}</button>
+    <div class="hero-dia">Hoje: ${fmtMin(min)} restantes · ${feitos} de ${pl(blocosDia.length, 'bloco', 'blocos')}${depois.length ? ' · depois: ' + depois.map(esc).join(', ') : ''}</div>
+    ${avisoRed}</div>`;
 }
 function concluirOnboarding() {
   const prova = $('ob-prova').value;
@@ -5577,6 +5656,8 @@ function aplicarModo() {
   document.body.classList.toggle('modo-simples', simples);
   const an = document.querySelector('#nav button[data-tab="analise"] span');
   if (an) an.textContent = simples ? 'Meu progresso' : 'Análise';
+  const met = $('p-metricas');
+  if (met) { if (simples) $('tab-analise').prepend(met); else $('p-estudar-agora').after(met); }
   TITULOS.analise = simples ? 'Meu progresso' : 'Análise';
 }
 function escolherModo(el) {
@@ -5604,7 +5685,7 @@ const ACOES = {
   iniciarSessao, pausarSessao, encerrarSessao, comecarEtapa, pularEtapa, concluirEtapa, teoriaAvancar, teoriaAvaliar,
   teoriaContinuarDepois, teoriaAjustarDia, teoriaSeguir, teoriaMaisQuestoes, ajustarTempoTeoria,
   editarResumo, concluirEdicaoResumo, restaurarResumo,
-  limparMudancas,
+  limparMudancas, alternarAgenda, alternarTelaCheia,
   editarPreTopico, cancelarPreTopico, salvarPreTopico, padraoPreTopico,
   sessaoRevelar, sessaoCartao, responderSessao, sessaoProxima, sessaoAnterior, enviarErroSessao, maisUmBlocoSessao,
   concluirOnboarding, escolherModo, definirConfianca,
