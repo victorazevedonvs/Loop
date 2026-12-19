@@ -1,7 +1,7 @@
 // Loop — service worker: guarda o app para abrir sem internet.
 // Com internet, a página principal sempre vem nova do site (é assim que as atualizações chegam).
 // Ao mudar algum arquivo além do index.html, troque o número da VERSAO.
-const VERSAO = 'loop-1';
+const VERSAO = 'loop-3';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/favicon-48.png'];
@@ -19,6 +19,7 @@ self.addEventListener('activate', ev => {
 self.addEventListener('fetch', ev => {
   const req = ev.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (new URL(req.url).pathname.includes('/conteudo/')) return; // catálogo e pacotes: sempre do site (o app guarda os pacotes por conta própria)
   if (req.mode === 'navigate') {
     // página: tenta a versão nova (até 4 s); sem internet, usa a guardada
     ev.respondWith((async () => {

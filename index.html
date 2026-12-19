@@ -375,6 +375,43 @@
   details.sg-por-d summary::-webkit-details-marker{display:none}
   details.sg-por-d[open] summary{display:none}
   details.sg-por-d p{background:var(--card2);border-radius:8px;padding:.6rem .8rem;margin:.3rem 0 0}
+  .q-prob{margin:.9rem 0 0;font-size:.86rem;color:var(--muted)}
+  .q-prob summary{cursor:pointer;display:inline-block;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+  .q-prob[open] summary{margin-bottom:.5rem}
+  .q-prob .row{align-items:flex-end}
+  .q-prob.marcada{background:var(--aviso-bg, var(--card2));color:var(--aviso-txt, var(--txt));border-radius:8px;padding:.5rem .8rem}
+  .q-prob button.link{background:none;border:0;padding:0 0 0 .4rem;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
+  .prob-trecho{font-size:.85rem}
+  .sede{max-width:960px;margin:0 auto;padding:2rem 1.4rem 4rem;display:flex;flex-direction:column;gap:.4rem;min-height:100vh;box-sizing:border-box}
+  .sede-topo{padding:.2rem 0 1.6rem}
+  .sede h1{font-family:var(--serif);font-weight:500;font-size:2.2rem;margin:0}
+  .sede-sub{margin:.2rem 0 1.2rem}
+  .sede-msg{background:var(--suave);border-radius:12px;padding:.7rem 1rem;margin:0 0 1rem}
+  .sede-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;margin-bottom:1.2rem}
+  .sede-card{display:flex;flex-direction:column;gap:.6rem;padding:1.3rem 1.4rem 1rem;position:relative}
+  .sede-abrir{display:flex;flex-direction:column;gap:.35rem;text-decoration:none;color:var(--txt);border-radius:10px}
+  .sede-abrir:hover h2{text-decoration:underline;text-underline-offset:4px}
+  .sede-card h2{font-family:var(--serif);font-size:1.45rem;font-weight:600;margin:0;line-height:1.2}
+  .sede-card p{margin:0;font-size:.82rem}
+  .sede-barra{height:6px;border-radius:3px;background:var(--trilha);overflow:hidden;margin:.35rem 0 .1rem}
+  .sede-barra>div{height:100%;background:var(--destaque);border-radius:3px}
+  .sede-selo{order:-1;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--destaque);margin-bottom:-.1rem}
+  .sede-acoes{display:flex;flex-wrap:wrap;gap:.2rem .9rem;border-top:1px solid var(--linha);padding-top:.6rem;margin-top:.2rem}
+  .sede-acoes .link-discreto{width:auto;margin:0;padding:.3rem 0;font-size:.8rem;min-height:32px;display:inline-flex;align-items:center}
+  .sede-renomear{display:flex;gap:.5rem;flex-wrap:wrap} .sede-renomear input{flex:1 1 180px}
+  .sede-perigo{border-color:var(--vermelho)}
+  button.perigo{background:var(--vermelho);color:#fff;border-color:var(--vermelho)}
+  .sede-arq{opacity:.7}
+  .sede-novo{display:flex;flex-direction:column;gap:.7rem}
+  .sede-novo form.row{display:flex;gap:.6rem;flex-wrap:wrap} .sede-novo input{flex:1 1 240px}
+  .sede-arq-btn{cursor:pointer;display:inline-block;font-size:.82rem}
+  .sede-cat{align-items:center;gap:1rem} .sede-cat small{line-height:1.4}
+  .sede-arquivados summary{cursor:pointer;color:var(--muted);margin:.6rem 0 1rem}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .concurso-atual{display:flex;flex-direction:column;gap:.05rem;margin:-1rem .6rem 0;padding:.55rem .7rem;border-radius:10px;background:var(--card2);text-decoration:none;color:var(--txt);font-size:.82rem;font-weight:600;line-height:1.25}
+  .concurso-atual small{color:var(--muted);font-weight:400;font-size:.72rem}
+  .concurso-atual:hover{background:var(--ativo-bg)}
+  a.botao{display:inline-flex;align-items:center;min-height:42px;padding:0 1rem;border-radius:10px;border:1px solid var(--borda);background:var(--card);color:var(--txt);text-decoration:none;font-size:.88rem;font-weight:600}
   /* ===== Visual Papel ===== */
   .card,.metrica{border:1px solid var(--borda);box-shadow:var(--sombra)}
   .card{border-radius:var(--raio)}
@@ -486,6 +523,7 @@
          padding:.7rem 1rem;border-radius:10px;font-size:.92rem;box-shadow:0 6px 24px rgba(0,0,0,.25);
          transition:transform .25s;z-index:50;max-width:92vw}
   #toast.show{transform:translateY(0)}
+  #toast:not(.show){visibility:hidden;transition:transform .25s,visibility 0s .25s}
 
   /* ============ TELAS ESTREITAS (celular): menu vira barra no topo ============ */
   @media (max-width:900px){
@@ -869,6 +907,10 @@
   <!-- ==================== AJUSTES (engrenagem) ==================== -->
   <section class="tab" id="tab-ajustes" hidden>
     <div class="card">
+      <h3>Concurso</h3>
+      <div id="cfg-concurso"></div>
+    </div>
+    <div class="card">
       <h3>Modo do app</h3>
       <div class="temas" id="cfg-modo"></div>
     </div>
@@ -888,10 +930,18 @@
       <h3>Conteúdo (pacotes de questões)</h3>
       <p class="muted" style="margin-top:0">As questões, anotações e figuras vêm em pacotes (.json). Importe uma vez; eles ficam guardados neste navegador. Guarde os arquivos dos pacotes numa pasta: se um dia limpar o navegador, é só importar de novo.</p>
       <div id="pacotes-lista"></div>
+      <div id="pacotes-atualizacoes"></div>
       <div class="row" style="margin-top:.6rem">
-        <button class="primary" data-action="escolherPacotes">Adicionar pacotes</button>
+        <button class="primary" data-action="escolherPacotes">Adicionar pacotes ou kit</button>
+        <button data-action="procurarAtualizacoes" id="btn-atualizacoes">Procurar atualizações</button>
         <input type="file" id="pacote-file" accept=".json,application/json" multiple hidden>
       </div>
+    </div>
+
+    <div class="card">
+      <h3>Questões com problema</h3>
+      <p class="muted" style="margin-top:0">Ficam fora do estudo. Quando o pacote for corrigido e atualizado, elas voltam sozinhas.</p>
+      <div id="questoes-problema"></div>
     </div>
 
     <div class="card">
@@ -945,6 +995,7 @@
       <p class="muted" id="p-ultimo-backup"></p>
       <p class="muted" id="p-armazenamento"></p>
       <div id="backup-auto" style="border-top:1px solid var(--linha);margin-top:.8rem;padding-top:.4rem"></div>
+      <div id="pontos-restauracao" style="border-top:1px solid var(--linha);margin-top:.8rem;padding-top:.6rem"></div>
     </div>
   </section>
 </main>
@@ -1415,7 +1466,10 @@
 /* =====================================================================
    1. CONSTANTES E UTILITÁRIOS
    ===================================================================== */
-const STORAGE_KEY = 'loop_v1';
+const BASE_KEY = 'loop_v1'; // nome-base do armazenamento deste app
+// Cada concurso guarda tudo (estado, pacotes, backup automático) na própria chave: o primeiro usa a chave-base
+// (os dados de antes do app sede continuam onde estavam) e os seguintes usam BASE_KEY + '::' + id.
+let STORAGE_KEY = BASE_KEY, CONCURSO = null;
 const STORAGE_KEY_ANTIGA = ''; // se quiser trazer tema e preferências de outro app, ponha aqui a chave dele
 const TITULO = 'Loop';
 
@@ -1485,10 +1539,11 @@ const PRE_PACOTE = {}; // pacotes podem trazer "pre": [ids de banco] em cada tó
 function montarConteudo(pacotes) {
   pacotes.sort((a, b) => (a.instalado || 0) - (b.instalado || 0));
   PACOTES = pacotes.map(pc => ({ id: pc.id, nome: pc.nome, descricao: pc.descricao || '', concurso: pc.concurso || '',
-    instalado: pc.instalado, nGuias: pc.guias.length,
+    instalado: pc.instalado, nGuias: pc.guias.length, edicao: pc.edicao || 1,
     nQuestoes: pc.guias.reduce((a, g) => a + g.topicos.reduce((x, t) => x + (t.questoes || []).length, 0), 0) }));
   GUIAS = [];
-  pacotes.forEach((pc, ip) => pc.guias.forEach((g, ig) => GUIAS.push(Object.assign({ _ord: [g.ordem ?? 1e6, ip, ig] }, g))));
+  pacotes.forEach((pc, ip) => pc.guias.forEach((g, ig) => GUIAS.push(Object.assign({ _ord: [g.ordem ?? 1e6, ip, ig], _pac: pc.id }, g))));
+  Object.keys(Q_PACOTE).forEach(k => delete Q_PACOTE[k]);
   GUIAS.sort((a, b) => a._ord[0] - b._ord[0] || a._ord[1] - b._ord[1] || a._ord[2] - b._ord[2]);
   Object.keys(BANCO).forEach(k => delete BANCO[k]);
   Object.keys(FIGURAS).forEach(k => delete FIGURAS[k]);
@@ -1506,7 +1561,7 @@ function montarConteudo(pacotes) {
         if (!(TEXTO_GUIA[ch] || []).includes(t.notas)) (TEXTO_GUIA[ch] = TEXTO_GUIA[ch] || []).push(t.notas);
       }
       if (!t.banco || !t.questoes) return;
-      t.questoes.forEach(q => { q.id = q.id || g.id + '-q' + q.n; });
+      t.questoes.forEach(q => { q.id = q.id || g.id + '-q' + q.n; if (!Q_PACOTE[q.id]) Q_PACOTE[q.id] = g._pac; });
       const b = BANCO[t.banco];
       if (!b) { BANCO[t.banco] = { guia: t.guiaNome || g.guia, questoes: t.questoes.slice() }; return; }
       const ids = new Set(b.questoes.map(q => q.id)); // outro pacote com o mesmo tópico: soma as questões
@@ -1515,6 +1570,103 @@ function montarConteudo(pacotes) {
   });
   TOTAL_QUESTOES_GUIAS = Object.values(BANCO).reduce((a, b) => a + b.questoes.length, 0);
   _indiceQ = null; _mapaErros = null;
+  Object.values(BANCO).forEach(b => { b.todas = b.questoes.slice(); });
+  _probGen++;
+  if (state) aplicarProblemasQ();
+}
+/* ---------- Questões com problema ----------
+   A marca guarda uma impressão da questão (enunciado, alternativas e gabarito). Se o pacote for atualizado e a
+   questão mudar, a marca sai sozinha. Se a questão sumir do pacote, a marca fica na lista até você apagar. */
+const Q_PACOTE = {};
+const TIPOS_PROBLEMA = { gabarito: 'Gabarito errado', anulada: 'Anulada', desatualizada: 'Desatualizada (lei ou norma mudou)', outro: 'Outro problema' };
+let _probGen = 0, _probVer = '', _probEstado = null;
+function hashQ(q) {
+  const t = (q.enunciado || '') + '|' + (q.alt || []).join('|') + '|' + q.r;
+  let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+function todasDoBanco() { // id → questão, inclusive as marcadas com problema
+  const m = {}; Object.values(BANCO).forEach(b => (b.todas || b.questoes).forEach(q => { m[q.id] = q; })); return m;
+}
+function aplicarProblemasQ() {
+  const pq = state.problemasQ || (state.problemasQ = {});
+  const ver = _probGen + '|' + Object.keys(pq).join(',');
+  if (_probVer === ver && _probEstado === state) return;
+  let corrigidas = 0;
+  const porId = todasDoBanco();
+  Object.entries(pq).forEach(([id, p]) => { const q = porId[id]; if (q && p.h && hashQ(q) !== p.h) { delete pq[id]; corrigidas++; } });
+  Object.values(BANCO).forEach(b => { b.todas = b.todas || b.questoes.slice(); b.questoes = b.todas.filter(q => !pq[q.id]); });
+  TOTAL_QUESTOES_GUIAS = Object.values(BANCO).reduce((a, b) => a + b.questoes.length, 0);
+  _indiceQ = null; _memQ = null;
+  _probVer = _probGen + '|' + Object.keys(pq).join(','); _probEstado = state;
+  if (corrigidas) {
+    salvar();
+    setTimeout(() => toast(corrigidas === 1 ? 'Uma questão marcada com problema foi corrigida no pacote e voltou ao estudo.'
+      : corrigidas + ' questões marcadas com problema foram corrigidas no pacote e voltaram ao estudo.', 6000), 300);
+  }
+}
+function marcarProblemaQ(el) {
+  const id = el.dataset.q, q = todasDoBanco()[id]; if (!q) return;
+  const caixa = el.closest('.q-prob');
+  const tipo = caixa.querySelector('select').value, nota = caixa.querySelector('input').value.trim();
+  state.problemasQ[id] = { tipo, nota, em: Date.now(), h: hashQ(q) };
+  aplicarProblemasQ(); salvar();
+  toast('Questão marcada. Ela não volta mais e não conta no seu acerto.');
+  const x = sessaoNaTela(); if (x) x.render(); else render();
+}
+function desmarcarProblemaQ(el) {
+  delete state.problemasQ[el.dataset.q];
+  aplicarProblemasQ(); salvar();
+  toast('A questão voltou ao estudo.');
+  const x = sessaoNaTela(); if (x) x.render(); else render();
+}
+function htmlProblemaQ(q) {
+  const p = state.problemasQ[q.id];
+  if (p) return `<div class="q-prob marcada">⚑ Marcada como <strong>${esc((TIPOS_PROBLEMA[p.tipo] || p.tipo).toLowerCase())}</strong>. Não volta mais nem conta no acerto.
+    <button class="link" data-action="desmarcarProblemaQ" data-q="${esc(q.id)}">Desfazer</button></div>`;
+  return `<details class="q-prob"><summary>Questão com problema?</summary>
+    <div class="row">
+      <label>O que houve <select>${Object.entries(TIPOS_PROBLEMA).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
+      <label style="flex:1;min-width:12rem">Detalhe <span class="muted">(opcional)</span> <input type="text" maxlength="300" placeholder="Ex.: o certo é a C, conforme a Lei 14.133"></label>
+      <button data-action="marcarProblemaQ" data-q="${esc(q.id)}">Marcar</button>
+    </div>
+    <p class="muted" style="margin:.4rem 0 0">Ela sai das sessões e do plano, e as respostas dela deixam de contar. Fica numa lista em Ajustes para você corrigir o pacote.</p>
+  </details>`;
+}
+function listaProblemasQ() {
+  const porId = todasDoBanco(), nomePac = id => (PACOTES.find(p => p.id === id) || {}).nome || id || '—';
+  return Object.entries(state.problemasQ).sort((a, b) => b[1].em - a[1].em).map(([id, p]) => {
+    const q = porId[id];
+    return { id, p, q, pacote: q ? nomePac(Q_PACOTE[id]) : '', titulo: q ? rotuloQ(q) : '' };
+  });
+}
+function renderProblemasQ() {
+  const el = $('questoes-problema'); if (!el) return;
+  const l = listaProblemasQ();
+  el.innerHTML = l.length ? l.map(x => `<div class="linha-sim"><span><strong>${esc(x.q ? x.titulo : x.id)}</strong>
+      <span class="muted">· ${esc(TIPOS_PROBLEMA[x.p.tipo] || x.p.tipo)}${x.q ? ' · ' + esc(x.pacote) : ' · não está mais nos pacotes'}</span>
+      ${x.p.nota ? `<br><span class="muted">${esc(x.p.nota)}</span>` : ''}
+      ${x.q ? `<br><span class="muted prob-trecho">${esc(String(x.q.enunciado || '').replace(/\s+/g, ' ').slice(0, 140))}${String(x.q.enunciado || '').length > 140 ? '…' : ''}</span>` : ''}</span>
+      <button class="mini" data-action="desmarcarProblemaQ" data-q="${esc(x.id)}">${x.q ? 'Devolver ao estudo' : 'Apagar da lista'}</button></div>`).join('')
+    + `<div class="row" style="margin-top:.6rem"><button data-action="exportarProblemasQ">Exportar lista (.txt)</button></div>`
+    : '<p class="muted" style="margin:0">Nenhuma. Durante o estudo, use “Questão com problema?” embaixo da questão.</p>';
+}
+function exportarProblemasQ() {
+  const l = listaProblemasQ(); if (!l.length) return;
+  const txt = ['Questões com problema — ' + (CONCURSO ? CONCURSO.nome : '') + ' — ' + new Date().toLocaleDateString('pt-BR'), ''].concat(l.map(x => [
+    'Código: ' + x.id,
+    'Pacote: ' + (x.q ? x.pacote + ' (' + (Q_PACOTE[x.id] || '') + ')' : 'não está mais nos pacotes'),
+    x.q ? 'Questão: ' + x.titulo : '',
+    'Problema: ' + (TIPOS_PROBLEMA[x.p.tipo] || x.p.tipo) + (x.p.nota ? ' — ' + x.p.nota : ''),
+    'Marcada em: ' + new Date(x.p.em).toLocaleDateString('pt-BR'),
+    x.q ? 'Enunciado: ' + String(x.q.enunciado || '').replace(/\s+/g, ' ') : '',
+    x.q ? 'Gabarito no pacote: ' + (x.q.ce ? (x.q.r === 0 ? 'Certo' : 'Errado') : 'ABCDE'[x.q.r]) : '',
+    ''
+  ].filter(Boolean).join('\n') + '\n')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
+  a.download = 'questoes-com-problema.txt'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 // Imagem da questão (q.img, embutida no arquivo), mostrada entre o enunciado e as alternativas
 function htmlImgQ(q) { return q && q.img ? `<img class="q-img" src="${q.img}" alt="Imagem da questão" loading="lazy">` : ''; }
@@ -1659,6 +1811,7 @@ function estadoPadrao() {
     respostasGuia: {},   // {idQuestão: {ok, ts}} — última resposta dada a cada questão dos guias
     historicoQ: {},      // {idQuestão: {vistas, acertos, erros, ultima}} — controle de repetição
     notasQ: {},          // {idQuestão: texto} — anotação sua sobre a questão (aparece depois de responder)
+    problemasQ: {},      // {idQuestão: {tipo, nota, em, h}} — questões com problema: ficam fora do estudo até o pacote ser corrigido
     eventos: [],         // respostas, revisões e teoria: {k:'q'|'f'|'teo'|'rev', t, ...} — base do cronograma e da análise
     memBase: { q: {}, tp: {} }, // memória (FSRS) do que já saiu do registro: questão/tópico → {S, D, u: último dia, e, teo}
     plano: { dias: {}, excecoes: {}, foco: {}, agendadas: [], inicio: '', inicioLog: 0 }, // cronograma: compromissos, imprevistos, focos
@@ -1676,7 +1829,7 @@ function normalizar(d) {
   s.sprint = Object.assign({}, base.sprint, d.sprint || {});
   s.ui = Object.assign({}, base.ui, d.ui || {});
   ['materias', 'registros', 'erros', 'cartoes', 'adiamentos', 'guiasInstalados'].forEach(k => { if (!Array.isArray(s[k])) s[k] = base[k]; });
-  ['diasEstudados', 'blocos', 'respostasGuia', 'historicoQ', 'notasQ'].forEach(k => { if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {}; });
+  ['diasEstudados', 'blocos', 'respostasGuia', 'historicoQ', 'notasQ', 'problemasQ'].forEach(k => { if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {}; });
   s.config.limiarDominada = Math.max(1, parseInt(s.config.limiarDominada, 10) || 3); // usado só para o histórico antigo, sem registro de cada resposta
   s.config.diasDominada = Math.max(3, Math.min(180, parseInt(s.config.diasDominada, 10) || 21));
   if (typeof s.config.embaralhar !== 'boolean') s.config.embaralhar = true;
@@ -1760,24 +1913,26 @@ function abrirBancoDados() {
     } catch (e) { res(false); }
   });
 }
-function idbDados(op, val) {
+function idbDados(op, val, chave) {
+  chave = chave || STORAGE_KEY;
   return new Promise(res => {
-    if (!dbDados) return res(null);
+    if (!dbDados) return res(op === 'chaves' ? [] : null);
     try {
-      const tx = dbDados.transaction('estado', op === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('estado');
-      const q = op === 'get' ? st.get(STORAGE_KEY) : st.put(val, STORAGE_KEY);
+      const tx = dbDados.transaction('estado', op === 'get' || op === 'chaves' ? 'readonly' : 'readwrite'), st = tx.objectStore('estado');
+      if (op === 'chaves') { const q = st.getAllKeys(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); return; }
+      const q = op === 'get' ? st.get(chave) : op === 'del' ? st.delete(chave) : st.put(val, chave);
       if (op === 'get') { q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }
       else { tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => res(false); }
     } catch (e) { res(null); }
   });
 }
 // Pacotes de conteúdo: um registro por pacote, com a chave do app na frente (cada app vê só os seus)
-function idbPacotes(op, val) {
+function idbPacotes(op, val, chave) {
   return new Promise(res => {
     if (!dbDados || !dbDados.objectStoreNames.contains('pacotes')) return res(op === 'todos' ? [] : null);
     try {
       const tx = dbDados.transaction('pacotes', op === 'todos' ? 'readonly' : 'readwrite'), st = tx.objectStore('pacotes');
-      const pref = STORAGE_KEY + '|';
+      const pref = (chave || STORAGE_KEY) + '|';
       if (op === 'todos') { const q = st.getAll(IDBKeyRange.bound(pref, pref + '\uffff')); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); return; }
       if (op === 'put') st.put(val, pref + val.id); else st.delete(pref + val);
       tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => res(false);
@@ -1785,6 +1940,120 @@ function idbPacotes(op, val) {
   });
 }
 async function carregarPacotes() { montarConteudo(await idbPacotes('todos')); }
+/* ---------- Pontos de restauração ----------
+   Antes de uma mudança grande (importar pacotes, importar ou restaurar um backup) o app guarda uma cópia do
+   estado deste concurso no próprio navegador. Ficam as 5 mais recentes de cada concurso. Os pacotes não entram:
+   eles não mudam com o estudo e continuam instalados. */
+const SNAP_MAX = 5;
+const prefSnap = (chave) => 'snap|' + (chave || STORAGE_KEY) + '|';
+async function listarPontos(chave) {
+  const pref = prefSnap(chave);
+  const ks = (await idbDados('chaves')).filter(k => typeof k === 'string' && k.startsWith(pref)).sort();
+  const out = [];
+  for (const k of ks) { try { const v = JSON.parse(await idbDados('get', null, k)); out.push({ chave: k, em: v.em, motivo: v.motivo }); } catch (e) { /* ponto corrompido: ignora */ } }
+  return out.sort((a, b) => b.em - a.em);
+}
+async function criarPonto(motivo) {
+  if (!dbDados || !state) return false;
+  try {
+    salvarGuiaPendente && salvarGuiaPendente();
+    const em = Date.now(), k = prefSnap() + String(em).padStart(15, '0');
+    await idbDados('put', JSON.stringify({ em, motivo, estado: JSON.stringify(state) }), k);
+    const todos = await listarPontos();
+    for (const p of todos.slice(SNAP_MAX)) await idbDados('del', null, p.chave);
+    return true;
+  } catch (e) { return false; }
+}
+async function apagarPontos(chave) { for (const p of await listarPontos(chave)) await idbDados('del', null, p.chave); }
+async function restaurarPonto(el) {
+  const k = el.dataset.chave;
+  let v = null; try { v = JSON.parse(await idbDados('get', null, k)); } catch (e) { /* nada */ }
+  if (!v) return toast('Ponto de restauração não encontrado');
+  if (!confirm(`Voltar os dados deste concurso para ${new Date(v.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} (${v.motivo})?\n\nO estado de agora vira um novo ponto de restauração, então dá para desfazer.`)) return;
+  await criarPonto('antes de restaurar um ponto');
+  pararTick();
+  state = normalizar(JSON.parse(v.estado)); temaGlobal();
+  instalarGuias(); salvar(); aplicarTema(); aplicarModo();
+  ctxErro = null; erroAlvo = null; cartaoAtual = null; guiaTopico = null; pratica = null; sessaoAl = null; sg = null;
+  toast('Dados restaurados'); mostrarAba('hoje');
+}
+async function renderPontos() {
+  const el = $('pontos-restauracao'); if (!el) return;
+  const ps = await listarPontos();
+  el.innerHTML = `<h4 style="margin:.2rem 0 .3rem">Pontos de restauração</h4>
+    <p class="muted" style="margin:0 0 .5rem">O app guarda sozinho uma cópia antes de importar pacotes ou backups. Ficam as ${SNAP_MAX} mais recentes.</p>
+    ${ps.length ? ps.map(p => `<div class="linha-sim"><span>${esc(new Date(p.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))} <span class="muted">· ${esc(p.motivo)}</span></span>
+      <button class="mini" data-action="restaurarPonto" data-chave="${esc(p.chave)}">Restaurar</button></div>`).join('') : '<p class="muted" style="margin:0">Nenhum ainda.</p>'}`;
+}
+/* ---------- Catálogo do site ----------
+   Quando o app está publicado (GitHub Pages), a pasta conteudo/ pode trazer um catálogo de concursos e os pacotes.
+   Sem catálogo (ou sem internet), tudo funciona como antes: pacotes importados à mão ou por kit. */
+const CATALOGO_URL = 'conteudo/catalogo.json';
+let ATUALIZACOES = null;
+async function lerCatalogo() {
+  if (!/^https?:$/.test(location.protocol) || navigator.onLine === false) return null;
+  try {
+    const r = await fetch(CATALOGO_URL, { cache: 'no-store' });
+    if (!r.ok) return null;
+    const c = await r.json();
+    return c && c.formato === 'loop-catalogo' && Array.isArray(c.concursos) ? c : null;
+  } catch (e) { return null; }
+}
+async function baixarPacotes(lista, aviso) {
+  const out = [];
+  for (let i = 0; i < lista.length; i++) {
+    if (aviso) aviso(`Baixando o conteúdo… ${i + 1} de ${lista.length}`);
+    const r = await fetch(lista[i].arquivo, { cache: 'no-store' });
+    if (!r.ok) throw new Error(lista[i].nome);
+    out.push({ name: lista[i].nome, obj: await r.json() });
+  }
+  return out;
+}
+async function instalarDoCatalogo(catId) {
+  const cat = await lerCatalogo(), k = cat && cat.concursos.find(x => x.id === catId);
+  history.replaceState(null, '', urlDoConcurso(CONCURSO.id));
+  if (!k) return toast('Não deu para baixar o conteúdo agora. Tente em Ajustes → Conteúdo, com internet.', 6000);
+  try {
+    const arqs = await baixarPacotes(k.pacotes, t => toast(t, 60000));
+    toast('Instalando…', 60000);
+    const r = await importarPacotes(arqs, { silencioso: true, motivo: 'antes de instalar o conteúdo do catálogo' });
+    toast(`Conteúdo de ${k.nome} instalado: ${pl(r.ok.length, 'pacote', 'pacotes')}.`, 6000);
+    if (r.falhas.length) alert('Alguns pacotes não entraram:\n\n' + r.falhas.join('\n'));
+  } catch (e) { toast('A instalação parou no meio (' + e.message + '). Tente de novo em Ajustes → Conteúdo.', 8000); }
+}
+// pacotes deste concurso com edição mais nova no catálogo, e pacotes novos do concurso no catálogo
+async function verificarAtualizacoes() {
+  const cat = await lerCatalogo();
+  if (!cat) { ATUALIZACOES = null; return null; }
+  const noSite = {}; cat.concursos.forEach(k => k.pacotes.forEach(p => { noSite[p.id] = p; }));
+  const lista = [];
+  PACOTES.forEach(pc => { const p = noSite[pc.id]; if (p && (p.edicao || 1) > (pc.edicao || 1)) lista.push(Object.assign({ tipo: 'nova edição' }, p)); });
+  const meu = CONCURSO && CONCURSO.catalogo && cat.concursos.find(k => k.id === CONCURSO.catalogo);
+  if (meu) meu.pacotes.forEach(p => { if (!PACOTES.some(pc => pc.id === p.id) && !lista.some(x => x.id === p.id)) lista.push(Object.assign({ tipo: 'pacote novo' }, p)); });
+  ATUALIZACOES = lista;
+  state.ui.ultimaVerificacao = hoje(); salvar(true);
+  return lista;
+}
+async function procurarAtualizacoes() {
+  toast('Procurando atualizações…');
+  const l = await verificarAtualizacoes();
+  if (l === null) toast('Sem catálogo disponível agora (precisa de internet e do app publicado no site).', 5000);
+  else if (!l.length) toast('Seu conteúdo está em dia.');
+  render();
+}
+async function aplicarAtualizacoes() {
+  if (!ATUALIZACOES || !ATUALIZACOES.length) return;
+  try {
+    const arqs = await baixarPacotes(ATUALIZACOES, t => toast(t, 60000));
+    toast('', 1);
+    await importarPacotes(arqs, { motivo: 'antes de atualizar o conteúdo' });
+  } catch (e) { toast('A atualização parou no meio (' + e.message + '). Tente de novo.', 6000); }
+}
+function htmlAtualizacoes() {
+  if (!ATUALIZACOES || !ATUALIZACOES.length) return '';
+  return `<div class="alerta"><span><strong>Conteúdo novo disponível:</strong> ${ATUALIZACOES.map(a => esc(a.nome) + (a.tipo === 'nova edição' ? ` (edição ${a.edicao})` : ' (novo)')).join(', ')}. Seu progresso continua.</span>
+    <button class="primary" data-action="aplicarAtualizacoes">Atualizar</button></div>`;
+}
 function validarPacote(p) {
   if (!p || p.formato !== 'estudos-pacote') return 'não é um pacote de conteúdo deste app';
   if (!p.id || typeof p.id !== 'string' || !p.nome) return 'pacote sem identificação';
@@ -1806,21 +2075,58 @@ function materiasNovas(p) { // matérias citadas no pacote que este app ainda n�
   });
   return [...nomes].filter(n => !tem.has(k(n)));
 }
-async function importarPacotes(arquivos) {
+// Troca códigos de questões antigos pelos novos em tudo o que guarda histórico ("renomeadas" no pacote: {antigo: novo}).
+function migrarCodigosQuestoes(mapa) {
+  const m = Object.entries(mapa || {}).filter(([a, b]) => a && b && a !== b);
+  if (!m.length) return 0;
+  const novo = Object.fromEntries(m), mexidas = new Set();
+  ['historicoQ', 'respostasGuia', 'notasQ', 'problemasQ'].forEach(k => {
+    const o = state[k]; if (!o) return;
+    m.forEach(([a, b]) => { if (o[a] !== undefined && o[b] === undefined) { o[b] = o[a]; delete o[a]; mexidas.add(a); } });
+  });
+  if (state.memBase && state.memBase.q) m.forEach(([a, b]) => { const q = state.memBase.q; if (q[a] && !q[b]) { q[b] = q[a]; delete q[a]; } });
+  (state.eventos || []).forEach(e => { if (e.q && novo[e.q]) e.q = novo[e.q]; });
+  (state.erros || []).forEach(e => { if (e.qid && novo[e.qid]) e.qid = novo[e.qid]; });
+  _memQ = null; _memQVer = '';
+  return mexidas.size;
+}
+const idsDoPacote = p => new Set((p.guias || []).flatMap(g => (g.topicos || []).flatMap(t => (t.questoes || []).map(q => q.id))));
+// arquivos: File (escolhido pela pessoa) ou { name, obj } (baixado do catálogo). Um kit ("estudos-kit") vira os pacotes dele.
+async function importarPacotes(arquivos, opc) {
+  opc = opc || {};
   if (!dbDados) return toast('Este navegador não permite guardar pacotes (IndexedDB indisponível).');
-  const ok = [], falhas = [];
+  const ok = [], falhas = [], novidades = [];
+  await criarPonto(opc.motivo || ('antes de importar ' + (arquivos.length > 1 ? arquivos.length + ' pacotes' : 'o pacote ' + String(arquivos[0].name || '').replace(/\.json$/i, ''))));
+  const fila = [];
   for (const f of arquivos) {
     try {
-      const p = JSON.parse(await f.text());
+      const d = f.obj || JSON.parse(await f.text());
+      if (d && d.formato === 'estudos-kit' && Array.isArray(d.pacotes)) d.pacotes.forEach(p => fila.push({ name: p.nome || p.id, obj: p }));
+      else fila.push({ name: f.name, obj: d });
+    } catch (e) { falhas.push(`${f.name}: arquivo inválido`); }
+  }
+  for (const f of fila) {
+    try {
+      const p = f.obj;
       const erro = validarPacote(p);
       if (erro) { falhas.push(`${f.name}: ${erro}`); continue; }
       const novas = materiasNovas(p);
       if (novas.length && state.materias.length && !confirm(`O pacote “${p.nome}” traz ${novas.length > 1 ? 'as matérias' : 'a matéria'} ${novas.join(', ')}, que não existe neste app.\n\nSe importar, ${novas.length > 1 ? 'elas entram' : 'ela entra'} no plano de estudos. Importar mesmo assim?`)) {
         falhas.push(`${f.name}: não importado (${novas.join(', ')} não faz parte deste app)`); continue;
       }
-      const existia = PACOTES.some(x => x.id === p.id);
-      p.instalado = (PACOTES.find(x => x.id === p.id) || {}).instalado || Date.now() + ok.length;
+      const ant = (await idbPacotes('todos')).find(x => x.id === p.id), existia = !!ant;
+      const edAnt = ant ? (ant.edicao || 1) : 0, ed = p.edicao || 1;
+      if (ant && ed < edAnt && !confirm(`O pacote “${p.nome}” que você escolheu é a edição ${ed}, mais antiga que a instalada (edição ${edAnt}).\n\nSubstituir mesmo assim?`)) {
+        falhas.push(`${f.name}: mantida a edição ${edAnt}, que é mais nova`); continue;
+      }
+      const mig = migrarCodigosQuestoes(p.renomeadas);
+      p.instalado = (ant || {}).instalado || Date.now() + ok.length;
       if (!(await idbPacotes('put', p))) { falhas.push(`${f.name}: não foi possível guardar`); continue; }
+      if (ant) {
+        const ren = p.renomeadas || {}, a = new Set([...idsDoPacote(ant)].map(x => ren[x] || x)), b = idsDoPacote(p);
+        const mais = [...b].filter(x => !a.has(x)).length, menos = [...a].filter(x => !b.has(x)).length;
+        novidades.push(`${p.nome}: edição ${edAnt} → ${ed}` + (mais || menos ? ` (${[mais ? '+' + pl(mais, 'questão nova', 'questões novas') : '', menos ? pl(menos, 'questão saiu', 'questões saíram') : ''].filter(Boolean).join(', ')})` : ' (sem mudança nas questões)') + (mig ? ` · histórico de ${pl(mig, 'questão', 'questões')} levado aos códigos novos` : ''));
+      }
       ok.push(p.nome + (existia ? ' (atualizado)' : ''));
     } catch (e) { falhas.push(`${f.name}: arquivo inválido`); }
   }
@@ -1828,7 +2134,10 @@ async function importarPacotes(arquivos) {
   instalarGuias();
   salvar(); render();
   if (falhas.length) alert('Alguns arquivos não entraram:\n\n' + falhas.join('\n'));
-  if (ok.length) toast(`${pl(ok.length, 'pacote instalado', 'pacotes instalados')}: ${ok.join(', ')}`);
+  ATUALIZACOES = null; // a lista de atualizações disponíveis precisa ser refeita
+  if (opc.silencioso) return { ok, falhas, novidades };
+  if (novidades.length) alert('Pacotes atualizados. Seu progresso continua ligado às mesmas questões.\n\n' + novidades.join('\n') + '\n\nQuestões que saíram deixam de aparecer, mas o histórico delas fica guardado.');
+  else if (ok.length) toast(`${pl(ok.length, 'pacote instalado', 'pacotes instalados')}: ${ok.join(', ')}`);
 }
 async function removerPacote(el) {
   const pc = PACOTES.find(x => x.id === el.dataset.id); if (!pc) return;
@@ -1841,15 +2150,272 @@ function topicosSemPacote() { // tópicos que apontam para questões de um pacot
 }
 function renderPacotes() {
   const el = $('pacotes-lista'); if (!el) return;
+  if ($('pacotes-atualizacoes')) $('pacotes-atualizacoes').innerHTML = htmlAtualizacoes();
+  if ($('btn-atualizacoes')) $('btn-atualizacoes').hidden = !/^https?:$/.test(location.protocol);
   const falta = topicosSemPacote();
   el.innerHTML = (PACOTES.length ? PACOTES.map(pc => `<div class="linha-sim"><span><strong>${esc(pc.nome)}</strong>
-      <span class="muted"> · ${pc.nQuestoes ? pl(pc.nQuestoes, 'questão', 'questões') : 'só tópicos'}${pc.concurso ? ' · ' + esc(pc.concurso) : ''} · desde ${fmtKey(diaDe(pc.instalado))}</span>
+      <span class="muted"> · edição ${pc.edicao || 1} · ${pc.nQuestoes ? pl(pc.nQuestoes, 'questão', 'questões') : 'só tópicos'}${pc.concurso ? ' · ' + esc(pc.concurso) : ''} · desde ${fmtKey(diaDe(pc.instalado))}</span>
       ${pc.descricao ? `<br><small class="muted">${esc(pc.descricao)}</small>` : ''}</span>
       <button class="mini" data-action="removerPacote" data-id="${esc(pc.id)}">Remover</button></div>`).join('')
     : '<p class="muted" style="margin:0">Nenhum pacote instalado.</p>')
     + (falta ? `<p class="erro-c" style="margin:.6rem 0 0">${pl(falta, 'tópico está', 'tópicos estão')} sem as questões: falta importar o pacote correspondente.</p>` : '');
 }
 
+/* ---------- App sede: cadastro dos concursos ----------
+   Fica no localStorage e, por segurança, também no IndexedDB. Se os dois se perderem, o app refaz o
+   cadastro olhando as chaves que existem no banco (os dados de cada concurso nunca dependem dele). */
+const SEDE_KEY = BASE_KEY + '_sede';
+const slugTxt = t => normTxt(t).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'concurso';
+const idDaChave = k => k === BASE_KEY ? 'principal' : k.slice(BASE_KEY.length + 2);
+const ehChaveConcurso = k => typeof k === 'string' && (k === BASE_KEY || (k.startsWith(BASE_KEY + '::') && k.length > BASE_KEY.length + 2));
+function sedeValida(x) { return x && Array.isArray(x.concursos) ? x : null; }
+async function lerSede() {
+  let ls = null, db = null;
+  try { ls = sedeValida(JSON.parse(localStorage.getItem(SEDE_KEY) || 'null')); } catch (e) { /* nada */ }
+  try { const raw = await idbDados('get', null, SEDE_KEY); db = sedeValida(raw && JSON.parse(raw)); } catch (e) { /* nada */ }
+  const s = ls && db ? ((ls.em || 0) >= (db.em || 0) ? ls : db) : (ls || db);
+  return s || { v: 1, concursos: [], ultimo: null };
+}
+function gravarSede(s) {
+  s.em = Date.now();
+  const json = JSON.stringify(s);
+  try { localStorage.setItem(SEDE_KEY, json); } catch (e) { /* nada */ }
+  if (dbDados) idbDados('put', json, SEDE_KEY);
+}
+async function nomeInferido(chave) {
+  try {
+    const raw = (await idbDados('get', null, chave)) || localStorage.getItem(chave);
+    const d = raw && JSON.parse(raw);
+    if (d && d.config && d.config.nomeConcurso) return d.config.nomeConcurso;
+  } catch (e) { /* nada */ }
+  const ed = (await idbPacotes('todos', null, chave)).find(p => /-edital$/.test(p.id || ''));
+  if (ed) return ed.id.replace(/-edital$/, '').split('-').filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+  return 'Meu concurso';
+}
+async function chavesDeConcursos() {
+  const ks = new Set((await idbDados('chaves')).filter(ehChaveConcurso));
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (ehChaveConcurso(k)) ks.add(k); } } catch (e) { /* nada */ }
+  return [...ks];
+}
+const urlDoConcurso = id => location.pathname + (id ? '?c=' + encodeURIComponent(id) : '') + location.hash;
+// Decide qual concurso abrir. Devolve o concurso ou null (mostra a escolha).
+async function prepararSede() {
+  const sede = await lerSede();
+  let mudou = false;
+  for (const k of await chavesDeConcursos()) {
+    if (sede.concursos.some(c => c.chave === k)) continue;
+    sede.concursos.push({ id: idDaChave(k), chave: k, nome: await nomeInferido(k), criadoEm: Date.now() }); mudou = true;
+  }
+  if (!sede.concursos.length) {
+    CATALOGO_SEDE = await lerCatalogo();
+    if (!CATALOGO_SEDE || !CATALOGO_SEDE.concursos.length) { sede.concursos.push({ id: 'principal', chave: BASE_KEY, nome: 'Meu concurso', criadoEm: Date.now() }); mudou = true; }
+  }
+  const params = new URLSearchParams(location.search), pedido = params.get('c');
+  const ativos = sede.concursos.filter(c => !c.arquivado);
+  const c = params.has('concursos') ? null : pedido ? sede.concursos.find(x => x.id === pedido) : (ativos.length === 1 ? ativos[0] : null);
+  if (c) {
+    CONCURSO = c; STORAGE_KEY = c.chave;
+    if (c.chave !== BASE_KEY) NOME_BACKUP_AUTO = NOME_BACKUP_AUTO.replace('-backup-automatico', '-' + slugTxt(c.nome) + '-backup-automatico');
+    if (sede.ultimo !== c.id) { sede.ultimo = c.id; mudou = true; }
+    if (pedido !== c.id) history.replaceState(null, '', urlDoConcurso(c.id));
+  }
+  if (mudou) gravarSede(sede);
+  SEDE = sede;
+  return c;
+}
+let SEDE = null;
+function criarConcurso(nome) {
+  nome = String(nome || '').trim().slice(0, 60);
+  if (!nome) return null;
+  const sede = SEDE || { v: 1, concursos: [] };
+  let id = slugTxt(nome); while (sede.concursos.some(c => c.id === id)) id = slugTxt(nome) + '-' + Math.random().toString(36).slice(2, 6);
+  const c = { id, chave: BASE_KEY + '::' + id, nome, criadoEm: Date.now() };
+  sede.concursos.push(c); gravarSede(sede);
+  return c;
+}
+// ---------- Tela "Meus concursos" ----------
+const SEDE_UI = { editando: null, excluindo: null, importado: null, msg: '' };
+async function lerEstadoDe(chave) {
+  try { const raw = (await idbDados('get', null, chave)) || localStorage.getItem(chave); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+}
+async function resumoConcurso(c) {
+  const d = await lerEstadoDe(c.chave), npac = (await idbPacotes('todos', null, c.chave)).length;
+  if (!d) return { npac, vazio: true };
+  const evs = Array.isArray(d.eventos) ? d.eventos : [], tps = new Set(evs.map(e => e.tp));
+  let total = 0, vistos = 0;
+  (d.materias || []).forEach(m => (m.topicos || []).forEach(t => { total++; if (t.status > 0 || tps.has(t.id)) vistos++; }));
+  const dias = Object.keys(d.diasEstudados || {}).sort(), ult = Math.max(evs.length ? evs[evs.length - 1].t || 0 : 0, dias.length ? parseKey(dias[dias.length - 1]).getTime() : 0);
+  return { npac, total, pct: total ? Math.round(100 * vistos / total) : 0, prova: d.config && d.config.dataProva, ultimo: ult ? diaDe(ult) : null };
+}
+function textoUltimo(k) {
+  if (!k) return 'ainda sem estudo';
+  const n = diasEntre(k, hoje());
+  return 'último estudo: ' + (n <= 0 ? 'hoje' : n === 1 ? 'ontem' : `há ${n} dias`);
+}
+async function mostrarEscolhaConcurso() {
+  try { const t = localStorage.getItem(BASE_KEY + '_tema'); if (t) document.documentElement.dataset.tema = t; } catch (e) { /* nada */ }
+  if (!document.querySelector('main.sede')) {
+    const marca = (document.querySelector('.marca-app') || {}).outerHTML || '';
+    document.body.innerHTML = `<main class="sede"><header class="sede-topo">${marca}</header><div id="sede-corpo"></div><input type="file" id="sede-arquivo" accept=".json,application/json" hidden><div class="toast" id="toast"></div></main>`;
+    document.title = 'Meus concursos · ' + TITULO;
+    const m = document.querySelector('main.sede');
+    m.addEventListener('click', ev => { const b = ev.target.closest('[data-sede]'); if (b) { ev.preventDefault(); acaoSede(b.dataset.sede, b.dataset.id, b); } });
+    m.addEventListener('submit', ev => { ev.preventDefault(); const f = ev.target; acaoSede(f.dataset.sede, f.dataset.id, f); });
+    m.addEventListener('change', ev => { if (ev.target.id === 'sede-arquivo') { lerBackupParaConcurso(ev.target.files[0]); ev.target.value = ''; } });
+  }
+  await renderSede();
+}
+async function renderSede() {
+  const lista = SEDE ? SEDE.concursos : [], ativos = lista.filter(c => !c.arquivado), arq = lista.filter(c => c.arquivado);
+  const gen = SEDE_UI.gen = (SEDE_UI.gen || 0) + 1; // só a renderização mais recente escreve na tela
+  const res = {}; for (const c of lista) res[c.id] = await resumoConcurso(c);
+  if (gen !== SEDE_UI.gen) return;
+  const h = hoje(), U = SEDE_UI;
+  const cartao = c => {
+    const r = res[c.id] || {}, falta = r.prova ? diasEntre(h, r.prova) : null;
+    const prova = r.prova ? `Prova em ${fmtKey(r.prova)}${falta > 0 ? ` · faltam ${falta} dias` : falta === 0 ? ' · é hoje' : ' · já passou'}` : 'Data da prova não definida';
+    if (U.excluindo === c.id) return `<article class="card sede-card sede-perigo"><h2>Excluir “${esc(c.nome)}”?</h2>
+      <p>Apaga o plano, as respostas, as revisões e os pacotes deste concurso neste navegador. Antes, o app baixa um backup dele.</p>
+      <div class="row"><button class="perigo" data-sede="excluirSim" data-id="${esc(c.id)}">Baixar backup e excluir</button><button data-sede="cancelar">Cancelar</button></div></article>`;
+    return `<article class="card sede-card${c.arquivado ? ' sede-arq' : ''}">
+      ${U.editando === c.id
+        ? `<form class="sede-renomear" data-sede="renomearSim" data-id="${esc(c.id)}"><label class="sr">Nome do concurso</label><input name="nome" value="${esc(c.nome)}" maxlength="60" required autofocus><button class="primary">Salvar</button><button type="button" data-sede="cancelar">Cancelar</button></form>`
+        : `<a class="sede-abrir" href="${esc(urlDoConcurso(c.id))}"><h2>${esc(c.nome)}</h2>
+          <p class="muted">${prova}</p>
+          ${r.vazio ? `<p class="muted">${r.npac ? pl(r.npac, 'pacote', 'pacotes') + ' · ' : ''}ainda não configurado</p>`
+            : `<div class="sede-barra" role="img" aria-label="${r.pct}% do edital"><div style="width:${r.pct}%"></div></div><p class="muted">${r.pct}% do edital · ${textoUltimo(r.ultimo)}</p>`}
+          ${SEDE.ultimo === c.id && !c.arquivado ? '<span class="sede-selo">último aberto</span>' : ''}</a>`}
+      <div class="sede-acoes">${c.arquivado
+        ? `<button class="link-discreto" data-sede="desarquivar" data-id="${esc(c.id)}">Restaurar</button>`
+        : `<button class="link-discreto" data-sede="renomear" data-id="${esc(c.id)}">Renomear</button><button class="link-discreto" data-sede="exportar" data-id="${esc(c.id)}">Exportar backup</button><button class="link-discreto" data-sede="arquivar" data-id="${esc(c.id)}">Arquivar</button>`}
+        <button class="link-discreto" data-sede="excluir" data-id="${esc(c.id)}">Excluir</button></div></article>`;
+  };
+  const imp = U.importado;
+  document.getElementById('sede-corpo').innerHTML = `
+    <h1>Meus concursos</h1>
+    <p class="muted sede-sub">Cada concurso tem o próprio plano, as próprias questões e o próprio progresso.</p>
+    ${U.msg ? `<p class="sede-msg">${esc(U.msg)}</p>` : ''}
+    <div class="sede-grade">${ativos.map(cartao).join('') || (lista.length ? '<p class="muted">Nenhum concurso ativo.</p>' : '<p class="muted">Escolha um concurso pronto abaixo ou crie um novo.</p>')}</div>
+    <section class="card sede-novo">
+      <h3>Novo concurso</h3>
+      <form class="row" data-sede="criar"><label class="sr" for="sede-nome">Nome do novo concurso</label><input id="sede-nome" name="nome" maxlength="60" placeholder="Ex.: PM ES Saúde" required><button class="primary">Criar</button></form>
+      <div class="sede-imp">
+        ${imp ? `<form class="row" data-sede="${imp.kit ? 'kitSim' : 'importarSim'}"><label class="sr" for="sede-nome-imp">Nome do concurso</label><input id="sede-nome-imp" name="nome" value="${esc(imp.nome)}" maxlength="60" required><button class="primary">${imp.kit ? 'Criar com este kit' : 'Criar com este backup'}</button><button type="button" data-sede="cancelar">Cancelar</button></form>
+          <p class="muted">${imp.kit ? 'Arquivo: ' + esc(imp.resumo) + '. O concurso já abre com o conteúdo instalado.' : 'Backup de ' + esc(imp.resumo) + '. Depois de abrir, importe os pacotes de questões desse concurso.'}</p>`
+        : `<label class="link-discreto sede-arq-btn" for="sede-arquivo">Ou abra um kit de concurso, ou importe um backup como novo concurso (também os dos apps antigos)</label>`}
+      </div>
+    </section>
+    <section id="sede-catalogo"></section>
+    ${arq.length ? `<details class="sede-arquivados"><summary>Arquivados (${arq.length})</summary><div class="sede-grade">${arq.map(cartao).join('')}</div></details>` : ''}`;
+  const foco = document.querySelector('.sede-renomear input'); if (foco) { foco.focus(); foco.select(); }
+  renderCatalogoSede();
+}
+let CATALOGO_SEDE;
+async function renderCatalogoSede() {
+  if (CATALOGO_SEDE === undefined) CATALOGO_SEDE = await lerCatalogo();
+  const el = document.getElementById('sede-catalogo'); if (!el || !CATALOGO_SEDE || !CATALOGO_SEDE.concursos.length) return;
+  el.className = 'card sede-novo';
+  el.innerHTML = `<h3>Concursos prontos para instalar</h3>
+    <p class="muted" style="margin:0">Já vêm com edital, teoria e questões. O progresso fica só neste navegador.</p>
+    ${CATALOGO_SEDE.concursos.map(k => {
+      const tem = SEDE.concursos.find(c => c.catalogo === k.id && !c.arquivado);
+      return `<div class="linha-sim sede-cat"><span><strong>${esc(k.nome)}</strong><br><small class="muted">${esc(k.descricao || '')} · ${pl(k.pacotes.length, 'pacote', 'pacotes')} · ${(k.kb / 1024).toFixed(1).replace('.', ',')} MB</small></span>
+        ${tem ? `<a class="botao" href="${esc(urlDoConcurso(tem.id))}">Abrir</a>` : `<button class="primary" data-sede="instalarCat" data-id="${esc(k.id)}">Instalar</button>`}</div>`;
+    }).join('')}`;
+}
+function nomeDoArquivo(n) {
+  const t = String(n || '').replace(/\.json$/i, '').replace(/\d{4}-\d{2}-\d{2}/g, ' ')
+    .split(/[-_\s]+/).filter(w => w && !/^(backup|automatico|estudos|loop|app|v\d+)$/i.test(w));
+  return t.length ? t.map(w => w[0].toUpperCase() + w.slice(1)).join(' ') : 'Concurso importado';
+}
+async function lerBackupParaConcurso(arq) {
+  if (!arq) return;
+  try {
+    const d = JSON.parse(await arq.text());
+    if (d && d.formato === 'estudos-kit' && Array.isArray(d.pacotes)) {
+      const nq = d.pacotes.reduce((a, p) => a + (p.guias || []).reduce((x, g) => x + (g.topicos || []).reduce((y, t) => y + (t.questoes || []).length, 0), 0), 0);
+      SEDE_UI.importado = { kit: d, nome: d.nome || nomeDoArquivo(arq.name), resumo: `kit com ${pl(d.pacotes.length, 'pacote', 'pacotes')} e ${pl(nq, 'questão', 'questões')}` };
+      SEDE_UI.msg = ''; return renderSede();
+    }
+    if (!d || typeof d !== 'object' || !Array.isArray(d.materias) || !d.config) throw new Error('formato');
+    const nq = Object.keys(d.historicoQ || {}).length, nt = (d.materias || []).reduce((a, m) => a + (m.topicos || []).length, 0);
+    SEDE_UI.importado = { d, nome: (d.config && d.config.nomeConcurso) || nomeDoArquivo(arq.name), resumo: `${pl(d.materias.length, 'matéria', 'matérias')}, ${pl(nt, 'tópico', 'tópicos')} e ${pl(nq, 'questão respondida', 'questões respondidas')}` };
+    SEDE_UI.msg = '';
+  } catch (e) { SEDE_UI.importado = null; SEDE_UI.msg = 'Esse arquivo não é um backup deste app.'; }
+  renderSede();
+}
+function baixarJson(obj, nome) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' }));
+  a.download = nome; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+async function acaoSede(acao, id, el) {
+  const U = SEDE_UI, c = SEDE && SEDE.concursos.find(x => x.id === id);
+  U.msg = '';
+  if (acao === 'cancelar') { U.editando = U.excluindo = null; U.importado = null; }
+  else if (acao === 'criar') { const n = criarConcurso(new FormData(el).get('nome')); if (n) return abrirConcurso(n.id); }
+  else if (acao === 'renomear') { U.editando = id; U.excluindo = null; }
+  else if (acao === 'renomearSim' && c) {
+    const nome = String(new FormData(el).get('nome') || '').trim().slice(0, 60);
+    if (nome) {
+      c.nome = nome; gravarSede(SEDE);
+      const d = await lerEstadoDe(c.chave); // o nome também fica guardado no próprio concurso
+      if (d) { d.config = d.config || {}; d.config.nomeConcurso = nome; await idbDados('put', JSON.stringify(d), c.chave); try { if (localStorage.getItem(c.chave)) localStorage.setItem(c.chave, JSON.stringify(d)); } catch (e) { /* nada */ } }
+    }
+    U.editando = null;
+  }
+  else if (acao === 'arquivar' && c) { c.arquivado = true; gravarSede(SEDE); U.msg = `“${c.nome}” foi arquivado. Ele continua guardado e pode ser restaurado.`; }
+  else if (acao === 'desarquivar' && c) { delete c.arquivado; gravarSede(SEDE); }
+  else if (acao === 'exportar' && c) {
+    const d = await lerEstadoDe(c.chave);
+    if (d) baixarJson(d, `${slugTxt(TITULO)}-backup-${slugTxt(c.nome)}-${hoje()}.json`); else U.msg = 'Este concurso ainda não tem dados para exportar.';
+  }
+  else if (acao === 'excluir') { U.excluindo = id; U.editando = null; }
+  else if (acao === 'excluirSim' && c) {
+    const d = await lerEstadoDe(c.chave);
+    if (d) baixarJson(d, `${slugTxt(TITULO)}-backup-${slugTxt(c.nome)}-${hoje()}-antes-de-excluir.json`);
+    await idbDados('del', null, c.chave);
+    for (const p of await idbPacotes('todos', null, c.chave)) await idbPacotes('del', p.id, c.chave);
+    await idbBackup('del', null, c.chave);
+    await apagarPontos(c.chave);
+    try { localStorage.removeItem(c.chave); } catch (e) { /* nada */ }
+    SEDE.concursos = SEDE.concursos.filter(x => x.id !== id); if (SEDE.ultimo === id) SEDE.ultimo = null;
+    gravarSede(SEDE); U.excluindo = null; U.msg = `“${c.nome}” foi excluído. O backup dele foi baixado.`;
+  }
+  else if (acao === 'instalarCat') {
+    const k = CATALOGO_SEDE && CATALOGO_SEDE.concursos.find(x => x.id === id); if (!k) return;
+    const n = criarConcurso(k.nome); n.catalogo = k.id; gravarSede(SEDE);
+    location.href = location.pathname + '?c=' + encodeURIComponent(n.id) + '&instalar=' + encodeURIComponent(k.id);
+    return;
+  }
+  else if (acao === 'kitSim' && U.importado && U.importado.kit) {
+    const kit = U.importado.kit, n = criarConcurso(new FormData(el).get('nome'));
+    if (n) {
+      n.catalogo = kit.id || undefined; gravarSede(SEDE);
+      for (const p of kit.pacotes) { p.instalado = p.instalado || Date.now(); await idbPacotes('put', p, n.chave); }
+      U.importado = null; return abrirConcurso(n.id);
+    }
+  }
+  else if (acao === 'importarSim' && U.importado) {
+    const n = criarConcurso(new FormData(el).get('nome'));
+    if (n) {
+      const d = U.importado.d; d.config.nomeConcurso = n.nome; d._salvoEm = Date.now();
+      await idbDados('put', JSON.stringify(d), n.chave);
+      U.importado = null; return abrirConcurso(n.id);
+    }
+  }
+  renderSede();
+}
+function mostrarConcursoAtual() {
+  const marca = document.querySelector('.marca-app');
+  if (marca && !document.getElementById('concurso-atual')) marca.insertAdjacentHTML('afterend',
+    `<a id="concurso-atual" class="concurso-atual" href="?concursos" title="Trocar de concurso"><span>${esc(CONCURSO.nome)}</span><small>trocar</small></a>`);
+  const aj = document.getElementById('cfg-concurso');
+  if (aj) aj.innerHTML = `<p style="margin:.2rem 0 .8rem">Você está em <strong>${esc(CONCURSO.nome)}</strong>. Cada concurso tem o próprio plano, as próprias questões e o próprio progresso.</p>
+    <a class="botao" href="?concursos">Trocar ou gerenciar concursos</a>`;
+}
+function abrirConcurso(id) { location.href = urlDoConcurso(id); }
 async function carregar() {
   try {
     let doBanco = null, daReserva = null;
@@ -1858,6 +2424,7 @@ async function carregar() {
     const d = doBanco && daReserva ? ((daReserva._salvoEm || 0) > (doBanco._salvoEm || 0) ? daReserva : doBanco) : (doBanco || daReserva);
     if (d) {
       state = normalizar(d);
+      temaGlobal();
       if (dbDados && d !== doBanco) salvar(true); // migração: leva os dados do localStorage para o IndexedDB
       return;
     }
@@ -1866,19 +2433,24 @@ async function carregar() {
     const prefs = {};
     ['tema', 'sprintMin', 'limiarDominada', 'embaralhar'].forEach(k => { if (ant[k] !== undefined) prefs[k] = ant[k]; });
     state = normalizar({ config: prefs });
+    temaGlobal();
   } catch (e) {
     console.error(e); state = estadoPadrao();
   }
 }
 
+function temaGlobal() {
+  try { const t = localStorage.getItem(BASE_KEY + '_tema'); if (t && TEMAS.some(x => x.id === t)) state.config.tema = t; } catch (e) { /* nada */ }
+  if (CONCURSO && state.config.nomeConcurso !== CONCURSO.nome) state.config.nomeConcurso = CONCURSO.nome;
+}
 function salvar(semAuto) {
   state._salvoEm = Date.now();
   const json = JSON.stringify(state);
   let okReserva = true;
-  try { localStorage.setItem(STORAGE_KEY, json); localStorage.setItem(STORAGE_KEY + '_tema', state.config.tema); }
+  try { localStorage.setItem(STORAGE_KEY, json); localStorage.setItem(BASE_KEY + '_tema', state.config.tema); }
   catch (e) { okReserva = false; }
   if (reservaOk && !okReserva && dbDados) { // reserva cheia: remove a cópia antiga para não confundir, o IndexedDB segue salvando
-    try { localStorage.removeItem(STORAGE_KEY); localStorage.setItem(STORAGE_KEY + '_tema', state.config.tema); } catch (e) { /* nada */ }
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.setItem(BASE_KEY + '_tema', state.config.tema); } catch (e) { /* nada */ }
   }
   reservaOk = okReserva;
   if (dbDados) idbDados('put', json).then(ok => { if (!ok && !okReserva) toast('Não foi possível salvar. Exporte um backup agora.'); });
@@ -1890,11 +2462,12 @@ function salvar(semAuto) {
    Você escolhe um arquivo uma vez; o app grava nele alguns segundos depois de cada mudança
    e ao fechar/esconder a aba. O "endereço" do arquivo fica guardado no IndexedDB do navegador.
    Depois de reabrir o app, o navegador pode pedir autorização de novo (1 clique). */
-const NOME_BACKUP_AUTO = STORAGE_KEY.replace(/_v\d+$/, '').replace(/_/g, '-') + '-backup-automatico.json';
+let NOME_BACKUP_AUTO = BASE_KEY.replace(/_v\d+$/, '').replace(/_/g, '-') + '-backup-automatico.json';
 let autoHandle = null, autoEstado = 'desligado'; // desligado | ativo | precisaPermissao | indisponivel
 let autoTimer = null, autoUltimo = 0, autoGravando = false, autoPendente = false;
 const autoSuportado = () => typeof window.showSaveFilePicker === 'function';
-function idbBackup(op, val) { // guarda o arquivo escolhido (por app, pela chave de armazenamento)
+function idbBackup(op, val, chaveC) { // guarda o arquivo escolhido (por concurso, pela chave de armazenamento)
+  const K = chaveC || STORAGE_KEY;
   return new Promise(res => {
     try {
       const r = indexedDB.open('estudos-backup-auto', 1);
@@ -1903,7 +2476,7 @@ function idbBackup(op, val) { // guarda o arquivo escolhido (por app, pela chave
       r.onsuccess = () => {
         try {
           const tx = r.result.transaction('arquivos', op === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('arquivos');
-          const q = op === 'get' ? st.get(STORAGE_KEY) : op === 'del' ? st.delete(STORAGE_KEY) : st.put(val, STORAGE_KEY);
+          const q = op === 'get' ? st.get(K) : op === 'del' ? st.delete(K) : st.put(val, K);
           q.onsuccess = () => res(op === 'get' ? q.result || null : true); q.onerror = () => res(null);
         } catch (e) { res(null); }
       };
@@ -2183,7 +2756,7 @@ function irAba(el) {
   mostrarAba(el.dataset.tab);
 }
 
-function render() { RENDER[abaAtual](); atualizarCabecalho(); }
+function render() { aplicarProblemasQ(); RENDER[abaAtual](); atualizarCabecalho(); }
 
 function dataLonga() {
   const t = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace('-feira', '');
@@ -2206,7 +2779,7 @@ const TEMAS = [
 ];
 function aplicarTema() {
   const t = TEMAS.find(x => x.id === state.config.tema) || TEMAS[0];
-  try { localStorage.setItem(STORAGE_KEY + '_tema', t.id); } catch (e) { /* nada */ }
+  try { localStorage.setItem(BASE_KEY + '_tema', t.id); } catch (e) { /* nada */ }
   document.documentElement.dataset.tema = t.id;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = t.cores[0];
@@ -2257,12 +2830,14 @@ function renderAlertasHoje() {
   const faltaPacote = topicosSemPacote();
   $('p-aviso-storage').innerHTML = !state.config.configurado ? '' : (!PACOTES.length && !state.materias.some(m => m.topicos.length))
     ? `<div class="alerta"><span><strong>Comece pelo conteúdo:</strong> adicione os pacotes de questões do seu concurso${state.config.modo === 'simples' ? ' (ou ligue o Modo completo em Ajustes para montar as matérias à mão)' : ', ou crie as matérias em Estudar'}.</span><button class="primary" data-action="adicionarPacotesHoje">Adicionar pacotes</button></div>`
+    : ATUALIZACOES && ATUALIZACOES.length ? htmlAtualizacoes()
     : faltaPacote ? `<div class="alerta"><span><strong>Faltam pacotes de conteúdo:</strong> ${pl(faltaPacote, 'tópico está', 'tópicos estão')} sem as questões neste navegador.</span><button class="primary" data-action="adicionarPacotesHoje">Adicionar pacotes</button></div>`
     : storageFunciona() ? '' :
     '<div class="alerta erro">Este navegador está bloqueando o armazenamento local: os dados não serão salvos ao fechar. Use “Exportar backup” em Ajustes.</div>';
 }
 
 function renderAjustes() {
+  renderPontos(); renderProblemasQ();
   $('cfg-prova').value = state.config.dataProva;
   $('cfg-sprint').value = state.config.sprintMin;
   $('cfg-dominada').value = state.config.diasDominada;
@@ -3134,6 +3709,7 @@ function htmlQuestao(q, marcada, o) {
         : o.conf === 'certeza' && marcada !== q.r ? '<p class="muted" style="margin:.4rem 0 0">Você tinha certeza e errou: vale anotar abaixo o que enganou.</p>' : '') : ''}
     ${depois}
     ${nav}
+    ${htmlProblemaQ(q)}
     <div class="dica-teclado">Atalhos: S tenho certeza · H acho · X chute · depois 1–5 ou A–E respondem · ← → passam de questão · Enter vai para a próxima depois de responder</div>`;
 }
 
@@ -3363,6 +3939,7 @@ function exportarBackup() {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `loop-backup-${hoje()}.json`;
+  if (CONCURSO && CONCURSO.chave !== BASE_KEY) a.download = a.download.replace('-backup-', '-backup-' + slugTxt(CONCURSO.nome) + '-');
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   toast('Backup exportado');
@@ -3372,11 +3949,12 @@ function exportarBackup() {
 function importarArquivo(file) {
   if (!file) return;
   const r = new FileReader();
-  r.onload = () => {
+  r.onload = async () => {
     try {
       const d = JSON.parse(r.result);
       if (!d || !Array.isArray(d.materias)) throw new Error('formato');
-      if (!confirm('Substituir TODOS os dados atuais pelos dados do backup?')) return;
+      if (!confirm('Substituir TODOS os dados atuais pelos dados do backup?\n\nO estado de agora fica guardado em Ajustes → Pontos de restauração.')) return;
+      await criarPonto('antes de importar um backup');
       pararTick();
       state = normalizar(d);
       instalarGuias(); // backup antigo sem o guia → o guia é adicionado de novo
@@ -3979,9 +4557,9 @@ function preRequisitos(m, t) {
 }
 function preDefinidoPorVoce(t) { return Array.isArray(t.pre); }
 function eventosPorTopico() {
-  const por = {};
+  const por = {}, pq = state.problemasQ;
   state.eventos.forEach(e => {
-    if (!e.tp) return;
+    if (!e.tp || (e.q && pq[e.q])) return;
     (por[e.tp] = por[e.tp] || []).push(e);
   });
   return por;
@@ -5077,12 +5655,12 @@ function evoluirQuestao(dias, inicio) {
 }
 function memoriaQuestoes() {
   const ult = state.eventos[state.eventos.length - 1];
-  const ver = state.eventos.length + '|' + (ult ? ult.t : 0) + '|' + state.config.dataProva + '|' + regra('retencaoAlvo') + '|' + state.config.diasDominada;
+  const ver = state.eventos.length + '|' + (ult ? ult.t : 0) + '|' + state.config.dataProva + '|' + regra('retencaoAlvo') + '|' + state.config.diasDominada + '|' + Object.keys(state.problemasQ).length;
   if (_memQ && _memQVer === ver && _memQEstado === state) return _memQ;
   _memQEstado = state;
   const dias = {}; // id → {dia: pior nota}
   state.eventos.forEach(e => {
-    if (e.k !== 'q' || !e.q) return;
+    if (e.k !== 'q' || !e.q || state.problemasQ[e.q]) return;
     const d = diaDe(e.t), x = dias[e.q] || (dias[e.q] = {}), g = notaQuestao(e);
     x[d] = x[d] ? Math.min(x[d], g) : g;
   });
@@ -5776,9 +6354,10 @@ const ACOES = {
   teoriaContinuarDepois, teoriaAjustarDia, teoriaSeguir, teoriaMaisQuestoes, ajustarTempoTeoria,
   editarResumo, concluirEdicaoResumo, restaurarResumo,
   limparMudancas, alternarAgenda, alternarTelaCheia,
+  restaurarPonto, procurarAtualizacoes, aplicarAtualizacoes,
   editarPreTopico, cancelarPreTopico, salvarPreTopico, padraoPreTopico,
   sessaoRevelar, sessaoCartao, responderSessao, sessaoProxima, sessaoAnterior, enviarErroSessao, maisUmBlocoSessao,
-  concluirOnboarding, escolherModo, definirConfianca,
+  concluirOnboarding, escolherModo, definirConfianca, marcarProblemaQ, desmarcarProblemaQ, exportarProblemasQ,
   escolherPacotes: () => $('pacote-file').click(), removerPacote, adicionarPacotesHoje: () => { mostrarAba('ajustes'); $('pacote-file').click(); },
   ligarBackupAuto, reativarBackupAuto, desligarBackupAuto, salvarBackupAgora, ligarBackupAutoHoje: ligarBackupAuto,
   // Cronograma e Análise
@@ -5894,6 +6473,14 @@ function ligarEventos() {
 
 async function iniciar() {
   await abrirBancoDados();
+  if (!(await prepararSede())) { mostrarEscolhaConcurso(); return; }
+  // concurso ainda com o nome padrão: assume o nome do pacote de edital instalado (ex.: "banestes-edital" → "Banestes")
+  if (CONCURSO.nome === 'Meu concurso') {
+    const ed = (await idbPacotes('todos')).find(p => /-edital$/.test(p.id || ''));
+    if (ed) { CONCURSO.nome = ed.id.replace(/-edital$/, '').split('-').filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' '); gravarSede(SEDE); }
+  }
+  document.title = CONCURSO.nome + ' · ' + TITULO;
+  mostrarConcursoAtual();
   await carregarPacotes();
   await carregar();
   aplicarModo();
@@ -5903,6 +6490,9 @@ async function iniciar() {
   ligarEventos();
   mostrarAba('hoje');
   iniciarBackupAuto();
+  const instalar = new URLSearchParams(location.search).get('instalar');
+  if (instalar) instalarDoCatalogo(instalar);
+  else if (PACOTES.length && state.ui.ultimaVerificacao !== hoje()) verificarAtualizacoes().then(l => { if (l && l.length) render(); });
   // Sprint que estava rodando quando o arquivo foi fechado
   if (state.sprint.status === 'rodando') {
     if (state.sprint.fimEm <= Date.now()) concluirSprint(false);

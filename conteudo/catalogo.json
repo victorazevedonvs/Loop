@@ -1,0 +1,160 @@
+{
+ "formato": "loop-catalogo",
+ "versao": 1,
+ "atualizado": "2026-12-19",
+ "concursos": [
+  {
+   "id": "banestes",
+   "nome": "Banestes",
+   "banca": "FCC",
+   "descricao": "Edital, teoria e questões por tópico de Português, Exatas, Conhecimentos Bancários, Vendas, Ética e Informática.",
+   "atualizado": "2026-12-19",
+   "kb": 7988,
+   "pacotes": [
+    {
+     "id": "banestes-edital",
+     "nome": "Conteúdo programático",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/banestes-edital.json",
+     "kb": 5
+    },
+    {
+     "id": "banestes-portugues",
+     "nome": "Português",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/banestes-portugues.json",
+     "kb": 327
+    },
+    {
+     "id": "banestes-exatas",
+     "nome": "Exatas",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/banestes-exatas.json",
+     "kb": 69
+    },
+    {
+     "id": "banestes-bancarios",
+     "nome": "Conhecimentos Bancários",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/banestes-bancarios.json",
+     "kb": 229
+    },
+    {
+     "id": "banestes-vendas",
+     "nome": "Vendas, Negociação e Atendimento",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/banestes-vendas.json",
+     "kb": 235
+    },
+    {
+     "id": "banestes-etica",
+     "nome": "Ética, Compliance e ESG",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/banestes-etica.json",
+     "kb": 89
+    },
+    {
+     "id": "banestes-informatica",
+     "nome": "Informática e Comportamentos Digitais",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/banestes-informatica.json",
+     "kb": 203
+    },
+    {
+     "id": "port-temas",
+     "nome": "Português — questões por tema",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/port-temas.json",
+     "kb": 5709
+    },
+    {
+     "id": "exatas-temas",
+     "nome": "Exatas — questões por tópico",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/exatas-temas.json",
+     "kb": 472
+    },
+    {
+     "id": "info-temas",
+     "nome": "Informática — questões por tópico",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/info-temas.json",
+     "kb": 298
+    },
+    {
+     "id": "cb-temas",
+     "nome": "Conhecimentos Bancários — questões por tópico",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/cb-temas.json",
+     "kb": 249
+    },
+    {
+     "id": "vendas-temas",
+     "nome": "Vendas — questões por tópico",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/vendas-temas.json",
+     "kb": 103
+    }
+   ]
+  },
+  {
+   "id": "pmes-saude",
+   "nome": "PM ES Saúde (Auxiliar de Saúde Bucal)",
+   "banca": "",
+   "descricao": "Edital, teoria e questões de Português, Exatas, Saúde Pública e Saúde Bucal.",
+   "atualizado": "2026-12-19",
+   "kb": 7996,
+   "pacotes": [
+    {
+     "id": "pmes-edital",
+     "nome": "Conteúdo programático",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/pmes-edital.json",
+     "kb": 7
+    },
+    {
+     "id": "pmes-portugues",
+     "nome": "Português",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/pmes-portugues.json",
+     "kb": 327
+    },
+    {
+     "id": "pmes-exatas",
+     "nome": "Exatas",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/pmes-exatas.json",
+     "kb": 69
+    },
+    {
+     "id": "pmes-saude-publica",
+     "nome": "Saúde Pública e Gestão de Saúde",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/pmes-saude-publica.json",
+     "kb": 102
+    },
+    {
+     "id": "pmes-saude-bucal",
+     "nome": "Auxiliar de Saúde Bucal",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/pmes-saude-bucal.json",
+     "kb": 1310
+    },
+    {
+     "id": "port-temas",
+     "nome": "Português — questões por tema",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/port-temas.json",
+     "kb": 5709
+    },
+    {
+     "id": "exatas-temas",
+     "nome": "Exatas — questões por tópico",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/exatas-temas.json",
+     "kb": 472
+    }
+   ]
+  }
+ ]
+}
