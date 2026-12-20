@@ -477,6 +477,27 @@
   .modo-op{display:flex;flex-direction:column;gap:.3rem;padding:.7rem .8rem;border-radius:10px;text-align:left;align-items:flex-start}
   .modo-op small{color:var(--muted);font-weight:400}
   .modo-op.ativo{border-color:var(--azul);box-shadow:0 0 0 1px var(--azul)}
+  /* ritmo do plano (letras sem nome) e telas do ritmo C */
+  .ritmo{display:flex;gap:1rem;align-items:center;margin:.3rem 0 .2rem}
+  .ritmo-op{width:58px;height:58px;min-height:0;border-radius:50%;font-size:1.35rem;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0;border:0;flex:0 0 auto}
+  .ritmo-op.a{background:#2f6fd6;color:#fff} .ritmo-op.b{background:#1d8f5a;color:#fff} .ritmo-op.c{background:#f2c230;color:#3a2a00}
+  .ritmo-op.ativo{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--texto)}
+  .ritmo-op:not(.ativo){opacity:.55}
+  .semana-c{display:flex;align-items:center;gap:.6rem;font-size:.82rem;color:var(--muted);margin-top:.9rem}
+  .semana-c .pts{display:flex;gap:6px} .semana-c i{width:11px;height:11px;border-radius:50%;background:var(--trilha);display:block} .semana-c i.f{background:var(--destaque)}
+  .nota-c{font-size:.8rem;color:var(--muted);margin:.4rem 0 0}
+  .chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:.4rem 0 .9rem}
+  .chips button{width:auto;min-height:36px;padding:.3rem .9rem;border-radius:999px;font-size:.88rem}
+  .chips button.on{background:var(--suave);border-color:var(--destaque);box-shadow:0 0 0 1px var(--destaque)}
+  .frases p{margin:.2rem 0;font-size:1rem}
+  .obc-nao{display:flex;flex-direction:row;align-items:center;gap:.5rem;width:auto;flex:0 0 auto;padding-bottom:.7rem}
+  .obc-nao input{width:18px;height:18px;min-height:0;margin:0;flex:0 0 auto}
+  .comofoi{display:flex;gap:.5rem;justify-content:center;margin:.2rem 0 1rem} .comofoi .mini{width:auto;min-width:96px;border:1px solid var(--borda);background:var(--card)}
+  .comofoi .mini.ativo{background:var(--suave);border-color:var(--destaque);box-shadow:0 0 0 1px var(--destaque)}
+  .bp-por{font-size:.8rem;margin-top:.25rem;color:var(--muted)} .bp-por summary{cursor:pointer;color:var(--destaque);text-decoration:underline;width:max-content}
+  .fora-c summary{cursor:pointer} .fora-c .lin{display:flex;align-items:baseline;gap:.8rem;padding:.5rem 0;border-top:1px solid var(--borda)}
+  .fora-c .lin span{flex:1} .fora-c .lin small{display:block;color:var(--muted)}
+  .engano{border-left:3px solid var(--amarelo)}
   body.modo-simples #nav [data-tab="plano"], body.modo-simples #nav [data-tab="estudar"],
   body.modo-simples #nav [data-tab="questoes"], body.modo-simples #nav [data-tab="sprint"],
   body.modo-simples .so-completo{display:none !important}
@@ -914,6 +935,10 @@
     <div class="card">
       <h3>Modo do app</h3>
       <div class="temas" id="cfg-modo"></div>
+    </div>
+    <div class="card">
+      <h3>Ritmo do plano</h3>
+      <div id="cfg-ritmo"></div>
     </div>
     <div class="card">
       <h3>Prova e estudo</h3>
@@ -3005,6 +3030,7 @@ function renderAlertasHoje() {
     : faltaPacote ? `<div class="alerta"><span><strong>Faltam pacotes de conteúdo:</strong> ${pl(faltaPacote, 'tópico está', 'tópicos estão')} sem as questões neste navegador.</span><button class="primary" data-action="adicionarPacotesHoje">Adicionar pacotes</button></div>`
     : storageFunciona() ? '' :
     '<div class="alerta erro">Este navegador está bloqueando o armazenamento local: os dados não serão salvos ao fechar. Use “Exportar backup” em Ajustes.</div>';
+  if (emC() && RC().onboard) $('p-alerta').insertAdjacentHTML('beforeend', htmlOfertaC()); // junto com outro aviso, se houver
 }
 
 function renderAjustes() {
@@ -3019,6 +3045,7 @@ function renderAjustes() {
       <span>${t.nome}</span>
     </button>`).join('');
   renderModo();
+  renderRitmo();
   renderAjustesPlano();
   renderBackupAuto();
   renderPacotes();
@@ -3849,13 +3876,14 @@ function htmlQuestao(q, marcada, o) {
   if (respondida) {
     const ok = marcada === q.r;
     const envio = ok ? '' : o.enviado
-      ? '<p class="muted">✓ Enviado ao caderno de erros (vira flashcard para amanhã).</p>'
+      ? (emC() ? '<p class="muted">✓ Guardado para rever (vira flashcard para amanhã).</p>' : '<p class="muted">✓ Enviado ao caderno de erros (vira flashcard para amanhã).</p>')
       : `<div class="row" style="margin-top:.8rem">
            <label>Tipo de falha <select id="${o.idTipo}">${TIPOS_FALHA.map(t => `<option value="${t}">${t}</option>`).join('')}</select></label>
-           <button data-action="${o.acaoEnviar}">Enviar ao caderno de erros</button></div>`;
+           <button data-action="${o.acaoEnviar}">${emC() ? 'Guardar para rever' : 'Enviar ao caderno de erros'}</button></div>`;
     depois = `
       <div class="alerta ${ok ? 'ok' : 'erro'}" style="margin:1rem 0 .6rem"><strong>${ok ? 'Correto' : 'Resposta certa: ' + fmtQ(letraPos(ordem.indexOf(q.r)) + q.alt[q.r])}</strong></div>
       ${mostrarOrig ? '<div class="nota-letras">As letras citadas na resolução são as da ordem original (veja “era …” nas alternativas).</div>' : ''}
+      ${!ok && marcada >= 0 && Array.isArray(q.enganos) && q.enganos[marcada] ? `<div class="notes-view engano" style="min-height:0"><div class="rotulo">POR QUE ESSA OPÇÃO ENGANA</div>${esc(q.enganos[marcada])}</div>` : ''}
       <div class="notes-view" style="min-height:0"><div class="rotulo">RESOLUÇÃO</div>${esc(q.resolucao)}</div>
       <label class="nota-q">Minha anotação sobre esta questão <span class="muted">(salva sozinha; só aparece depois de responder)</span>
         <textarea data-nota-q="${esc(q.id)}" placeholder="Ex.: pegadinha, macete, o que confundi…">${esc(state.notasQ[q.id] || '')}</textarea></label>
@@ -3876,6 +3904,7 @@ function htmlQuestao(q, marcada, o) {
     ${respondida ? '' : `<div class="confianca${bloq ? ' pedir' : ''}" role="group" aria-label="Quão seguro você está antes de responder?"><span class="muted">${bloq ? 'Primeiro, quão seguro você está?' : 'Segurança:'}</span>
           ${Object.entries(CONF).map(([k, c]) => `<button class="mini${o.conf === k ? ' ativo' : ''}" data-action="definirConfianca" data-conf="${k}" aria-pressed="${o.conf === k}">${c.nome}</button>`).join('')}</div>`}
     <div class="alts${bloq ? ' bloq' : ''}"${bloq ? ' title="Escolha antes: Tenho certeza, Acho ou Chute"' : ''}>${alts}</div>
+    ${o.naoSei && !respondida ? '<div class="row" style="justify-content:center;margin-top:.4rem"><button class="link-discreto" data-action="naoSeiSessao">Não sei</button></div>' : ''}
     ${respondida ? (o.conf === 'chute' ? '<p class="muted" style="margin:.4rem 0 0">Marcada como chute: não conta como domínio.</p>'
         : o.conf === 'certeza' && marcada !== q.r ? '<p class="muted" style="margin:.4rem 0 0">Você tinha certeza e errou: vale anotar abaixo o que enganou.</p>' : '') : ''}
     ${depois}
@@ -4556,7 +4585,7 @@ const REGRA_ITENS = {};
 REGRAS_DEF.grupos.forEach(g => g.itens.forEach(i => { REGRA_ITENS[i.id] = i; }));
 function regra(id) {
   const v = state.regras ? state.regras[id] : undefined;
-  return v !== undefined ? v : (REGRA_ITENS[id] || {}).valor;
+  return v !== undefined ? v : valorBaseRegra(id); // sem mudança sua: o valor de partida do ritmo (no B, o padrão)
 }
 function causaDoTipo(tipo) {
   const mapa = Object.assign({}, REGRAS_DEF.tiposFalha, state.regras.tiposFalha || {});
@@ -4577,6 +4606,7 @@ const TIPOS_BLOCO = {
   revisao:  { nome: 'Revisão', ic: 'refazer' },
   flash:    { nome: 'Flashcards', ic: 'cards' },
   simulado: { nome: 'Simulado curto', ic: 'timer' },
+  partida:  { nome: 'Ponto de partida', ic: 'questoes' },
   redacao:  { nome: 'Redação', ic: 'lapis' },
   folga:    { nome: 'Folga', ic: 'home' },
 };
@@ -4814,8 +4844,8 @@ function contasEstudo() {
 // ---------- Motor do cronograma ----------
 function capacidadeDia(k) { // minutos úteis do dia, já descontada a reserva
   const ex = state.plano.excecoes[k];
-  const h = ex !== undefined ? ex : (state.config.horasSemana[parseKey(k).getDay()] || 0);
-  return Math.floor(Math.min(h, regra('cargaMaxDia')) * 60 * (1 - regra('reservaImprevistos') / 100));
+  const h = ex !== undefined ? ex : emC() ? horasDiaC(k) : (state.config.horasSemana[parseKey(k).getDay()] || 0);
+  return Math.floor(Math.min(h, regra('cargaMaxDia')) * 60 * (1 - regra('reservaImprevistos') / 100) + 1e-6);
 }
 function minutosSimulado() { return Math.ceil(regra('simuladoQuestoes') * tempoAlvoSeg() / 60) + 5; }
 function ultimoSimulado() {
@@ -4827,7 +4857,8 @@ function ultimoSimulado() {
 // opc: {dias: máx. de dias, ignorarHoje: minutos já usados hoje, apenasExtra: true → só blocos novos}
 function gerarPlano(opc) {
   opc = opc || {};
-  const contas = contasEstudo();
+  const foraC = emC() ? new Set(RC().fora) : null; // ritmo C: tópicos "fora por enquanto" não entram no plano
+  const contas = foraC ? contasEstudo().filter(c => !foraC.has(c.tp)) : contasEstudo();
   const sim = contas.map(c => Object.assign({}, c));
   const h = hoje(), fim = addDias(state.config.dataProva, -1);
   const bT = regra('duracaoBloco'), bQ = regra('duracaoQuestoes'), nQ = questoesNoBloco(bQ), revMin = regra('revisaoMin');
@@ -4911,10 +4942,13 @@ function gerarPlano(opc) {
     let livre = capacidadeDia(k) - (k === h ? (opc.usadoHoje || 0) : 0);
     const blocos = [];
     if (capacidadeDia(k) <= 0) { dias.push({ k, cap: 0, blocos: [{ tipo: 'folga', min: 0 }] }); continue; }
+    if (k === h && !opc.apenasExtra && partidaPendenteC()) { // ritmo C: os 3 primeiros dias são o ponto de partida
+      dias.push({ k, cap: capacidadeDia(k), blocos: [{ tipo: 'partida', min: 20, n: 10 }], livre: Math.max(0, livre - 20) }); continue;
+    }
     const dp = diasEntre(k, state.config.dataProva);
     // 1) flashcards que vencem no dia
     const nCards = k === h && opc.apenasExtra ? 0 : (cardsPorDia[k] || 0);
-    if (nCards && livre > 0) { const min = Math.min(30, Math.max(5, nCards)); blocos.push({ tipo: 'flash', min, n: nCards }); livre -= min; }
+    if (nCards && livre > 0) { const min = Math.min(emC() ? 5 : 30, Math.max(5, nCards)); blocos.push({ tipo: 'flash', min, n: nCards }); livre -= min; }
     // 1b) redação (fora do app), nos dias escolhidos em Ajustes
     if (!opc.apenasExtra && red.min > 0 && red.dias.includes(parseKey(k).getDay()) && livre >= Math.min(red.min, 15)) {
       const min = Math.min(red.min, livre); blocos.push({ tipo: 'redacao', min }); livre -= min;
@@ -4996,6 +5030,7 @@ function gerarPlano(opc) {
       }
     }
     blocos.forEach(b => { if (b.tp) tocados.add(b.tp); });
+    if (emC()) ordenarSanduicheC(blocos);
     dias.push({ k, cap: capacidadeDia(k), blocos, livre });
   }
   return { dias, contas, tocados };
@@ -5080,6 +5115,7 @@ function limparMudancas() { state.plano.mudancas = []; salvar(); renderMudancas(
 function compromissoHoje() {
   const k = hoje();
   fecharDiasPassados();
+  if (emC()) atualizarC();
   let d = state.plano.dias[k];
   const novo = !d || d.previsto || (!d.blocos.length && state.plano.excecoes[k] === undefined); // dia vazio (ex.: edital ainda sem tópicos) é refeito
   const g = gerarPlano({ dias: 8 });
@@ -5186,6 +5222,7 @@ function aderencia(janela) {
 }
 // Dívida de estudo: blocos de dias anteriores que não foram feitos nem negociados (últimos 30 dias)
 function dividaLista() {
+  if (emC()) return []; // ritmo C: o que ficou sem fazer não acumula (replanejamento)
   const h = hoje(), ini = addDias(h, -30), out = [];
   Object.entries(state.plano.dias).forEach(([k, d]) => {
     if (k < ini || k >= h) return;
@@ -5264,7 +5301,8 @@ function ligarRelogioSimulado() {
 /* ---------- Tela: Hoje (agenda do dia) ---------- */
 function htmlBloco(b, k, comAcoes) {
   const tb = TIPOS_BLOCO[b.tipo];
-  const nome = b.tipo === 'flash' ? `${pl(b.n, 'flashcard vencido', 'flashcards vencidos')}`
+  const nome = b.tipo === 'partida' ? `${b.n || 10} questões de todas as matérias, sem nota`
+    : b.tipo === 'flash' ? `${pl(b.n, 'flashcard vencido', 'flashcards vencidos')}`
     : b.tipo === 'simulado' ? `${b.n} questões de todas as matérias, cronometrado`
     : b.tipo === 'folga' ? 'Descanso também é parte do plano'
     : b.tipo === 'redacao' ? 'Escrever e corrigir uma redação'
@@ -5282,7 +5320,9 @@ function htmlBloco(b, k, comAcoes) {
   return `<div class="bloco-plano${cls}"${desfaz ? ` data-action="concluirBloco" data-dia="${k}" data-id="${b.id}" title="Clique para desfazer"` : ''}>
     <span class="marca tb-${b.tipo}" aria-hidden="true">${b.feito ? '✓' : icone(tb.ic)}</span>
     <div class="bp-corpo" title="${esc(comAcoes && !b.feito ? motivoBloco(b) : '')}"><div class="bp-tit"><span class="bp-tipo">${tb.nome}${b.min ? ' · ' + fmtMin(b.min) : ''}${prog}${b.daDivida ? ' · da dívida' : ''}${b.extra ? ' · extra' : ''}</span>
-      <strong><span class="bp-nome">${esc(nome)}</span></strong></div>${sub ? `<div class="muted">${esc(sub)}</div>` : ''}</div>
+      <strong><span class="bp-nome">${esc(nome)}</span></strong></div>${sub ? `<div class="muted">${esc(sub)}</div>` : ''}${(() => {
+        const por = emC() && comAcoes && !b.feito ? motivoBloco(b) : '';
+        return por ? `<details class="bp-por"><summary>por quê?</summary>Entrou porque ${esc(por)}.</details>` : ''; })()}</div>
     <div class="bp-acoes">${acoes}</div></div>`;
 }
 function alternarAgenda() { state.ui.agendaAberta = !state.ui.agendaAberta; salvar(); renderAgendaHoje(); }
@@ -5347,9 +5387,11 @@ function renderPlano() {
       ? `O tempo disponível cobre a estimativa com ${fmtMin(sobra)} de folga. O plano usa a sobra para revisões e simulados.`
       : `Faltam cerca de ${fmtMin(-sobra)}: não dá para fazer tudo. O plano segue a prioridade (peso × lacuna × risco) e o que tem menos valor fica para o fim ou de fora.`}
       ${a7.p !== null && a7.p < 0.7 ? ' <strong>Sua aderência está baixa:</strong> um plano que não se cumpre não serve. Considere reduzir as horas por dia em Ajustes.' : ''}</p>`;
-  // dívida
+  // dívida (no ritmo C: replanejamento)
   const div = dividaLista();
-  $('pl-divida').innerHTML = div.length ? `
+  $('pl-divida').parentElement.querySelector('h3').textContent = emC() ? 'Replanejamento' : 'Dívida de estudo';
+  if (emC()) $('pl-divida').innerHTML = '<p class="muted" style="margin-top:0">Os blocos que ficam sem fazer não acumulam: o plano se reorganiza sozinho, e o que você não estudou continua com prioridade.</p>';
+  else $('pl-divida').innerHTML = div.length ? `
     <p class="muted" style="margin-top:0">Blocos que ficaram para trás. Não é punição: puxe para hoje (o app mostra o que sai no lugar) ou dispense. Tópicos com dívida já ganham prioridade extra (×${regra('bonusDivida')}) nos próximos dias.</p>
     ${div.map(b => `<div class="bloco-plano"><span class="marca tb-${b.tipo}" aria-hidden="true">${icone(TIPOS_BLOCO[b.tipo].ic)}</span>
       <div class="bp-corpo"><div class="bp-tit"><span class="bp-tipo">${fmtKey(b.dia).slice(0, 5)} · ${TIPOS_BLOCO[b.tipo].nome} · ${fmtMin(b.min)}</span>
@@ -5542,7 +5584,7 @@ function renderTempoTeoria() {
 }
 function ajustarTempoTeoria(el) {
   const v = +el.dataset.min; if (!v) return;
-  if (v === REGRA_ITENS.duracaoBloco.valor) delete state.regras.duracaoBloco; else state.regras.duracaoBloco = v;
+  if (v === valorBaseRegra('duracaoBloco')) delete state.regras.duracaoBloco; else state.regras.duracaoBloco = v;
   recalcularHoje(true); salvar(); renderAnalise(); toast(`Bloco de teoria agora com ${v} min`);
 }
 function renderAnalise() {
@@ -5739,7 +5781,7 @@ function salvarConfigPlano() {
   const rmin = parseInt($('cfg-red-min').value, 10) || 0;
   if (rmin < 0 || rmin > 300) return toast('Redação: entre 0 e 300 minutos');
   state.config.horasSemana = hs; state.config.duracaoProvaMin = dur; state.config.reservaGabaritoMin = res; state.config.avisarMudancas = $('cfg-avisar').checked;
-  [['duracaoBloco', bt], ['duracaoQuestoes', bq]].forEach(([id, v]) => { if (v === REGRA_ITENS[id].valor) delete state.regras[id]; else state.regras[id] = v; });
+  [['duracaoBloco', bt], ['duracaoQuestoes', bq]].forEach(([id, v]) => { if (v === valorBaseRegra(id)) delete state.regras[id]; else state.regras[id] = v; });
   state.config.redacao = { dias: [0, 1, 2, 3, 4, 5, 6].filter(i => $('cfg-red' + i).checked), min: rmin };
   recalcularHoje(true);
   salvar(); renderAjustesPlano(); toast('Cronograma atualizado: os próximos dias já foram recalculados');
@@ -5752,7 +5794,7 @@ function salvarRegras() {
     if (i.tipo === 'texto') { const v = el.value.trim(); if (v && v !== i.valor) novas[i.id] = v; return; }
     const v = parseFloat(String(el.value).replace(',', '.'));
     if (isNaN(v) || v < i.min || v > i.max) { erro = erro || `${i.rotulo}: use um valor entre ${i.min} e ${i.max}`; return; }
-    if (v !== i.valor) novas[i.id] = v;
+    if (v !== valorBaseRegra(i.id)) novas[i.id] = v;
   });
   if (erro) return toast(erro);
   const tf = {};
@@ -5900,6 +5942,7 @@ function contasPorTopico() {
   return _contasCache;
 }
 function motivoBloco(b) {
+  if (b.tipo === 'partida') return 'são as respostas que mostram ao app o seu ponto de partida';
   if (b.tipo === 'flash') return 'são os cartões que vencem hoje: revisar no dia certo é o que faz a memória durar';
   if (b.tipo === 'simulado') return 'treina ritmo e mostra o que ainda escapa quando as matérias vêm misturadas';
   if (b.tipo === 'folga') return 'descansar também faz parte do plano';
@@ -5979,7 +6022,7 @@ function montarSessao(soBloco) {
   const pendentes = d.blocos.filter(b => !b.feito && b.tipo !== 'folga' && (!soBloco || b.id === soBloco));
   if (!soBloco && cartoesVencidos().length) {
     const fb = pendentes.find(b => b.tipo === 'flash');
-    etapas.push({ tipo: 'flash', bloco: fb ? fb.id : null, n: Math.min(cartoesVencidos().length, 30), feitos: 0, ok: 0 });
+    etapas.push({ tipo: 'flash', bloco: fb ? fb.id : null, n: Math.min(cartoesVencidos().length, emC() ? 8 : 30), feitos: 0, ok: 0 });
   }
   pendentes.filter(b => b.tipo !== 'flash').forEach(b => {
     if (b.tipo === 'teoria') etapas.push({ tipo: 'teoria', bloco: b.id, m: b.m, tp: b.tp, fase: 'ler' });
@@ -5990,6 +6033,12 @@ function montarSessao(soBloco) {
     } else if (b.tipo === 'misto') {
       const itens = questoesParaMisto(b);
       if (itens.length) { const run = novoRunner(itens); run.misto = true; etapas.push({ tipo: 'misto', bloco: b.id, m: b.m, run }); }
+    } else if (b.tipo === 'partida') { // ponto de partida: 10 questões de todas as matérias, sem nota
+      const pool = poolQuestoes(null);
+      if (!pool.length) return;
+      const itens = sorteioProporcional(pool, Math.min(b.n || 10, pool.length)).map(x => Object.assign({ chave: x.q.id }, x));
+      const run = novoRunner(itens); run.partida = true;
+      etapas.push({ tipo: 'partida', bloco: b.id, run });
     } else if (b.tipo === 'simulado') {
       const pool = poolQuestoes(null);
       if (!pool.length) return;
@@ -6149,7 +6198,7 @@ function responderSessao(el) {
     const h = state.historicoQ[it.q.id] || { vistas: 0, acertos: 0 };
     logResposta(it.q, ok, Object.assign(meta, { volta: true }), { v: h.vistas, a: h.acertos });
   } else registrarRespostaQ(it.q, ok, meta);
-  if (!ok && !run.simulado && !it.volta && !run.voltas[it.q.id]) {
+  if (!ok && !run.simulado && !run.partida && !it.volta && !run.voltas[it.q.id]) {
     run.voltas[it.q.id] = true;
     run.itens.splice(Math.min(run.idx + 5, run.itens.length), 0,
       { q: it.q, materiaId: it.materiaId, topicoId: it.topicoId, chave: it.q.id + '#volta', volta: true });
@@ -6194,6 +6243,7 @@ function placarRun(run) {
 
 // ---------- Tela da sessão ----------
 function tituloEtapa(et) {
+  if (et.tipo === 'partida') return 'Ponto de partida';
   if (et.tipo === 'flash') return 'Aquecimento: flashcards';
   if (et.tipo === 'simulado') return 'Simulado curto';
   if (et.tipo === 'misto') return 'Misto: ' + nomeMateria(et.m);
@@ -6219,6 +6269,7 @@ function renderSessao() {
     const oque = et.tipo === 'flash' ? `${pl(Math.min(et.n, cartoesVencidos().length), 'cartão', 'cartões')} para lembrar`
       : et.tipo === 'teoria' ? 'ler as anotações, escrever o que lembra sem olhar e conferir'
       : et.tipo === 'misto' ? `${pl(et.run.itens.length, 'questão', 'questões')} de ${pl(new Set(et.run.itens.map(x => x.topicoId)).size, 'tópico', 'tópicos')} já vistos, misturadas: antes de resolver, identifique o assunto; a que você errar volta mais adiante`
+      : et.tipo === 'partida' ? `${pl(et.run.itens.length, 'questão', 'questões')} de todas as matérias, para o app conhecer o seu ponto de partida. Não tem nota: se não souber, aperte “Não sei”, que ajuda mais que chutar`
       : et.tipo === 'simulado' ? `${pl(et.run.itens.length, 'questão', 'questões')} de todas as matérias, com cronômetro (alvo: ${fmtSeg(et.run.simulado.alvoSeg)})`
       : `${pl(et.run.itens.length, 'questão', 'questões')} do tópico; a que você errar volta mais adiante`;
     const por = b ? motivoBloco(b) : motivoBloco({ tipo: et.tipo, tp: et.tp, m: et.m });
@@ -6226,7 +6277,7 @@ function renderSessao() {
       ${antTxt ? `<p class="muted">${antTxt}</p>` : ''}
       <div class="card sg-intro">
         <div class="bp-tipo">${et.tipo === 'flash' ? 'Aquecimento' : TIPOS_BLOCO[et.tipo] ? TIPOS_BLOCO[et.tipo].nome : 'Teoria'}${b && b.min ? ' · cerca de ' + fmtMin(b.min) : ''}</div>
-        <h2>${esc(et.tipo === 'flash' || et.tipo === 'simulado' ? tituloEtapa(et) : et.tipo === 'misto' ? 'Questões misturadas' : nomeTopico(et.m, et.tp))}</h2>
+        <h2>${esc(et.tipo === 'flash' || et.tipo === 'simulado' || et.tipo === 'partida' ? tituloEtapa(et) : et.tipo === 'misto' ? 'Questões misturadas' : nomeTopico(et.m, et.tp))}</h2>
         ${et.m ? `<div class="muted">${esc(nomeMateria(et.m))}</div>` : ''}
         <p><strong>O que fazer:</strong> ${oque}.</p>
         ${por ? `<details class="sg-por-d"><summary>por quê?</summary><p>${esc(por[0].toUpperCase() + por.slice(1))}.</p></details>` : ''}
@@ -6240,6 +6291,13 @@ function renderSessao() {
   // questões / revisão / simulado
   const run = et.run;
   if (et.fim || run.idx >= run.itens.length) {
+    if (run.partida) {
+      el.innerHTML = `<div class="card center"><div class="bp-tipo">Ponto de partida</div><h3 style="margin:.3rem 0">Pronto</h3>
+        <p class="muted">O app já usou essas respostas para montar o seu plano. Não tem nota: o que importa é daqui para a frente.</p>
+        <button class="primary grande" data-action="concluirEtapa" data-enter>${sg.i + 1 < sg.etapas.length ? 'Seguir' : 'Ver o fechamento'}</button></div>`;
+      return;
+    }
+    if (emC() && !run.simulado) { el.innerHTML = htmlFimBlocoC(et); return; }
     const p = placarRun(run), sim = run.simulado;
     const voltas = run.itens.filter(x => x.volta && run.escolhas[x.chave] !== undefined);
     const vOk = voltas.filter(x => run.escolhas[x.chave] === x.q.r).length;
@@ -6256,13 +6314,13 @@ function renderSessao() {
   const p = placarRun(run);
   el.innerHTML = `<div class="card">
     <div class="sessao-head"><span>${run.simulado ? '<span class="sim-relogio" id="sim-relogio"></span> · ' : ''}<strong>${run.idx + 1} de ${run.itens.length}</strong>
-      · <span class="ok-c">✓ ${p.a}</span> · <span class="erro-c">✗ ${p.n - p.a}</span></span>
+      ${run.partida ? '' : `· <span class="ok-c">✓ ${p.a}</span> · <span class="erro-c">✗ ${p.n - p.a}</span>`}</span>
       <span class="muted">${esc(nomeMateria(it.materiaId))}${run.simulado || (run.misto && run.escolhas[it.chave] !== undefined) ? ' · ' + esc(nomeTopico(it.materiaId, it.topicoId)) : ''}</span></div>
     ${it.volta ? '<div class="alerta" style="margin:.4rem 0"><span>Esta você errou há pouco. Tente de novo, agora com calma.</span></div>' : ''}
     ${htmlQuestao(q, run.escolhas[it.chave], {
       acaoResponder: 'responderSessao', acaoEnviar: 'enviarErroSessao', acaoProxima: 'sessaoProxima', idTipo: 'sg-tipo',
       acaoAnterior: 'sessaoAnterior', temAnterior: run.idx > 0, conf: confEscolhida(run, it.chave),
-      enviado: !!run.enviados[q.id], temProxima: run.idx + 1 < run.itens.length, ordem: ordemAlternativas(run, q),
+      enviado: !!run.enviados[q.id], temProxima: run.idx + 1 < run.itens.length, ordem: ordemAlternativas(run, q), naoSei: !!run.partida,
     })}</div>`;
   if (run.simulado) { sessaoAlSim = run; ligarRelogioSessao(); }
 }
@@ -6356,7 +6414,7 @@ function htmlFechamento() {
           if (confDe(et.run, x.chave) === 'certeza') certezaErr++;
         }
       });
-      if (p.n) porEtapa.push({ nome: tituloEtapa(et), p: p.a / p.n, n: p.n, et });
+      if (p.n && !et.run.partida) porEtapa.push({ nome: tituloEtapa(et), p: p.a / p.n, n: p.n, et });
     } else if (et.tipo === 'flash') { flash += et.feitos; flashOk += et.ok; }
   });
   const min = Math.round((Date.now() - sg.inicio) / 60000);
@@ -6369,10 +6427,10 @@ function htmlFechamento() {
   const amanha = am ? am.blocos.filter(b => b.tipo !== 'folga').slice(0, 3).map(b => b.tp ? nomeTopico(b.m, b.tp) : b.tipo === 'misto' ? 'Misto de ' + nomeMateria(b.m) : TIPOS_BLOCO[b.tipo].nome) : [];
   return `<div class="card center">
       <h2 style="margin-top:0">Sessão concluída</h2>
-      <p class="muted">${min ? fmtMin(min) + ' · ' : ''}${n ? `${a} de ${n} questões certas` : ''}${n && flash ? ' · ' : ''}${flash ? `${flashOk} de ${flash} cartões lembrados` : ''}</p></div>
+      <p class="muted">${min ? fmtMin(min) + ' · ' : ''}${n ? (emC() ? pl(n, 'questão feita', 'questões feitas') : `${a} de ${n} questões certas`) : ''}${n && flash ? ' · ' : ''}${flash ? `${flashOk} de ${flash} cartões lembrados` : ''}</p></div>
     <div class="card">
       ${bem ? `<p><span class="ok-c">✓</span> <strong>Foi bem:</strong> ${esc(bem.nome)} (${Math.round(bem.p * 100)}%).</p>` : ''}
-      ${atencao ? `<p><span class="erro-c">!</span> <strong>Precisa de atenção:</strong> ${esc(atencao.nome)} (${Math.round(atencao.p * 100)}%). Ele volta com prioridade nos próximos dias.</p>` : ''}
+      ${atencao ? `<p><span class="erro-c">!</span> <strong>${emC() ? 'Precisa de reforço' : 'Precisa de atenção'}:</strong> ${esc(atencao.nome)} (${Math.round(atencao.p * 100)}%). Ele volta com prioridade nos próximos dias.</p>` : ''}
       ${voltas ? `<p><strong>Segunda tentativa:</strong> ${voltasOk} de ${voltas} certas depois de ver a resolução.</p>` : ''}
       ${obs.map(o => `<p><strong>Dica:</strong> ${esc(o)}</p>`).join('')}
       ${amanha.length ? `<p><strong>Amanhã:</strong> ${amanha.map(esc).join(' · ')}.</p>` : ''}
@@ -6392,9 +6450,266 @@ function maisUmBlocoSessao() {
   if (sg.etapas.length) mostrarAba('sessao'); else { sg = null; mostrarAba('hoje'); }
 }
 
+/* ---------- Ritmo do plano: B (o app de sempre) e C (começando a estudar de novo) ----------
+   O ritmo vale por concurso (state.config.ritmo; sem valor = B). Cada ritmo guarda os próprios valores das Regras
+   (state.regrasPorRitmo): ao trocar, os do ritmo antigo ficam guardados e os do novo voltam. O progresso é um só.
+   Dados do C em state.ritmoC: meta (min/dia), bloco (min), inicio, onboard, fora/trazidos (corte do edital),
+   mais5 (pedidos de "+5 min"), sent ("Como foi?"), abre (matérias que abrem e fecham o dia; sem valor = as de maior peso). */
+function emC() { return !!(state && state.config && state.config.ritmo === 'C'); }
+function RC() {
+  if (!state.ritmoC || typeof state.ritmoC !== 'object') state.ritmoC = {};
+  const R = state.ritmoC;
+  if (!(R.meta >= 30)) R.meta = 30;
+  if (!(R.bloco >= 15)) R.bloco = 15;
+  ['fora', 'trazidos', 'mais5', 'sent'].forEach(k => { if (!Array.isArray(R[k])) R[k] = []; });
+  return R;
+}
+function presetC(id) { // valores de partida das Regras no ritmo C (o que você mudar em Regras vale por cima)
+  const R = RC();
+  switch (id) {
+    case 'duracaoBloco': case 'duracaoQuestoes': return R.bloco;
+    case 'reservaImprevistos': return 0;
+    case 'revisaoMin': return 10;
+    case 'revisaoMaxFracao': return 34;   // revisões: no máximo um terço do dia
+    case 'maxRevisoesDia': return 2;
+    case 'bonusDivida': return 1;
+    case 'simuladoACadaDias': return 30;
+    case 'simuladoQuestoes': return 10;
+    case 'retencaoAlvo': return R.inicio && diasEntre(R.inicio, hoje()) < 28 ? 92 : undefined; // 4 primeiras semanas: intervalos mais curtos
+  }
+  return undefined;
+}
+function valorBaseRegra(id) { const p = emC() ? presetC(id) : undefined; return p !== undefined ? p : (REGRA_ITENS[id] || {}).valor; }
+function horasDiaC(k) { // meta nos dias úteis; no dia de ponto de partida, cabe o bloco dele
+  const dw = parseKey(k).getDay(), base = dw >= 1 && dw <= 5 ? RC().meta / 60 : 0;
+  return k === hoje() && partidaPendenteC() ? Math.max(base, 21 / 60) : base;
+}
+function partidasFeitasC() {
+  return Object.values(state.plano.dias).filter(d => d && !d.previsto && (d.blocos || []).some(b => b.tipo === 'partida' && b.feito)).length;
+}
+function partidaPendenteC() {
+  if (!emC()) return false;
+  const R = RC();
+  if (!R.onboard || R.partidaOk) return false;
+  const d = state.plano.dias[hoje()];
+  if (d && !d.previsto && (d.blocos || []).some(b => b.tipo === 'partida' && b.feito)) return false;
+  return poolQuestoes(null).length > 0;
+}
+function abreAutoC() { // as matérias de maior peso, até metade da prova
+  const ms = state.materias.filter(m => m.topicos.length).sort((a, b) => valorMateria(b) - valorMateria(a));
+  const tot = ms.reduce((a, m) => a + valorMateria(m), 0); let acc = 0; const out = [];
+  for (const m of ms) { if (out.length && acc >= tot * 0.5) break; out.push(m.id); acc += valorMateria(m); }
+  return out.length < ms.length ? out : out.slice(0, 1);
+}
+function abreC() { const R = RC(); return Array.isArray(R.abre) ? R.abre.filter(id => state.materias.some(m => m.id === id)) : abreAutoC(); }
+function arrastadasC() { // matérias marcadas como "Arrastado" duas vezes nas últimas 2 semanas: não abrem o dia
+  const lim = Date.now() - 14 * 864e5, n = {};
+  RC().sent.forEach(x => { if (x.v === 'arrastado' && x.t >= lim && x.m) n[x.m] = (n[x.m] || 0) + 1; });
+  return new Set(Object.keys(n).filter(m => n[m] >= 2));
+}
+// sanduíche: uma matéria das que abrem o dia, depois as outras, e o resto das que abrem para fechar
+function ordenarSanduicheC(bl) {
+  const abre = new Set(abreC()); if (!abre.size) return bl;
+  const fixos = bl.filter(b => !b.m), A = bl.filter(b => b.m && abre.has(b.m)), B = bl.filter(b => b.m && !abre.has(b.m));
+  if (!A.length || !B.length) return bl;
+  const arr = arrastadasC(), i = A.findIndex(b => !arr.has(b.m));
+  if (i > 0) A.unshift(A.splice(i, 1)[0]);
+  bl.splice(0, bl.length, ...fixos, A[0], ...B, ...A.slice(1));
+  return bl;
+}
+// corte do edital: em cada matéria, os tópicos que somam ~70% do peso dela (mais os pré-requisitos e o que já foi visto)
+function calcularCorteC() {
+  const R = RC(), traz = new Set(R.trazidos), contas = contasEstudo(), porM = {}, porTp = {}, manter = new Set();
+  contas.forEach(c => { (porM[c.m] = porM[c.m] || []).push(c); porTp[c.tp] = c; });
+  Object.values(porM).forEach(cs => {
+    const p = c => tot0 > 0 ? c.peso : 1, tot0 = cs.reduce((a, c) => a + c.peso, 0); // matéria sem peso: conta por tópico
+    const tot = cs.reduce((a, c) => a + p(c), 0); let acc = 0;
+    // com pesos iguais, fica quem tem mais questões no banco (o que mais cai), depois a ordem do edital
+    cs.slice().sort((a, b) => p(b) - p(a) || (b.nq || 0) - (a.nq || 0) || a.ordem - b.ordem).forEach(c => { if (acc < tot * 0.7 - 1e-9) { manter.add(c.tp); acc += p(c); } });
+  });
+  let mudou = true;
+  while (mudou) { mudou = false; contas.forEach(c => { if (manter.has(c.tp)) c.pre.forEach(p => { if (porTp[p] && !manter.has(p)) { manter.add(p); mudou = true; } }); }); }
+  R.fora = contas.filter(c => !manter.has(c.tp) && !c.visto && !traz.has(c.tp)).map(c => c.tp);
+  R.corteN = contas.length;
+}
+function atualizarCorteC() {
+  const R = RC();
+  if (R.corteFeito) { if (R.fora.length) R.fora = []; return; }
+  const n = state.materias.reduce((a, m) => a + m.topicos.length, 0);
+  if (R.corteN !== n) calcularCorteC();
+  if (R.fora.length) { // o principal bem encaminhado (80% dos tópicos que ficaram já vistos): o resto volta sozinho
+    const fora = new Set(R.fora), cs = contasEstudo().filter(c => !fora.has(c.tp));
+    if (cs.length && cs.filter(c => c.visto).length >= cs.length * 0.8) { R.fora = []; R.corteFeito = true; }
+  }
+}
+function semanaDeC(k) { return addDias(k, -((parseKey(k).getDay() + 6) % 7)); }
+function diasNaSemanaC(ini) { let n = 0; for (let i = 0; i < 7; i++) if (state.diasEstudados[addDias(ini, i)]) n++; return n; }
+function semanasC() { // as duas últimas semanas completas, contadas depois do início (ou da última mudança de meta)
+  const R = RC(), s0 = inicioSemana(), s1 = addDias(s0, -7), s2 = addDias(s0, -14);
+  return { s0, ok: s2 > semanaDeC(R.mudouEm || R.inicio || s0), d1: diasNaSemanaC(s1), d2: diasNaSemanaC(s2) };
+}
+function atualizarC() { // uma vez por dia: ponto de partida, tamanho do bloco, meta que desce, corte do edital
+  const R = RC(); if (!R.onboard) return;
+  const h = hoje(); if (R.checadoDia === h) return;
+  R.checadoDia = h;
+  if (!R.partidaOk && partidasFeitasC() >= 3) R.partidaOk = true;
+  const lim = Date.now() - 14 * 864e5;
+  if (R.mais5.filter(t => t >= lim).length >= 3 && R.bloco < 25) { R.bloco += 5; R.mais5 = []; }
+  const s = semanasC();
+  if (s.ok && s.d1 < 3 && s.d2 < 3 && R.meta > 30 && R.baixaSem !== s.s0) { R.meta -= 10; R.mudouEm = h; R.baixaSem = s.s0; R.avisoBaixa = s.s0; }
+  atualizarCorteC();
+}
+function ofertaMetaC() { // duas semanas completas com 4 dias ou mais: sugere +10 min (até 60)
+  const R = RC();
+  if (!R.onboard || R.meta >= 60 || R.ofertaSem === inicioSemana()) return false;
+  const s = semanasC(); return s.ok && s.d1 >= 4 && s.d2 >= 4;
+}
+function htmlOfertaC() {
+  if (!ofertaMetaC()) return '';
+  const s = semanasC();
+  return `<div class="card" style="background:var(--suave);border-color:transparent">
+    <p style="margin:0 0 .3rem"><strong>Você estudou ${Math.min(s.d1, s.d2)} dias ou mais em cada uma das duas últimas semanas.</strong></p>
+    <p class="muted" style="margin:0 0 .8rem">Que tal passar para ${RC().meta + 10} min por dia? Se apertar, dá para voltar.</p>
+    <div class="row"><button class="primary" data-action="aceitarMetaC" style="width:auto">Pode subir</button><button data-action="recusarMetaC" style="width:auto">Ainda não</button></div></div>`;
+}
+function aceitarMetaC() {
+  const R = RC(); R.meta = Math.min(60, R.meta + 10); R.mudouEm = hoje(); R.ofertaSem = inicioSemana();
+  recalcularHoje(true); salvar(); toast(`Agora são ${R.meta} min por dia.`); render();
+}
+function recusarMetaC() { RC().ofertaSem = inicioSemana(); salvar(); render(); }
+function htmlSemanaC() {
+  const R = RC(), n = diasNaSemanaC(inicioSemana());
+  const ont = state.plano.dias[addDias(hoje(), -1)];
+  const pend = ont ? (ont.blocos || []).filter(b => !b.feito && b.min && !['folga', 'partida', 'redacao'].includes(b.tipo)).length : 0;
+  return `<div class="semana-c"><span class="pts">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</span>${n > 5 ? `${n} dias esta semana` : `${n} de 5 dias esta semana`}</div>
+    ${pend ? `<p class="nota-c">${pend > 1 ? `${pend} blocos de ontem foram` : '1 bloco de ontem foi'} para os próximos dias. Nada se perdeu.</p>` : ''}
+    ${R.avisoBaixa === inicioSemana() ? `<p class="nota-c">Ajustei para ${R.meta} min por dia, que é o que tem cabido na sua semana.</p>` : ''}`;
+}
+function htmlOnboardingC() {
+  const h = parseKey(hoje()), meses = [];
+  for (let i = 1; i <= 18; i++) { const d = new Date(h.getFullYear(), h.getMonth() + i, 15); meses.push([dateKey(d).slice(0, 7), d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })]); }
+  const padrao = meses[4][0];
+  return `<div class="card sg-onboarding"><h3 style="margin-top:0">Antes de começar</h3>
+    <div class="frases"><p>Aqui você estuda pouco por dia, mas quase todo dia.</p><p>O app escolhe o que estudar e explica o porquê. Você só aperta “Estudar agora”.</p><p>Faltou um dia? Tudo bem: a meta é da semana, não do dia.</p></div>
+    <div class="row" style="align-items:flex-end;margin-top:1rem"><label>Quando deve ser a prova? <select id="obc-mes">${meses.map(([v, n]) => `<option value="${v}"${v === padrao ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      <label class="obc-nao"><input type="checkbox" id="obc-naosei"> Ainda não sei</label></div>
+    <p class="muted">Começa com 30 min por dia, 5 dias por semana. O tempo sobe aos poucos, quando ficar fácil manter.</p>
+    <button class="primary" data-action="concluirOnboardingC">Começar</button></div>`;
+}
+function concluirOnboardingC() {
+  const R = RC(), mes = ($('obc-mes') || {}).value || '', naoSei = !!($('obc-naosei') || {}).checked;
+  state.config.dataProva = !naoSei && /^\d{4}-\d{2}$/.test(mes) ? mes + '-15' : addDias(hoje(), 150);
+  state.config.dataEstimada = true;
+  state.config.configurado = true; state.config.modo = 'simples';
+  R.onboard = true; if (!R.inicio) R.inicio = hoje();
+  R.checadoDia = null;
+  aplicarModo(); recalcularHoje(true); salvar(); render();
+}
+function renderRitmo() {
+  const el = $('cfg-ritmo'); if (!el) return;
+  const r = state.config.ritmo || 'B';
+  let h = `<div class="ritmo">${[['B', 'b'], ['C', 'c']].map(([v, c]) => `<button class="ritmo-op ${c}${r === v ? ' ativo' : ''}" data-action="escolherRitmo" data-ritmo="${v}" aria-label="${v}" aria-pressed="${r === v}">${v}</button>`).join('')}</div>`;
+  if (r === 'C') {
+    const abre = new Set(abreC()), R = RC();
+    h += `<p style="margin:1.1rem 0 .2rem"><strong>Abrir e fechar o dia com</strong></p>
+      <div class="chips">${state.materias.filter(m => m.topicos.length).map(m => `<button class="${abre.has(m.id) ? 'on' : ''}" data-action="alternarAbreC" data-m="${esc(m.id)}" aria-pressed="${abre.has(m.id)}">${esc(m.nome)}</button>`).join('') || '<span class="muted">Aparece quando houver conteúdo.</span>'}</div>`;
+    const fora = R.fora.map(id => { for (const m of state.materias) { const t = m.topicos.find(x => x.id === id); if (t) return { id, t, m }; } return null; }).filter(Boolean);
+    if (fora.length) h += `<details class="fora-c"><summary>Fora por enquanto (${fora.length})</summary>
+      <p class="muted" style="margin:.4rem 0">O plano cobre os tópicos que valem cerca de 70% de cada matéria. Estes ficam para depois e voltam sozinhos quando o principal estiver bem encaminhado.</p>
+      ${fora.map(x => `<div class="lin"><span>${esc(x.t.nome)}<small>${esc(x.m.nome)}</small></span><button class="link-discreto" data-action="trazerDeVoltaC" data-tp="${esc(x.id)}">trazer de volta</button></div>`).join('')}</details>`;
+  }
+  el.innerHTML = h;
+}
+function escolherRitmo(el) {
+  const novo = el.dataset.ritmo === 'C' ? 'C' : 'B', velho = state.config.ritmo || 'B';
+  if (novo === velho) return;
+  if (!state.regrasPorRitmo || typeof state.regrasPorRitmo !== 'object') state.regrasPorRitmo = {};
+  state.regrasPorRitmo[velho] = state.regras || {};
+  state.regras = state.regrasPorRitmo[novo] || {};
+  state.config.ritmo = novo;
+  if (novo === 'C' && !RC().onboard) { state.config.modo = 'simples'; aplicarModo(); }
+  recalcularHoje(true); salvar(); render();
+  if (novo === 'C' && !RC().onboard) mostrarAba('hoje');
+}
+function alternarAbreC(el) {
+  const R = RC(), cur = new Set(abreC()), m = el.dataset.m;
+  if (cur.has(m)) cur.delete(m); else cur.add(m);
+  R.abre = [...cur];
+  recalcularHoje(true); salvar(); renderRitmo();
+}
+function trazerDeVoltaC(el) {
+  const R = RC(), id = el.dataset.tp;
+  R.fora = R.fora.filter(x => x !== id); if (!R.trazidos.includes(id)) R.trazidos.push(id);
+  recalcularHoje(true); salvar(); renderRitmo(); toast('Voltou para o plano');
+}
+// "Só 5 minutos": um pouco de flashcards ou 3 questões, para o dia contar
+function soCincoC() {
+  const d = compromissoHoje(), venc = cartoesVencidos();
+  let et = null;
+  if (venc.length) et = { tipo: 'flash', bloco: null, n: Math.min(venc.length, 5), feitos: 0, ok: 0 };
+  else {
+    const b = d.blocos.find(x => !x.feito && x.tp);
+    let itens = [];
+    try { itens = b ? questoesParaBloco(Object.assign({}, b, { tipo: 'questoes', n: 3, prog: 0 })) : []; } catch (e) { itens = []; }
+    if (!itens.length) { const pool = poolQuestoes(null); itens = pool.length ? sorteioProporcional(pool, Math.min(3, pool.length)).map(x => Object.assign({ chave: x.q.id }, x)) : []; }
+    if (itens.length) et = { tipo: 'questoes', bloco: null, m: itens[0].materiaId, tp: itens[0].topicoId, run: novoRunner(itens.slice(0, 3)) };
+  }
+  if (!et) return toast('Ainda não há conteúdo para estudar.');
+  et.intro = true;
+  sg = { dia: hoje(), etapas: [et], i: 0, inicio: Date.now(), carta: null, revelada: false, curto: true };
+  mostrarAba('sessao');
+}
+function naoSeiSessao() {
+  const et = etapaAtual(), it = itemAtual(); if (!it || et.run.escolhas[it.chave] !== undefined) return;
+  const run = et.run;
+  run.escolhas[it.chave] = -1;
+  registrarRespostaQ(it.q, false, { seg: segundosGastos(run, it.chave), conf: 'chute', origem: 'g', naoSei: true });
+  marcarEstudo(); salvar(); renderSessao();
+}
+function htmlFimBlocoC(et) {
+  const run = et.run, feitas = run.itens.filter(x => !x.volta && run.escolhas[x.chave] !== undefined);
+  const rever = feitas.filter(x => run.escolhas[x.chave] !== x.q.r).length;
+  const prox = sg.i + 1 < sg.etapas.length ? sg.etapas[sg.i + 1] : null, bP = prox && blocoDaEtapa(prox);
+  const proxTxt = prox ? 'Seguir: ' + (prox.tipo === 'misto' ? 'questões misturadas' : prox.tp ? nomeTopico(prox.m, prox.tp) : tituloEtapa(prox)) + (bP && bP.min ? ` (${fmtMin(bP.min)})` : '') : 'Ver o fechamento';
+  const nome = et.tipo === 'misto' ? 'Questões misturadas' : et.tp ? nomeTopico(et.m, et.tp) : tituloEtapa(et);
+  return `<div class="card center">
+    <div class="bp-tipo">Bloco concluído</div><h3 style="margin:.3rem 0">${esc(nome)}</h3>
+    <p class="muted">${pl(feitas.length, 'questão feita', 'questões feitas')}${rever ? ` · ${rever} para rever` : ''}</p>
+    <p style="margin:1rem 0 .3rem"><strong>Como foi?</strong></p>
+    <div class="comofoi">${[['facil', 'Fácil'], ['ok', 'Ok'], ['arrastado', 'Arrastado']].map(([v, n]) => `<button class="mini${et.comoFoi === v ? ' ativo' : ''}" data-action="comoFoiC" data-v="${v}" aria-pressed="${et.comoFoi === v}">${n}</button>`).join('')}</div>
+    <button class="primary grande" data-action="concluirEtapa" data-enter>${esc(proxTxt)}</button>
+    ${et.tp || et.tipo === 'misto' ? '<div style="margin-top:.5rem"><button class="link-discreto" data-action="maisCincoC">+5 min neste</button></div>' : ''}
+    <div class="row" style="margin-top:.6rem;justify-content:center"><button class="mini" data-action="sessaoAnterior">← Voltar às questões</button></div></div>`;
+}
+function comoFoiC(el) {
+  const et = etapaAtual(); if (!et) return;
+  const v = el.dataset.v, m = et.m || (et.run && et.run.itens[0] && et.run.itens[0].materiaId) || null;
+  if (et.comoFoi === v) return;
+  const R = RC(), t = Date.now();
+  if (et.comoFoiT) R.sent = R.sent.filter(x => x.t !== et.comoFoiT); // trocou a resposta: vale a última
+  et.comoFoi = v; et.comoFoiT = t;
+  R.sent = R.sent.concat({ t, m, v }).slice(-60);
+  salvar(); renderSessao();
+}
+function maisCincoC() { // mais 3 questões do mesmo tópico (ou da mesma matéria, no misto)
+  const et = etapaAtual(); if (!et || !et.run) return;
+  const ja = new Set(et.run.itens.map(x => x.q.id)), b = blocoDaEtapa(et);
+  let novos = [];
+  if (et.tipo === 'misto' && b) novos = questoesParaMisto(Object.assign({}, b, { n: 30, prog: 0 }));
+  else if (et.tp) { const t = getTopico(et.m, et.tp); novos = t && t.banco ? embaralhar(questoesDoBanco(t.banco).slice()).map(q => ({ q, materiaId: et.m, topicoId: et.tp, chave: q.id })) : []; }
+  novos = novos.filter(x => !ja.has(x.q.id)).slice(0, 3);
+  if (!novos.length) return toast('Este tópico não tem mais questões novas agora.');
+  const ini = et.run.itens.length;
+  et.run.itens.push(...novos); et.run.idx = ini; et.fim = false;
+  const R = RC(); R.mais5 = R.mais5.concat(Date.now()).slice(-20);
+  salvar(); renderSessao(); window.scrollTo(0, 0);
+}
+
 /* ---------- Hoje: cartão "Estudar agora" e primeira configuração ---------- */
 function renderEstudarAgora() {
   const el = $('p-estudar-agora'); if (!el) return;
+  const pc = $('p-plano-card'); if (pc) pc.hidden = emC() && !RC().onboard;
+  if (emC() && !RC().onboard) { el.innerHTML = htmlOnboardingC(); return; }
   if (!state.config.configurado) {
     el.innerHTML = `<div class="card sg-onboarding">
       <h3 style="margin-top:0">Vamos configurar em 1 minuto</h3>
@@ -6426,6 +6741,7 @@ function renderEstudarAgora() {
     const fez = d.blocos.some(b => b.feito);
     el.innerHTML = `<div class="card hero-estudar"><div class="hero-txt"><div class="hero-rot">Hoje</div><h2>${fez ? 'Hoje está feito' : 'Dia de folga'}</h2>
       <div class="hero-sub">${fez ? 'Bom trabalho. Amanhã o plano continua daqui.' : 'Nada planejado para hoje no seu plano.'}</div>
+      ${emC() ? htmlSemanaC() : ''}
       <button class="link-discreto hero-mais" data-action="maisUmBlocoSessao">estudar mais um bloco</button></div>${fez ? htmlEspiral(1) : ''}</div>`;
     return;
   }
@@ -6457,11 +6773,16 @@ function htmlEspiral(frac) {
   return `<div class="hero-espiral" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="esp-trilha" d="${ESPIRAL_D}"/><path class="esp-feito" d="${ESPIRAL_D}" stroke-dasharray="${n} 400"/></svg></div>`;
 }
 function nomeDoBloco(b) {
-  return b.tipo === 'flash' ? 'Flashcards' : b.tipo === 'simulado' ? 'Simulado curto' : b.tipo === 'redacao' ? 'Redação'
+  return b.tipo === 'partida' ? 'Ponto de partida' : b.tipo === 'flash' ? 'Flashcards' : b.tipo === 'simulado' ? 'Simulado curto' : b.tipo === 'redacao' ? 'Redação'
     : b.tipo === 'misto' ? 'Questões misturadas' : nomeTopico(b.m, b.tp);
 }
 function htmlHeroEstudar(d, pend, emCurso, min, avisoRed) {
   const b = pend[0], et = emCurso ? sg.etapas[sg.i] : null;
+  if (!emCurso && b && b.tipo === 'partida') return `<div class="card hero-estudar"><div class="hero-txt">
+    <div class="hero-rot">Dia ${Math.min(3, partidasFeitasC() + 1)} de 3 · Ponto de partida</div><h2>10 questões para o app conhecer você</h2>
+    <div class="hero-sub">Sem nota. Se não souber, aperte “Não sei”: ajuda mais que chutar.</div>
+    <div class="hero-acao"><button class="primary grande" data-action="iniciarSessao">${icone('play')}Começar</button></div>
+    ${htmlSemanaC()}</div>${htmlEspiral(0)}</div>`;
   const tit = et ? (et.tipo === 'misto' ? 'Questões misturadas' : et.tp ? nomeTopico(et.m, et.tp) : tituloEtapa(et)) : nomeDoBloco(b);
   const tipo = et ? (et.tipo === 'flash' ? 'Flashcards' : (TIPOS_BLOCO[et.tipo] || {}).nome || '') : (TIPOS_BLOCO[b.tipo] || {}).nome || '';
   const mat = et ? (et.m ? nomeMateria(et.m) : '') : b.m ? nomeMateria(b.m) : '';
@@ -6473,7 +6794,8 @@ function htmlHeroEstudar(d, pend, emCurso, min, avisoRed) {
     <h2>${esc(tit)}</h2>
     <div class="hero-sub">${[mat, !emCurso && b.min ? 'cerca de ' + fmtMin(b.min) : '', depois.length ? 'depois: ' + depois.join(', ') : ''].filter(Boolean).map(esc).join(' · ')}</div>
     <div class="hero-acao"><button class="primary grande" data-action="iniciarSessao">${icone('play')}${emCurso ? 'Continuar' : 'Estudar agora'}</button>
-      <span class="hero-dia">${fmtMin(min)} restantes · ${feitos} de ${pl(blocosDia.length, 'bloco', 'blocos')}</span></div>
+      ${emC() && !emCurso ? '<button data-action="soCincoC" style="width:auto">Só 5 minutos</button>' : `<span class="hero-dia">${fmtMin(min)} restantes · ${feitos} de ${pl(blocosDia.length, 'bloco', 'blocos')}</span>`}</div>
+    ${emC() ? htmlSemanaC() : ''}
     ${avisoRed}</div>${htmlEspiral(blocosDia.length ? feitos / blocosDia.length : 0)}</div>`;
 }
 function concluirOnboarding() {
@@ -6532,6 +6854,7 @@ const ACOES = {
   escolherPacotes: () => $('pacote-file').click(), removerPacote, adicionarPacotesHoje: () => { mostrarAba('ajustes'); $('pacote-file').click(); },
   ligarBackupAuto, reativarBackupAuto, desligarBackupAuto, salvarBackupAgora, ligarBackupAutoHoje: ligarBackupAuto,
   sincUsarPasta, sincManterAqui,
+  escolherRitmo, alternarAbreC, trazerDeVoltaC, concluirOnboardingC, soCincoC, naoSeiSessao, maisCincoC, comoFoiC, aceitarMetaC, recusarMetaC,
   // Cronograma e Análise
   recalcularHoje, menosTempoHoje, maisUmBloco, concluirBloco, comecarBloco, puxarDivida, dispensarDivida,
   dispensarDividaToda, iniciarSimulado, alternarPlanoTudo, salvarExcecao, removerExcecao, acaoTeoria, acaoPraticar,

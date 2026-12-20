@@ -1,14 +1,14 @@
 {
  "formato": "loop-catalogo",
  "versao": 1,
- "atualizado": "2026-12-19",
+ "atualizado": "2026-12-20",
  "concursos": [
   {
    "id": "banestes",
    "nome": "Banestes",
    "banca": "FCC",
    "descricao": "Edital, teoria e questões por tópico de Português, Exatas, Conhecimentos Bancários, Vendas, Ética e Informática.",
-   "atualizado": "2026-12-19",
+   "atualizado": "2026-12-20",
    "kb": 7988,
    "pacotes": [
     {
@@ -102,7 +102,7 @@
    "nome": "PM ES Saúde (Auxiliar de Saúde Bucal)",
    "banca": "",
    "descricao": "Edital, teoria e questões de Português, Exatas, Saúde Pública e Saúde Bucal.",
-   "atualizado": "2026-12-19",
+   "atualizado": "2026-12-20",
    "kb": 7996,
    "pacotes": [
     {
