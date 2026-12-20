@@ -395,6 +395,7 @@
   .sede-card p{margin:0;font-size:.82rem}
   .sede-barra{height:6px;border-radius:3px;background:var(--trilha);overflow:hidden;margin:.35rem 0 .1rem}
   .sede-barra>div{height:100%;background:var(--destaque);border-radius:3px}
+  .sede-acoes .primary{width:auto;flex:0 0 auto;min-height:36px;padding:.45rem 1.1rem;font-size:.85rem}
   .sede-selo{order:-1;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--destaque);margin-bottom:-.1rem}
   .sede-acoes{display:flex;flex-wrap:wrap;gap:.2rem .9rem;border-top:1px solid var(--linha);padding-top:.6rem;margin-top:.2rem}
   .sede-acoes .link-discreto{width:auto;margin:0;padding:.3rem 0;font-size:.8rem;min-height:32px;display:inline-flex;align-items:center}
@@ -985,8 +986,8 @@
     </div>
 
     <div class="card">
-      <h3>Backup</h3>
-      <p class="muted" style="margin-top:0">Os dados ficam só neste navegador. Exporte um backup de vez em quando para não perder nada.</p>
+      <h3>Backup e sincronização</h3>
+      <p class="muted" style="margin-top:0">Os dados ficam neste navegador. Com a sincronização ligada, ficam também na pasta que você escolher.</p>
       <div class="row">
         <button data-action="exportarBackup"><svg class="ic" aria-hidden="true"><use href="#i-baixar"/></svg>Exportar backup (.json)</button>
         <button data-action="importarBackup"><svg class="ic" aria-hidden="true"><use href="#i-subir"/></svg>Importar backup</button>
@@ -1953,12 +1954,12 @@ async function listarPontos(chave) {
   for (const k of ks) { try { const v = JSON.parse(await idbDados('get', null, k)); out.push({ chave: k, em: v.em, motivo: v.motivo }); } catch (e) { /* ponto corrompido: ignora */ } }
   return out.sort((a, b) => b.em - a.em);
 }
-async function criarPonto(motivo) {
+async function criarPonto(motivo, outro) { // outro: guarda esse estado em vez do atual
   if (!dbDados || !state) return false;
   try {
     salvarGuiaPendente && salvarGuiaPendente();
     const em = Date.now(), k = prefSnap() + String(em).padStart(15, '0');
-    await idbDados('put', JSON.stringify({ em, motivo, estado: JSON.stringify(state) }), k);
+    await idbDados('put', JSON.stringify({ em, motivo, estado: JSON.stringify(outro || state) }), k);
     const todos = await listarPontos();
     for (const p of todos.slice(SNAP_MAX)) await idbDados('del', null, p.chave);
     return true;
@@ -2309,6 +2310,35 @@ async function renderSede() {
     ${arq.length ? `<details class="sede-arquivados"><summary>Arquivados (${arq.length})</summary><div class="sede-grade">${arq.map(cartao).join('')}</div></details>` : ''}`;
   const foco = document.querySelector('.sede-renomear input'); if (foco) { foco.focus(); foco.select(); }
   renderCatalogoSede();
+  renderPastaSede();
+}
+async function pastaSincSede() { // a pasta da sincronização, se o navegador já deixa ler sem pedir
+  if (!autoSuportado()) return null;
+  const h = await idbBackup('get', null, CHAVE_PASTA);
+  return h && (await permissaoArquivo(h, false)) ? h : null;
+}
+function concursoDoArquivo(m, id, lista) { // concurso daqui que corresponde a um arquivo da pasta
+  return lista.find(c => sincIdDe(c) === id)
+    || lista.find(c => !c.sinc && ((m.catalogo && c.catalogo === m.catalogo) || normTxt(c.nome) === normTxt(m.nome)));
+}
+async function renderPastaSede() {
+  const gen = SEDE_UI.gen, h = await pastaSincSede(); if (!h || !SEDE) return;
+  const ign = SEDE.ignorados || [], lista = [];
+  try {
+    for (const a of await arquivosDaPasta(h)) {
+      if (ign.includes(a.id)) continue;
+      const d = await lerArquivoSinc(a), m = d && d._sinc;
+      if (!m || concursoDoArquivo(m, a.id, SEDE.concursos)) continue;
+      lista.push({ id: a.id, nome: m.nome || 'Concurso', em: d._salvoEm || m.em, outro: m.disp !== dispositivo() });
+    }
+  } catch (e) { return; }
+  const grade = document.querySelector('#sede-corpo > .sede-grade');
+  if (gen !== SEDE_UI.gen || !lista.length || !grade) return;
+  const vazio = grade.querySelector(':scope > p.muted'); if (vazio) vazio.remove();
+  grade.insertAdjacentHTML('beforeend', lista.map(x => `<article class="card sede-card sede-pasta"><span class="sede-selo">na pasta de sincronização</span><h2>${esc(x.nome)}</h2>
+    <p class="muted">${x.outro ? 'Estudado em outro computador · salvo' : 'Salvo na pasta'} ${quando(x.em)}</p>
+    <p class="muted">Ainda não está neste computador.</p>
+    <div class="sede-acoes"><button class="primary" data-sede="abrirDaPasta" data-id="${esc(x.id)}">Abrir neste computador</button><button class="link-discreto" data-sede="ocultarDaPasta" data-id="${esc(x.id)}">Ocultar</button></div></article>`).join(''));
 }
 let CATALOGO_SEDE;
 async function renderCatalogoSede() {
@@ -2379,9 +2409,27 @@ async function acaoSede(acao, id, el) {
     for (const p of await idbPacotes('todos', null, c.chave)) await idbPacotes('del', p.id, c.chave);
     await idbBackup('del', null, c.chave);
     await apagarPontos(c.chave);
+    apagarSinc(c.chave); SEDE.ignorados = (SEDE.ignorados || []).concat(sincIdDe(c)); // se estiver na pasta, não volta como cartão da pasta
     try { localStorage.removeItem(c.chave); } catch (e) { /* nada */ }
     SEDE.concursos = SEDE.concursos.filter(x => x.id !== id); if (SEDE.ultimo === id) SEDE.ultimo = null;
     gravarSede(SEDE); U.excluindo = null; U.msg = `“${c.nome}” foi excluído. O backup dele foi baixado.`;
+  }
+  else if (acao === 'ocultarDaPasta') { SEDE.ignorados = (SEDE.ignorados || []).concat(id); gravarSede(SEDE); U.msg = 'Esse concurso da pasta não aparece mais aqui. O arquivo continua na pasta.'; }
+  else if (acao === 'abrirDaPasta') {
+    const h = await pastaSincSede(), a = h && (await arquivosDaPasta(h).catch(() => [])).find(x => x.id === id), d = a && await lerArquivoSinc(a);
+    if (!d) U.msg = 'Não deu para ler esse concurso na pasta. Abra um concurso e reative a sincronização em Ajustes.';
+    else {
+      const m = d._sinc || {}, n = criarConcurso(m.nome || d.config.nomeConcurso || 'Concurso');
+      if (n) {
+        n.sinc = id; if (m.catalogo) n.catalogo = m.catalogo; gravarSede(SEDE);
+        delete d._sinc; d.config.nomeConcurso = n.nome;
+        await idbDados('put', JSON.stringify(d), n.chave);
+        gravarSincDe(n.chave, { base: d._salvoEm || 0, sujo: false });
+        const cat = m.catalogo && (CATALOGO_SEDE || await lerCatalogo()), k = cat && cat.concursos.find(x => x.id === m.catalogo);
+        location.href = location.pathname + '?c=' + encodeURIComponent(n.id) + (k ? '&instalar=' + encodeURIComponent(k.id) + '&dapasta=1' : '');
+        return;
+      }
+    }
   }
   else if (acao === 'instalarCat') {
     const k = CATALOGO_SEDE && CATALOGO_SEDE.concursos.find(x => x.id === id); if (!k) return;
@@ -2455,18 +2503,27 @@ function salvar(semAuto) {
   reservaOk = okReserva;
   if (dbDados) idbDados('put', json).then(ok => { if (!ok && !okReserva) toast('Não foi possível salvar. Exporte um backup agora.'); });
   else if (!okReserva) toast('Não foi possível salvar. Exporte um backup agora.');
-  if (!semAuto) agendarBackupAuto();
+  if (!semAuto) { marcarMudancaSinc(); agendarBackupAuto(); }
 }
 
-/* ---------- Backup automático em arquivo (Chrome e Edge no computador) ----------
-   Você escolhe um arquivo uma vez; o app grava nele alguns segundos depois de cada mudança
-   e ao fechar/esconder a aba. O "endereço" do arquivo fica guardado no IndexedDB do navegador.
-   Depois de reabrir o app, o navegador pode pedir autorização de novo (1 clique). */
-let NOME_BACKUP_AUTO = BASE_KEY.replace(/_v\d+$/, '').replace(/_/g, '-') + '-backup-automatico.json';
-let autoHandle = null, autoEstado = 'desligado'; // desligado | ativo | precisaPermissao | indisponivel
-let autoTimer = null, autoUltimo = 0, autoGravando = false, autoPendente = false;
-const autoSuportado = () => typeof window.showSaveFilePicker === 'function';
-function idbBackup(op, val, chaveC) { // guarda o arquivo escolhido (por concurso, pela chave de armazenamento)
+/* ---------- Sincronização por pasta (Chrome e Edge no computador) ----------
+   Você escolhe uma pasta uma vez (de preferência no Google Drive ou no OneDrive do computador). O app grava ali
+   um arquivo por concurso alguns segundos depois de cada mudança e ao fechar/esconder a aba, e confere a pasta ao
+   abrir o app e ao voltar para a aba. Se outro computador salvou depois, pergunta antes de trocar; a versão que não
+   fica vira ponto de restauração. A pasta vale para todos os concursos. O "endereço" da pasta fica no IndexedDB do
+   navegador; depois de reabrir o app, o navegador pode pedir autorização de novo (1 clique).
+   Substitui o antigo backup automático em arquivo: quem o usava vê um aviso para escolher a pasta.
+   Controle por concurso (localStorage loop_v1_sinc): base = data do salvamento que está na pasta e já foi visto
+   aqui; sujo = houve mudança aqui depois disso; envio = último envio. Cada navegador tem um código (loop_v1_disp). */
+let NOME_BACKUP_AUTO = BASE_KEY.replace(/_v\d+$/, '').replace(/_/g, '-') + '-backup-automatico.json'; // nome do arquivo do backup antigo
+const CHAVE_PASTA = 'pasta-sinc', SINC_KEY = BASE_KEY + '_sinc', DISP_KEY = BASE_KEY + '_disp';
+let autoHandle = null, autoEstado = 'desligado'; // a pasta; desligado | ativo | precisaPermissao | indisponivel
+let autoTimer = null, autoGravando = false, autoPendente = false;
+let sincPendente = null;   // { dados, emPasta }: versão de outro computador esperando a sua escolha
+let sincLegado = null;     // nome do arquivo do backup automático antigo (aviso de mudança)
+let sincNaPasta = 0, _sujoCache = null;
+const autoSuportado = () => typeof window.showDirectoryPicker === 'function';
+function idbBackup(op, val, chaveC) { // guarda a pasta (chave CHAVE_PASTA) e, do app antigo, o arquivo de cada concurso
   const K = chaveC || STORAGE_KEY;
   return new Promise(res => {
     try {
@@ -2491,59 +2548,130 @@ async function permissaoArquivo(h, pedir) {
   } catch (e) { /* sem permissão */ }
   return false;
 }
+function dispositivo() {
+  try { let d = localStorage.getItem(DISP_KEY); if (!d) { d = uid(); localStorage.setItem(DISP_KEY, d); } return d; } catch (e) { return 'este'; }
+}
+function mapaSinc() { try { return JSON.parse(localStorage.getItem(SINC_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function lerSinc(ch) { return mapaSinc()[ch || STORAGE_KEY] || {}; }
+function gravarSincDe(ch, v) {
+  const m = mapaSinc(); m[ch] = Object.assign({}, m[ch], v);
+  if (v.sujo === false && ch === STORAGE_KEY) _sujoCache = null;
+  try { localStorage.setItem(SINC_KEY, JSON.stringify(m)); } catch (e) { /* nada */ }
+}
+const gravarSinc = v => gravarSincDe(STORAGE_KEY, v);
+function apagarSinc(ch) { const m = mapaSinc(); delete m[ch]; try { localStorage.setItem(SINC_KEY, JSON.stringify(m)); } catch (e) { /* nada */ } }
+function marcarMudancaSinc() {
+  if (_sujoCache === STORAGE_KEY) return;
+  if (!lerSinc().sujo) gravarSinc({ sujo: true });
+  _sujoCache = STORAGE_KEY;
+}
+const sincIdDe = c => (c && (c.sinc || c.id)) || 'principal';
+const nomeArqSinc = c => `${TITULO} - ${String(c.nome || 'Concurso').replace(/[\\/:*?"<>|\[\]]/g, '').trim().slice(0, 60) || 'Concurso'} [${sincIdDe(c)}].json`;
+function temDadosEstado(d) {
+  return !!(d && ((d.registros || []).length || (d.eventos || []).length || (d.erros || []).length
+    || Object.keys(d.historicoQ || {}).length || (d.config && d.config.configurado)));
+}
+function quando(ts) { // "hoje às 18:40", "ontem às 22:10", "em 12/12 às 09:05"
+  if (!ts) return 'em data desconhecida';
+  const d = new Date(ts), n = diasEntre(diaDe(ts), hoje());
+  return (n === 0 ? 'hoje' : n === 1 ? 'ontem' : 'em ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1)) + ' às ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+const horaCurta = ts => diasEntre(diaDe(ts), hoje()) === 0 ? fmtTs(ts).slice(-5) : fmtTs(ts);
+async function arquivosDaPasta(h) { // arquivos de concurso da pasta: "Loop - Nome [id].json"
+  const out = [];
+  for await (const [nome, e] of h.entries()) {
+    const m = e.kind === 'file' && /\[([a-z0-9-]+)\]\.json$/i.exec(nome);
+    if (m) out.push({ nome, h: e, id: m[1] });
+  }
+  return out;
+}
+async function lerArquivoSinc(a) {
+  try { const d = JSON.parse(await (await a.h.getFile()).text()); return d && d.config && Array.isArray(d.materias) ? d : null; }
+  catch (e) { return null; }
+}
+// arquivo deste concurso na pasta; se o concurso foi criado em cada computador em separado, casa pelo catálogo ou pelo nome
+async function acharArquivoDoConcurso(arqs) {
+  const id = sincIdDe(CONCURSO), a = arqs.find(x => x.id === id);
+  if (a) return a;
+  const usados = new Set((SEDE ? SEDE.concursos : []).filter(c => c !== CONCURSO).map(sincIdDe));
+  for (const x of arqs.filter(x => !usados.has(x.id))) {
+    const d = await lerArquivoSinc(x), m = d && d._sinc;
+    if (m && ((CONCURSO.catalogo && m.catalogo === CONCURSO.catalogo) || normTxt(m.nome) === normTxt(CONCURSO.nome))) {
+      CONCURSO.sinc = x.id; if (SEDE) gravarSede(SEDE);
+      x.dados = d; return x;
+    }
+  }
+  return null;
+}
 async function iniciarBackupAuto() {
   if (!autoSuportado()) { autoEstado = 'indisponivel'; return; }
-  const h = await idbBackup('get');
-  if (!h) { autoEstado = 'desligado'; return; }
+  const h = await idbBackup('get', null, CHAVE_PASTA), ant = await idbBackup('get');
+  if (!h) {
+    sincLegado = ant && ant.name ? ant.name : null; autoEstado = 'desligado';
+    if (sincLegado && (abaAtual === 'hoje' || abaAtual === 'ajustes')) render();
+    return;
+  }
+  if (ant) idbBackup('del'); // sobra do backup automático antigo deste concurso
   autoHandle = h;
   autoEstado = (await permissaoArquivo(h, false)) ? 'ativo' : 'precisaPermissao';
-  if (autoEstado === 'ativo') agendarBackupAuto(1500);
+  if (autoEstado === 'ativo') await gravarBackupAuto();
   if (abaAtual === 'hoje' || abaAtual === 'ajustes') render();
 }
 async function ligarBackupAuto() {
-  if (!autoSuportado()) return toast('Este navegador não permite. Use o Chrome ou o Edge no computador.');
+  if (!autoSuportado()) return toast('Este navegador não deixa sites usarem pastas. Use o Chrome ou o Edge no computador.');
   let h;
-  try {
-    h = await window.showSaveFilePicker({ suggestedName: NOME_BACKUP_AUTO,
-      types: [{ description: 'Backup do app (JSON)', accept: { 'application/json': ['.json'] } }] });
-  } catch (e) { if (!e || e.name !== 'AbortError') toast('Não foi possível escolher o arquivo'); return; }
-  autoHandle = h; autoEstado = 'ativo';
-  const ok = await idbBackup('put', h);
+  try { h = await window.showDirectoryPicker({ id: 'loop-sinc', mode: 'readwrite' }); }
+  catch (e) { if (!e || e.name !== 'AbortError') toast('Não foi possível usar essa pasta'); return; }
+  if (!(await permissaoArquivo(h, true))) return toast('O navegador não autorizou gravar nessa pasta.');
+  autoHandle = h; autoEstado = 'ativo'; sincPendente = null;
+  const ok = await idbBackup('put', h, CHAVE_PASTA);
+  await idbBackup('del'); sincLegado = null; // o arquivo do backup antigo deixa de ser usado (continua onde está)
   await gravarBackupAuto();
-  toast(ok ? 'Backup automático ligado' : 'Backup automático ligado (será preciso escolher o arquivo de novo ao reabrir o app)');
+  toast(sincPendente ? 'Sincronização ligada. Há progresso na pasta: veja o aviso.' : ok ? 'Sincronização ligada' : 'Sincronização ligada (ao reabrir o app será preciso escolher a pasta de novo)', 5000);
   render();
 }
 async function reativarBackupAuto() {
   if (!autoHandle) return ligarBackupAuto();
-  if (await permissaoArquivo(autoHandle, true)) { autoEstado = 'ativo'; await gravarBackupAuto(); toast('Backup automático reativado'); }
-  else toast('O navegador não autorizou. Tente de novo ou escolha outro arquivo.');
+  if (await permissaoArquivo(autoHandle, true)) { autoEstado = 'ativo'; await gravarBackupAuto(); toast(sincPendente ? 'Sincronização reativada. Há progresso na pasta: veja o aviso.' : 'Sincronização reativada'); }
+  else toast('O navegador não autorizou. Tente de novo ou escolha outra pasta.');
   render();
 }
 async function desligarBackupAuto() {
-  if (!confirm('Desligar o backup automático? O arquivo já salvo continua onde está.')) return;
-  await idbBackup('del'); autoHandle = null; autoEstado = autoSuportado() ? 'desligado' : 'indisponivel';
-  clearTimeout(autoTimer); toast('Backup automático desligado'); render();
+  if (!confirm('Desligar a sincronização? Vale para todos os concursos deste navegador. Os arquivos que já estão na pasta continuam lá.')) return;
+  await idbBackup('del', null, CHAVE_PASTA); autoHandle = null; sincPendente = null; autoEstado = autoSuportado() ? 'desligado' : 'indisponivel';
+  clearTimeout(autoTimer); toast('Sincronização desligada'); render();
 }
 function agendarBackupAuto(ms) {
-  if (autoEstado !== 'ativo') return;
+  if (autoEstado !== 'ativo' || sincPendente) return;
   clearTimeout(autoTimer);
   autoTimer = setTimeout(gravarBackupAuto, ms || 8000);
 }
-async function gravarBackupAuto() {
+// Confere a pasta e, se não houver versão nova de outro computador, envia a daqui (só quando mudou algo, ou se forcar).
+async function gravarBackupAuto(forcar) {
   clearTimeout(autoTimer); autoTimer = null;
-  if (autoEstado !== 'ativo' || !autoHandle) return;
+  if (autoEstado !== 'ativo' || !autoHandle || !CONCURSO || (sincPendente && forcar !== true)) return;
   if (autoGravando) { autoPendente = true; return; }
   autoGravando = true;
   try {
-    salvarGuiaPendente();
-    const agora = Date.now();
-    state.ui.ultimoBackup = agora;
-    const w = await autoHandle.createWritable();
-    await w.write(JSON.stringify(state));
-    await w.close();
-    autoUltimo = agora;
-    salvar(true);
-    if (abaAtual === 'ajustes') renderBackupAuto();
+    const arqs = await arquivosDaPasta(autoHandle), id0 = sincIdDe(CONCURSO);
+    const a = await acharArquivoDoConcurso(arqs), id = sincIdDe(CONCURSO);
+    const d = a && (a.dados || await lerArquivoSinc(a)), m = d && d._sinc, sc = lerSinc();
+    sincNaPasta = new Set(arqs.map(x => x.id)).size;
+    if (m && m.disp !== dispositivo() && (d._salvoEm || m.em || 0) !== (sc.base || 0)) {
+      sincPendente = { dados: d, emPasta: d._salvoEm || m.em || 0 };
+      if (abaAtual === 'hoje' || abaAtual === 'ajustes') render();
+    } else if (temDadosEstado(state) && (forcar === true || sc.sujo || !a || id !== id0)) { // concurso vazio não vai para a pasta
+      salvarGuiaPendente();
+      const agora = Date.now(), nome = nomeArqSinc(CONCURSO);
+      state.ui.ultimoBackup = agora; salvar(true);
+      const fh = await autoHandle.getFileHandle(nome, { create: true }), w = await fh.createWritable();
+      await w.write(JSON.stringify(Object.assign({}, state, { _sinc: { id, nome: CONCURSO.nome, catalogo: CONCURSO.catalogo || null, disp: dispositivo(), em: state._salvoEm } })));
+      await w.close();
+      for (const x of arqs) if (x.id === id && x.nome !== nome) { try { await autoHandle.removeEntry(x.nome); } catch (e) { /* fica */ } } // nome antigo (concurso renomeado)
+      sincNaPasta = new Set(arqs.map(x => x.id).concat(id)).size;
+      gravarSinc({ base: state._salvoEm, sujo: false, envio: agora });
+      if (abaAtual === 'ajustes') renderBackupAuto();
+    }
   } catch (e) {
     autoEstado = 'precisaPermissao';
     if (abaAtual === 'hoje' || abaAtual === 'ajustes') render();
@@ -2551,25 +2679,64 @@ async function gravarBackupAuto() {
   autoGravando = false;
   if (autoPendente) { autoPendente = false; agendarBackupAuto(2000); }
 }
-function salvarBackupAgora() { if (autoEstado === 'ativo') gravarBackupAuto().then(() => toast('Backup salvo no arquivo')); }
-// ao esconder ou fechar a aba, grava o que estiver pendente
+async function salvarBackupAgora() {
+  if (autoEstado !== 'ativo') return;
+  if (sincPendente) return toast('Antes, escolha qual versão fica (aviso acima).');
+  await gravarBackupAuto(true);
+  toast(sincPendente ? 'Há progresso mais novo na pasta: veja o aviso.' : 'Sincronizado');
+}
+async function sincUsarPasta() {
+  const p = sincPendente; if (!p) return;
+  await criarPonto('antes de usar o progresso da pasta');
+  pararTick();
+  const d = Object.assign({}, p.dados); delete d._sinc;
+  sincPendente = null;
+  state = normalizar(d); temaGlobal();
+  instalarGuias(); salvar(true); aplicarTema(); aplicarModo();
+  gravarSinc({ base: p.emPasta, sujo: false });
+  ctxErro = null; erroAlvo = null; cartaoAtual = null; guiaTopico = null; pratica = null; sessaoAl = null; sg = null;
+  toast('Progresso do outro computador carregado. O de antes ficou em Ajustes → Pontos de restauração.', 6000);
+  mostrarAba('hoje');
+}
+async function sincManterAqui() {
+  const p = sincPendente; if (!p) return;
+  const d = Object.assign({}, p.dados); delete d._sinc;
+  await criarPonto(`versão da pasta (outro computador, salva ${quando(p.emPasta)}) que não ficou`, d);
+  sincPendente = null; gravarSinc({ base: p.emPasta, sujo: true });
+  await gravarBackupAuto(true);
+  toast('Ficou o progresso deste computador. A versão da pasta ficou em Ajustes → Pontos de restauração.', 6000);
+  render();
+}
+function alertaSincHtml() {
+  const p = sincPendente; if (!p) return '';
+  const sc = lerSinc(), aqui = sc.sujo || (!sc.base && temDadosEstado(state));
+  return aqui
+    ? `<div class="alerta erro"><span><strong>Este concurso mudou nos dois computadores.</strong> Na pasta: salvo ${quando(p.emPasta)}, no outro computador. Aqui: salvo ${quando(state._salvoEm)}. Escolha qual fica; o outro vira um ponto de restauração.</span>
+       <button class="primary" data-action="sincUsarPasta">Usar o da pasta (${horaCurta(p.emPasta)})</button><button data-action="sincManterAqui">Manter o daqui (${horaCurta(state._salvoEm)})</button></div>`
+    : `<div class="alerta"><span><strong>Progresso mais novo na pasta.</strong> Este concurso foi estudado em outro computador (salvo ${quando(p.emPasta)}). Usar esse progresso aqui? O de agora vira um ponto de restauração.</span>
+       <button class="primary" data-action="sincUsarPasta">Usar o da pasta</button><button data-action="sincManterAqui">Manter o deste computador</button></div>`;
+}
+// ao esconder ou fechar a aba, grava o que estiver pendente; ao voltar para a aba, confere a pasta
 ['visibilitychange', 'pagehide'].forEach(ev => window.addEventListener(ev, () => {
   if ((ev === 'pagehide' || document.hidden) && autoTimer) gravarBackupAuto();
+  else if (ev === 'visibilitychange' && !document.hidden && autoEstado === 'ativo' && !autoTimer && !sincPendente) gravarBackupAuto();
 }));
 function renderBackupAuto() {
   const el = $('backup-auto'); if (!el) return;
-  const nome = autoHandle && autoHandle.name ? esc(autoHandle.name) : '';
+  const nome = autoHandle && autoHandle.name ? `<code>${esc(autoHandle.name)}</code>` : '';
+  const intro = `<p><strong>Sincronizar com uma pasta</strong></p>
+      <p class="muted">Escolha uma pasta do Google Drive ou do OneDrive no computador. O Loop guarda ali o progresso de cada concurso e, no outro computador, continua de onde você parou. A pasta também serve de backup.</p>
+      <div class="row"><button class="primary" data-action="ligarBackupAuto">Escolher pasta</button></div>`;
+  const sc = lerSinc(), extra = [sc.envio ? `Último envio: ${quando(sc.envio)}.` : '', sincNaPasta ? `Na pasta: ${pl(sincNaPasta, 'concurso', 'concursos')}.` : ''].filter(Boolean).join(' ');
   el.innerHTML = {
-    indisponivel: `<p class="muted"><strong>Backup automático:</strong> este navegador não permite salvar sozinho num arquivo. Funciona no Chrome e no Edge do computador. Aqui, use “Exportar backup”.</p>`,
-    desligado: `<p><strong>Backup automático: desligado.</strong></p>
-      <p class="muted">Escolha um arquivo uma vez (de preferência numa pasta sincronizada, como Google Drive ou OneDrive no computador) e o app salva nele sozinho a cada mudança. Para recuperar, é só usar “Importar backup” com esse arquivo.</p>
-      <div class="row"><button class="primary" data-action="ligarBackupAuto">${icone('baixar')}Ligar backup automático</button></div>`,
-    ativo: `<p><strong>Backup automático: ligado</strong>${nome ? ` · arquivo <code>${nome}</code>` : ''}</p>
-      <p class="muted">${autoUltimo ? 'Último salvamento: ' + fmtTs(autoUltimo) : 'Salva alguns segundos depois de cada mudança.'}</p>
-      <div class="row"><button data-action="salvarBackupAgora">Salvar agora</button><button data-action="ligarBackupAuto">Trocar arquivo</button><button class="mini" data-action="desligarBackupAuto">Desligar</button></div>`,
-    precisaPermissao: `<p><strong>Backup automático: pausado.</strong></p>
-      <p class="muted">Depois de reabrir o app, o navegador pede autorização para gravar ${nome ? `em <code>${nome}</code>` : 'no arquivo'} de novo.</p>
-      <div class="row"><button class="primary" data-action="reativarBackupAuto">Reativar</button><button data-action="ligarBackupAuto">Escolher outro arquivo</button><button class="mini" data-action="desligarBackupAuto">Desligar</button></div>`,
+    indisponivel: `<p class="muted"><strong>Sincronização por pasta:</strong> este navegador não deixa sites usarem pastas. Funciona no Chrome e no Edge do computador. Aqui, use “Exportar backup” e “Importar backup”.</p>`,
+    desligado: (sincLegado ? `<div class="alerta" style="margin:.4rem 0 .6rem"><span>O backup automático agora é <strong>sincronização por pasta</strong>. Escolha a pasta onde está o arquivo <code>${esc(sincLegado)}</code> (ou outra) para o app continuar salvando sozinho.</span></div>` : '') + intro,
+    ativo: `${alertaSincHtml()}<p><strong>Sincronização: ligada</strong>${nome ? ` · pasta ${nome}` : ''}</p>
+      <p class="muted">Salva sozinha a cada mudança e confere a pasta quando você abre o app.${extra ? ' ' + extra : ''} A pasta vale para todos os seus concursos.</p>
+      <div class="row"><button data-action="salvarBackupAgora">Sincronizar agora</button><button data-action="ligarBackupAuto">Trocar pasta</button><button class="mini" data-action="desligarBackupAuto">Desligar</button></div>`,
+    precisaPermissao: `<p><strong>Sincronização: pausada.</strong></p>
+      <p class="muted">Depois de reabrir o app, o navegador pede autorização para usar a pasta ${nome || ''} de novo. Até lá, nada é enviado nem recebido.</p>
+      <div class="row"><button class="primary" data-action="reativarBackupAuto">Reativar</button><button data-action="ligarBackupAuto">Trocar pasta</button><button class="mini" data-action="desligarBackupAuto">Desligar</button></div>`,
   }[autoEstado];
 }
 
@@ -2821,12 +2988,16 @@ function renderAlertasHoje() {
   // Lembrete de backup: dados novos e último backup há mais de 3 dias (ou nunca)
   const temDados = state.registros.length || state.erros.length || Object.keys(state.historicoQ).length;
   const diasBackup = state.ui.ultimoBackup ? Math.floor((Date.now() - state.ui.ultimoBackup) / 86400000) : null;
-  $('p-alerta').innerHTML = autoEstado === 'precisaPermissao'
-    ? `<div class="alerta"><span><strong>Backup automático pausado.</strong> O navegador pede sua autorização depois de reabrir o app.</span>
+  $('p-alerta').innerHTML = sincPendente ? alertaSincHtml()
+    : autoEstado === 'precisaPermissao'
+    ? `<div class="alerta"><span><strong>Sincronização pausada.</strong> O navegador pede sua autorização depois de reabrir o app.</span>
        <button class="primary" data-action="reativarBackupAuto">Reativar</button></div>`
+    : autoEstado === 'desligado' && sincLegado
+    ? `<div class="alerta"><span>O backup automático agora é <strong>sincronização por pasta</strong>. Escolha a pasta onde está o arquivo <code>${esc(sincLegado)}</code> (ou outra) para o app continuar salvando sozinho.</span>
+       <button class="primary" data-action="ligarBackupAutoHoje">Escolher pasta</button></div>`
     : autoEstado !== 'ativo' && temDados && (diasBackup === null || diasBackup > 3)
     ? `<div class="alerta"><span>${diasBackup === null ? 'Você ainda não exportou nenhum backup.' : `Seu último backup foi há ${diasBackup} dias.`}</span>
-       <button class="primary" data-action="exportarBackup">Exportar agora</button>${autoEstado === 'desligado' ? '<button data-action="ligarBackupAutoHoje">Ligar backup automático</button>' : ''}</div>` : '';
+       <button class="primary" data-action="exportarBackup">Exportar agora</button>${autoEstado === 'desligado' ? '<button data-action="ligarBackupAutoHoje">Sincronizar com uma pasta</button>' : ''}</div>` : '';
   const faltaPacote = topicosSemPacote();
   $('p-aviso-storage').innerHTML = !state.config.configurado ? '' : (!PACOTES.length && !state.materias.some(m => m.topicos.length))
     ? `<div class="alerta"><span><strong>Comece pelo conteúdo:</strong> adicione os pacotes de questões do seu concurso${state.config.modo === 'simples' ? ' (ou ligue o Modo completo em Ajustes para montar as matérias à mão)' : ', ou crie as matérias em Estudar'}.</span><button class="primary" data-action="adicionarPacotesHoje">Adicionar pacotes</button></div>`
@@ -4925,7 +5096,7 @@ function compromissoHoje() {
   const limite = addDias(k, -120);
   Object.keys(state.plano.dias).forEach(x => { if (x < limite) delete state.plano.dias[x]; });
   atualizarFeitos(k, d);
-  salvar();
+  salvar(true); // refeito a cada exibição do Hoje: não conta como mudança para a sincronização
   return d;
 }
 // Recalcular hoje: mantém o que já foi feito e refaz o resto com os dados atuais
@@ -6360,6 +6531,7 @@ const ACOES = {
   concluirOnboarding, escolherModo, definirConfianca, marcarProblemaQ, desmarcarProblemaQ, exportarProblemasQ,
   escolherPacotes: () => $('pacote-file').click(), removerPacote, adicionarPacotesHoje: () => { mostrarAba('ajustes'); $('pacote-file').click(); },
   ligarBackupAuto, reativarBackupAuto, desligarBackupAuto, salvarBackupAgora, ligarBackupAutoHoje: ligarBackupAuto,
+  sincUsarPasta, sincManterAqui,
   // Cronograma e Análise
   recalcularHoje, menosTempoHoje, maisUmBloco, concluirBloco, comecarBloco, puxarDivida, dispensarDivida,
   dispensarDividaToda, iniciarSimulado, alternarPlanoTudo, salvarExcecao, removerExcecao, acaoTeoria, acaoPraticar,
@@ -6491,7 +6663,8 @@ async function iniciar() {
   mostrarAba('hoje');
   iniciarBackupAuto();
   const instalar = new URLSearchParams(location.search).get('instalar');
-  if (instalar) instalarDoCatalogo(instalar);
+  const daPasta = new URLSearchParams(location.search).has('dapasta'); // concurso aberto a partir da pasta
+  if (instalar) instalarDoCatalogo(instalar).then(() => { if (daPasta) { clearTimeout(autoTimer); autoTimer = null; gravarSinc({ sujo: false }); } });
   else if (PACOTES.length && state.ui.ultimaVerificacao !== hoje()) verificarAtualizacoes().then(l => { if (l && l.length) render(); });
   // Sprint que estava rodando quando o arquivo foi fechado
   if (state.sprint.status === 'rodando') {
