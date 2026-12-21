@@ -3836,7 +3836,8 @@ function sairReconstrucao() { mostrarEditorGuia(); }
 let pratica = null; // {topico, banco, materiaId, modo, lista:[idQ], idx, escolhas:{idQ: índice}, enviados:{idQ: idErro}, registrados:{idQ: idRegistro}, ordens:{idQ: [ordem]}}
 
 /* ---------- Banca, ano, órgão e nível das questões ----------
-   Campos opcionais da questão no pacote: banca, ano, orgao, nivel (1 fácil, 2 médio, 3 difícil).
+   Campos opcionais da questão no pacote: banca, ano, orgao, cargo, escolaridade, nivel (1 fácil, 2 médio, 3 difícil).
+   cargo e escolaridade identificam a prova de onde a questão veio (provaQ); a escolaridade não aparece.
    O nível nunca aparece para a pessoa (errar uma "fácil" frustra); só ordena as questões novas no começo do ritmo C. */
 const BANCAS_PADRAO = {
   'cebraspe': 'Cebraspe', 'cespe': 'Cebraspe', 'cespe/unb': 'Cebraspe', 'cespe/cebraspe': 'Cebraspe', 'cebraspe/cespe': 'Cebraspe', 'unb/cespe': 'Cebraspe',
@@ -3854,9 +3855,19 @@ function padronizarFonteQ(q) {
   if (q.banca !== undefined) { const b = bancaPadrao(q.banca); if (b) q.banca = b; else delete q.banca; }
   if (q.ano !== undefined) { const a = parseInt(q.ano, 10); if (a >= 1950 && a <= 2100) q.ano = a; else delete q.ano; }
   if (q.orgao !== undefined && !String(q.orgao).trim()) delete q.orgao;
+  if (q.cargo !== undefined) { const c = String(q.cargo || '').trim().replace(/\s+/g, ' '); if (c) q.cargo = c; else delete q.cargo; }
+  if (q.escolaridade !== undefined) { const e = escolaridadePadrao(q.escolaridade); if (e) q.escolaridade = e; else delete q.escolaridade; }
+}
+function escolaridadePadrao(x) {
+  const t = normTxt(String(x || ''));
+  return /tecnic/.test(t) ? 'tecnico' : /superior|graduac/.test(t) ? 'superior' : /medio/.test(t) ? 'medio' : /fundamental/.test(t) ? 'fundamental' : '';
+}
+// a prova de onde a questão veio: banca + ano + órgão (+ cargo). Vazio se faltar banca, ano ou órgão.
+function provaQ(q) {
+  return q && q.banca && q.ano && q.orgao ? [q.banca, q.ano, q.orgao, q.cargo].filter(Boolean).join(' · ') : '';
 }
 function htmlFonteQ(q) {
-  const p = [q.banca, q.ano, q.orgao].filter(x => x !== undefined && x !== null && String(x).trim());
+  const p = [q.banca, q.ano, q.orgao, q.cargo].filter(x => x !== undefined && x !== null && String(x).trim());
   return p.length ? `<div class="fonte-q">${p.map(x => esc(String(x))).join(' · ')}</div>` : '';
 }
 function bancaProva() { return (state.config && state.config.banca) || ''; }

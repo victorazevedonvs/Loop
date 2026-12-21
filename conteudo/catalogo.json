@@ -122,14 +122,14 @@
     {
      "id": "pmes-saude-publica",
      "nome": "Saúde Pública e Gestão de Saúde",
-     "edicao": 1,
+     "edicao": 2,
      "arquivo": "conteudo/pacotes/pmes-saude-publica.json",
      "kb": 102
     },
     {
      "id": "pmes-saude-bucal",
      "nome": "Auxiliar de Saúde Bucal",
-     "edicao": 1,
+     "edicao": 2,
      "arquivo": "conteudo/pacotes/pmes-saude-bucal.json",
      "kb": 1310
     },
