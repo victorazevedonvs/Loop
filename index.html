@@ -2830,15 +2830,26 @@ function instalarGuias() {
   }));
   // Um pacote de conteúdo pode criar a matéria antes do pacote do edital (sem saber quantas questões ela tem na prova).
   // O edital completa a quantidade e o peso das matérias que ainda estão com 0 questões, mesmo já instalado.
-  GUIAS.forEach(g => (g._comum ? [] : g.materias || []).forEach(cfg => {
+  // Edição nova do pacote do edital: vale o que ele diz (questões sempre; peso, se você não mudou à mão).
+  const cfgAp = state.cfgMaterias && typeof state.cfgMaterias === 'object' ? state.cfgMaterias : (state.cfgMaterias = {});
+  let mudouCfg = false;
+  const aplicarCfg = () => GUIAS.forEach(g => (g._comum ? [] : g.materias || []).forEach(cfg => {
     const m = state.materias.find(x => x.nome.trim().toLowerCase() === cfg.nome.toLowerCase());
-    if (m && !m.questoes && cfg.questoes) { m.questoes = cfg.questoes; if (!m.pesoManual && cfg.peso) m.peso = cfg.peso; }
+    if (!m) return;
+    const ed = (PACOTES.find(p => p.id === g._pac) || {}).edicao || 1, ch = g.id + '|' + normTxt(cfg.nome), ant = cfgAp[ch];
+    if ((ant === undefined ? ed > 1 : ed > ant) && typeof cfg.questoes === 'number' && cfg.questoes >= 0) {
+      if (m.questoes !== cfg.questoes) { m.questoes = cfg.questoes; mudouCfg = true; }
+      if (!m.pesoManual && cfg.peso && m.peso !== cfg.peso) { m.peso = cfg.peso; mudouCfg = true; }
+    } else if (!m.questoes && cfg.questoes) { m.questoes = cfg.questoes; if (!m.pesoManual && cfg.peso) m.peso = cfg.peso; mudouCfg = true; }
+    cfgAp[ch] = ed; // anotar a edição não pede um salvamento próprio: vai junto com o próximo
   }));
+  aplicarCfg();
   let ligou = false;
   GUIAS.forEach(g => {
     if (g._comum) return; // banco comum: liga depois que os tópicos do edital existem (não entra em guiasInstalados)
     if (state.guiasInstalados.includes(g.id)) return;
     (g.materias || []).forEach(cfg => {
+      if (cfg.questoes === 0 && !state.materias.some(x => x.nome.trim().toLowerCase() === cfg.nome.toLowerCase())) return; // fora da prova: não cria
       const m = acharOuCriarMateria(cfg.nome, cfg.questoes);
       if (!m.questoes && cfg.questoes) m.questoes = cfg.questoes;
       if (!m.pesoManual) m.peso = cfg.peso;
@@ -2872,8 +2883,9 @@ function instalarGuias() {
     state.guiasInstalados.push(g.id);
     novos.push(n);
   });
+  aplicarCfg();
   GUIAS.forEach(g => { if (g._comum && ligarBancoComum(g)) ligou = true; });
-  if (ligou && !novos.length) salvar();
+  if ((ligou || mudouCfg) && !novos.length) salvar();
   if (novos.length) {
     salvar();
     const n = novos.reduce((a, b) => a + b, 0);
@@ -4932,8 +4944,9 @@ function contasEstudo() {
   const divida = dividaPorTopico();
   const h = hoje(), prior = regra('priorRespostas'), lacMin = regra('lacunaMin');
   const meia = regra('meiaVidaAcerto'), agora = Date.now();
-  const contas = [];
+  const contas = [], foraDaProva = m => !valorMateria(m) && state.materias.some(x => valorMateria(x) > 0);
   state.materias.forEach(m => {
+    if (foraDaProva(m)) return; // matéria com 0 questões no edital: sem estudo nem revisão no plano
     const somaInc = m.topicos.reduce((a, t) => a + fatorInc(t), 0) || 1;
     const preM = {}; m.topicos.forEach(t => { preM[t.id] = preRequisitos(m, t); });
     const comMapa = m.topicos.some(t => preM[t.id].length);
