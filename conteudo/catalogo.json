@@ -131,7 +131,7 @@
    "banca": "IDIB",
    "descricao": "Edital, teoria e questões de Português, Saúde Pública e Saúde Bucal.",
    "atualizado": "2026-12-22",
-   "kb": 8367,
+   "kb": 8529,
    "pacotes": [
     {
      "id": "pmes-edital",
@@ -164,9 +164,9 @@
     {
      "id": "asb-temas",
      "nome": "Saúde Bucal — teoria e questões",
-     "edicao": 3,
+     "edicao": 4,
      "arquivo": "conteudo/pacotes/asb-temas.json",
-     "kb": 1334
+     "kb": 1496
     },
     {
      "id": "port-provas",
