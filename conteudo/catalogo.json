@@ -9,56 +9,14 @@
    "banca": "FCC",
    "descricao": "Edital, teoria e questões por tópico de Português, Exatas, Conhecimentos Bancários, Vendas, Ética e Informática.",
    "atualizado": "2026-12-21",
-   "kb": 8013,
+   "kb": 8078,
    "pacotes": [
     {
      "id": "banestes-edital",
      "nome": "Conteúdo programático",
-     "edicao": 1,
+     "edicao": 2,
      "arquivo": "conteudo/pacotes/banestes-edital.json",
-     "kb": 5
-    },
-    {
-     "id": "banestes-portugues",
-     "nome": "Português",
-     "edicao": 2,
-     "arquivo": "conteudo/pacotes/banestes-portugues.json",
-     "kb": 328
-    },
-    {
-     "id": "banestes-exatas",
-     "nome": "Exatas",
-     "edicao": 2,
-     "arquivo": "conteudo/pacotes/banestes-exatas.json",
-     "kb": 71
-    },
-    {
-     "id": "banestes-bancarios",
-     "nome": "Conhecimentos Bancários",
-     "edicao": 2,
-     "arquivo": "conteudo/pacotes/banestes-bancarios.json",
-     "kb": 231
-    },
-    {
-     "id": "banestes-vendas",
-     "nome": "Vendas, Negociação e Atendimento",
-     "edicao": 2,
-     "arquivo": "conteudo/pacotes/banestes-vendas.json",
-     "kb": 236
-    },
-    {
-     "id": "banestes-etica",
-     "nome": "Ética, Compliance e ESG",
-     "edicao": 2,
-     "arquivo": "conteudo/pacotes/banestes-etica.json",
-     "kb": 90
-    },
-    {
-     "id": "banestes-informatica",
-     "nome": "Informática e Comportamentos Digitais",
-     "edicao": 2,
-     "arquivo": "conteudo/pacotes/banestes-informatica.json",
-     "kb": 204
+     "kb": 10
     },
     {
      "id": "port-temas",
@@ -94,6 +52,48 @@
      "edicao": 2,
      "arquivo": "conteudo/pacotes/vendas-temas.json",
      "kb": 104
+    },
+    {
+     "id": "port-teoria",
+     "nome": "Português — teoria e questões",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/port-teoria.json",
+     "kb": 329
+    },
+    {
+     "id": "exatas-teoria",
+     "nome": "Exatas — teoria e questões",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/exatas-teoria.json",
+     "kb": 71
+    },
+    {
+     "id": "cb-teoria",
+     "nome": "Conhecimentos Bancários — teoria e questões",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/cb-teoria.json",
+     "kb": 233
+    },
+    {
+     "id": "vendas-teoria",
+     "nome": "Vendas — teoria e questões",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/vendas-teoria.json",
+     "kb": 237
+    },
+    {
+     "id": "info-teoria",
+     "nome": "Informática — teoria e questões",
+     "edicao": 2,
+     "arquivo": "conteudo/pacotes/info-teoria.json",
+     "kb": 259
+    },
+    {
+     "id": "etica-teoria",
+     "nome": "Ética — teoria e questões",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/etica-teoria.json",
+     "kb": 91
     }
    ]
   },
@@ -103,35 +103,14 @@
    "banca": "",
    "descricao": "Edital, teoria e questões de Português, Saúde Pública e Saúde Bucal.",
    "atualizado": "2026-12-21",
-   "kb": 7464,
+   "kb": 7578,
    "pacotes": [
     {
      "id": "pmes-edital",
      "nome": "Conteúdo programático",
-     "edicao": 2,
+     "edicao": 3,
      "arquivo": "conteudo/pacotes/pmes-edital.json",
-     "kb": 7
-    },
-    {
-     "id": "pmes-portugues",
-     "nome": "Português",
-     "edicao": 1,
-     "arquivo": "conteudo/pacotes/pmes-portugues.json",
-     "kb": 327
-    },
-    {
-     "id": "pmes-saude-publica",
-     "nome": "Saúde Pública e Gestão de Saúde",
-     "edicao": 2,
-     "arquivo": "conteudo/pacotes/pmes-saude-publica.json",
-     "kb": 102
-    },
-    {
-     "id": "pmes-saude-bucal",
-     "nome": "Auxiliar de Saúde Bucal",
-     "edicao": 2,
-     "arquivo": "conteudo/pacotes/pmes-saude-bucal.json",
-     "kb": 1310
+     "kb": 8
     },
     {
      "id": "port-temas",
@@ -139,6 +118,100 @@
      "edicao": 2,
      "arquivo": "conteudo/pacotes/port-temas.json",
      "kb": 5718
+    },
+    {
+     "id": "port-teoria",
+     "nome": "Português — teoria e questões",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/port-teoria.json",
+     "kb": 329
+    },
+    {
+     "id": "sus-temas",
+     "nome": "SUS e Política de Saúde — teoria e questões",
+     "edicao": 2,
+     "arquivo": "conteudo/pacotes/sus-temas.json",
+     "kb": 214
+    },
+    {
+     "id": "asb-temas",
+     "nome": "Saúde Bucal — teoria e questões",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/asb-temas.json",
+     "kb": 1309
+    }
+   ]
+  },
+  {
+   "id": "sesa",
+   "nome": "Concurso SESA (Enfermeiro)",
+   "banca": "",
+   "descricao": "Edital de 2013 como base (edital anterior). Teoria e questões de Política de Saúde, Enfermagem e Informática, e questões de Português e Raciocínio Lógico.",
+   "atualizado": "2026-12-21",
+   "kb": 7686,
+   "pacotes": [
+    {
+     "id": "sesa-edital",
+     "nome": "Conteúdo programático (edital anterior, de 2013)",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/sesa-edital.json",
+     "kb": 10
+    },
+    {
+     "id": "port-temas",
+     "nome": "Português — questões por tema",
+     "edicao": 2,
+     "arquivo": "conteudo/pacotes/port-temas.json",
+     "kb": 5718
+    },
+    {
+     "id": "exatas-temas",
+     "nome": "Exatas — questões por tópico",
+     "edicao": 2,
+     "arquivo": "conteudo/pacotes/exatas-temas.json",
+     "kb": 473
+    },
+    {
+     "id": "info-temas",
+     "nome": "Informática — questões por tópico",
+     "edicao": 2,
+     "arquivo": "conteudo/pacotes/info-temas.json",
+     "kb": 300
+    },
+    {
+     "id": "port-teoria",
+     "nome": "Português — teoria e questões",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/port-teoria.json",
+     "kb": 329
+    },
+    {
+     "id": "exatas-teoria",
+     "nome": "Exatas — teoria e questões",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/exatas-teoria.json",
+     "kb": 71
+    },
+    {
+     "id": "info-teoria",
+     "nome": "Informática — teoria e questões",
+     "edicao": 2,
+     "arquivo": "conteudo/pacotes/info-teoria.json",
+     "kb": 259
+    },
+    {
+     "id": "sus-temas",
+     "nome": "SUS e Política de Saúde — teoria e questões",
+     "edicao": 2,
+     "arquivo": "conteudo/pacotes/sus-temas.json",
+     "kb": 214
+    },
+    {
+     "id": "enf-temas",
+     "nome": "Enfermagem — teoria e questões",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/enf-temas.json",
+     "kb": 312
     }
    ]
   }

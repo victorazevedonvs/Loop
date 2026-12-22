@@ -2122,7 +2122,7 @@ function materiasNovas(p) { // matérias citadas no pacote que este app ainda n�
   if (p && p.comum) return []; // banco comum: não cria matérias
   const k = s => String(s).trim().toLowerCase(), tem = new Set(state.materias.map(m => k(m.nome))), nomes = new Set();
   (p.guias || []).forEach(g => {
-    (g.materias || []).forEach(c => nomes.add(c.nome));
+    (g.materias || []).forEach(c => { if (c.questoes !== 0) nomes.add(c.nome); });
     (g.topicos || []).forEach(t => { const n = t.materia || g.materia; if (n) nomes.add(n); });
   });
   return [...nomes].filter(n => !tem.has(k(n)));
@@ -2143,6 +2143,23 @@ function migrarCodigosQuestoes(mapa) {
   return mexidas.size;
 }
 const idsDoPacote = p => new Set((p.guias || []).flatMap(g => (g.topicos || []).flatMap(t => (t.questoes || []).map(q => q.id))));
+// Pacotes antigos que um banco comum instalado substitui ("aposenta"). Sai só o que não faz falta: os guias dele já
+// viraram tópicos aqui, e cada questão e cada teoria dele existe em outro pacote instalado. O progresso é por código e fica.
+async function aposentarPacotes() {
+  const todos = await idbPacotes('todos'), alvos = new Set(todos.filter(p => p.comum).flatMap(p => Array.isArray(p.aposenta) ? p.aposenta : []));
+  const feitos = [];
+  let ficam = todos.slice();
+  for (const v of todos) {
+    if (!alvos.has(v.id) || v.comum) continue;
+    if (!(v.guias || []).every(g => state.guiasInstalados.includes(g.id))) continue;
+    const outros = ficam.filter(p => p.id !== v.id), qs = new Set(outros.flatMap(p => [...idsDoPacote(p)]));
+    const teo = new Set(outros.filter(p => p.comum).flatMap(p => p.guias.flatMap(g => g.topicos.filter(t => t.banco && (t.notas || '').trim()).map(t => t.banco))));
+    if (![...idsDoPacote(v)].every(id => qs.has(id))) continue;
+    if (!v.guias.every(g => g.topicos.every(t => !(t.notas || '').trim() || teo.has(t.banco)))) continue;
+    await idbPacotes('del', v.id); ficam = outros; feitos.push(v.nome);
+  }
+  return feitos;
+}
 // arquivos: File (escolhido pela pessoa) ou { name, obj } (baixado do catálogo). Um kit ("estudos-kit") vira os pacotes dele.
 async function importarPacotes(arquivos, opc) {
   opc = opc || {};
@@ -2182,6 +2199,9 @@ async function importarPacotes(arquivos, opc) {
       ok.push(p.nome + (existia ? ' (atualizado)' : ''));
     } catch (e) { falhas.push(`${f.name}: arquivo inválido`); }
   }
+  let aposentados = [];
+  try { aposentados = await aposentarPacotes(); } catch (e) { /* fica o pacote antigo: nada se perde */ }
+  if (aposentados.length) novidades.push(`Agora no banco comum: ${aposentados.join(', ')}`);
   await carregarPacotes();
   instalarGuias();
   salvar(); render();
