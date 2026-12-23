@@ -2167,13 +2167,23 @@ async function instalarDoCatalogo(catId) {
   } catch (e) { toast('A instalação parou no meio (' + e.message + '). Tente de novo em Ajustes → Conteúdo.', 8000); }
 }
 // pacotes deste concurso com edição mais nova no catálogo, e pacotes novos do concurso no catálogo
+// O concurso do catálogo que corresponde a este: pela marca ou, nos antigos, pelo pacote do edital instalado
+function concursoNoCatalogo(cat) {
+  if (!CONCURSO) return null;
+  let k = CONCURSO.catalogo && cat.concursos.find(x => x.id === CONCURSO.catalogo);
+  if (!k) {
+    k = cat.concursos.find(x => x.pacotes.some(p => PACOTES.some(pc => pc.id === p.id && !pc.comum) && !cat.concursos.some(y => y !== x && y.pacotes.some(q => q.id === p.id))));
+    if (k && SEDE) { CONCURSO.catalogo = k.id; gravarSede(SEDE); }
+  }
+  return k || null;
+}
 async function verificarAtualizacoes() {
   const cat = await lerCatalogo();
   if (!cat) { ATUALIZACOES = null; return null; }
   const noSite = {}; cat.concursos.forEach(k => k.pacotes.forEach(p => { noSite[p.id] = p; }));
   const lista = [];
   PACOTES.forEach(pc => { const p = noSite[pc.id]; if (p && (p.edicao || 1) > (pc.edicao || 1)) lista.push(Object.assign({ tipo: 'nova edição' }, p)); });
-  const meu = CONCURSO && CONCURSO.catalogo && cat.concursos.find(k => k.id === CONCURSO.catalogo);
+  const meu = concursoNoCatalogo(cat);
   if (meu) meu.pacotes.forEach(p => { if (!PACOTES.some(pc => pc.id === p.id) && !lista.some(x => x.id === p.id)) lista.push(Object.assign({ tipo: 'pacote novo' }, p)); });
   ATUALIZACOES = lista;
   state.ui.ultimaVerificacao = hoje(); salvar(true);
@@ -6575,7 +6585,7 @@ function iniciarSessao(el) {
   const so = el && el.dataset && el.dataset.id;
   if (sg && sg.dia === hoje() && !so && sg.i < sg.etapas.length) { mostrarAba('sessao'); return; } // continua a que estava pausada
   sg = montarSessao(so);
-  if (!sg.etapas.length) { sg = null; toast('Nada pendente na agenda de hoje. Use “+ bloco” se quiser estudar mais.'); return; }
+  if (!sg.etapas.length) { sg = null; if (abaAtual === 'sessao') mostrarAba('hoje'); toast('Nada pendente na agenda de hoje. Use “+ bloco” se quiser estudar mais.'); return; }
   mostrarAba('sessao');
 }
 function alternarTelaCheia() {
@@ -7040,7 +7050,7 @@ function htmlFechamento() {
   const obs = [];
   if (pressa >= 2) obs.push(`${pl(pressa, 'erro foi', 'erros foram')} rápido demais: leia o comando até o fim antes de marcar.`);
   if (certezaErr >= 2) obs.push(`você errou ${certezaErr} com “tenho certeza”: anote o que enganou nessas.`);
-  const dH = state.plano.dias[hoje()], faltaH = dH ? dH.blocos.filter(b => !b.feito && !['folga', 'redacao'].includes(b.tipo)) : [];
+  const dH = state.plano.dias[hoje()] && compromissoHoje(), faltaH = dH ? dH.blocos.filter(b => !b.feito && !['folga', 'redacao'].includes(b.tipo)) : [];
   const minH = faltaH.reduce((a, b) => a + (b.min || 0), 0), segue = faltaH.length && minimoFeito(dH);
   const maisPartida = !RC().partidaOk && partidasFeitasC() < 3;
   const am = gerarPlano({ dias: 2 }).dias[1];
@@ -7866,7 +7876,7 @@ async function iniciar() {
   const instalar = new URLSearchParams(location.search).get('instalar');
   const daPasta = new URLSearchParams(location.search).has('dapasta'); // concurso aberto a partir da pasta
   if (instalar) instalarDoCatalogo(instalar).then(() => { if (daPasta) { clearTimeout(autoTimer); autoTimer = null; gravarSinc({ sujo: false }); } });
-  else if (PACOTES.length && state.ui.ultimaVerificacao !== hoje()) verificarAtualizacoes().then(l => { if (l && l.length) render(); });
+  else if (PACOTES.length) verificarAtualizacoes().then(l => { if (l && l.length) render(); });
   // Sprint que estava rodando quando o arquivo foi fechado
   if (state.sprint.status === 'rodando') {
     if (state.sprint.fimEm <= Date.now()) concluirSprint(false);
