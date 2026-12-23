@@ -1,22 +1,22 @@
 {
  "formato": "loop-catalogo",
  "versao": 1,
- "atualizado": "2026-12-22",
+ "atualizado": "2026-12-23",
  "concursos": [
   {
    "id": "banestes",
    "nome": "Banestes",
    "banca": "FCC",
-   "descricao": "Edital, teoria e questões por tópico de Português, Exatas, Conhecimentos Bancários, Vendas, Ética e Informática.",
-   "atualizado": "2026-12-22",
-   "kb": 8924,
+   "descricao": "Edital, teoria e questões por tópico de Português, Exatas, Atualidades, Conhecimentos Bancários, Vendas, Ética e Informática.",
+   "atualizado": "2026-12-23",
+   "kb": 9289,
    "pacotes": [
     {
      "id": "banestes-edital",
      "nome": "Conteúdo programático",
-     "edicao": 3,
+     "edicao": 4,
      "arquivo": "conteudo/pacotes/banestes-edital.json",
-     "kb": 10
+     "kb": 11
     },
     {
      "id": "port-temas",
@@ -28,30 +28,30 @@
     {
      "id": "exatas-temas",
      "nome": "Exatas — questões por tópico",
-     "edicao": 2,
+     "edicao": 3,
      "arquivo": "conteudo/pacotes/exatas-temas.json",
-     "kb": 473
+     "kb": 494
     },
     {
      "id": "info-temas",
      "nome": "Informática — questões por tópico",
-     "edicao": 2,
+     "edicao": 4,
      "arquivo": "conteudo/pacotes/info-temas.json",
-     "kb": 300
+     "kb": 350
     },
     {
      "id": "cb-temas",
      "nome": "Conhecimentos Bancários — questões por tópico",
-     "edicao": 2,
+     "edicao": 4,
      "arquivo": "conteudo/pacotes/cb-temas.json",
-     "kb": 253
+     "kb": 323
     },
     {
      "id": "vendas-temas",
      "nome": "Vendas — questões por tópico",
-     "edicao": 2,
+     "edicao": 3,
      "arquivo": "conteudo/pacotes/vendas-temas.json",
-     "kb": 104
+     "kb": 129
     },
     {
      "id": "port-teoria",
@@ -63,44 +63,44 @@
     {
      "id": "exatas-teoria",
      "nome": "Exatas — teoria e questões",
-     "edicao": 1,
+     "edicao": 3,
      "arquivo": "conteudo/pacotes/exatas-teoria.json",
-     "kb": 71
+     "kb": 97
     },
     {
      "id": "cb-teoria",
      "nome": "Conhecimentos Bancários — teoria e questões",
-     "edicao": 1,
+     "edicao": 5,
      "arquivo": "conteudo/pacotes/cb-teoria.json",
-     "kb": 233
+     "kb": 251
     },
     {
      "id": "vendas-teoria",
      "nome": "Vendas — teoria e questões",
-     "edicao": 1,
+     "edicao": 4,
      "arquivo": "conteudo/pacotes/vendas-teoria.json",
-     "kb": 237
+     "kb": 249
     },
     {
      "id": "info-teoria",
      "nome": "Informática — teoria e questões",
-     "edicao": 3,
+     "edicao": 4,
      "arquivo": "conteudo/pacotes/info-teoria.json",
-     "kb": 259
+     "kb": 272
     },
     {
      "id": "etica-teoria",
      "nome": "Ética — teoria e questões",
-     "edicao": 1,
+     "edicao": 3,
      "arquivo": "conteudo/pacotes/etica-teoria.json",
-     "kb": 91
+     "kb": 104
     },
     {
      "id": "port-provas",
      "nome": "Português — questões de provas",
-     "edicao": 2,
+     "edicao": 3,
      "arquivo": "conteudo/pacotes/port-provas.json",
-     "kb": 388
+     "kb": 387
     },
     {
      "id": "exatas-provas",
@@ -122,6 +122,20 @@
      "edicao": 1,
      "arquivo": "conteudo/pacotes/etica-provas.json",
      "kb": 3
+    },
+    {
+     "id": "exatas-complemento",
+     "nome": "Exatas — estatística e fluxo de caixa",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/exatas-complemento.json",
+     "kb": 38
+    },
+    {
+     "id": "atualidades",
+     "nome": "Atualidades do Mercado Financeiro — teoria e questões",
+     "edicao": 2,
+     "arquivo": "conteudo/pacotes/atualidades.json",
+     "kb": 79
     }
    ]
   },
@@ -130,8 +144,8 @@
    "nome": "PM ES Saúde (Auxiliar de Saúde Bucal)",
    "banca": "IDIB",
    "descricao": "Edital, teoria e questões de Português, Saúde Pública e Saúde Bucal.",
-   "atualizado": "2026-12-22",
-   "kb": 8781,
+   "atualizado": "2026-12-23",
+   "kb": 8785,
    "pacotes": [
     {
      "id": "pmes-edital",
@@ -157,23 +171,23 @@
     {
      "id": "sus-temas",
      "nome": "SUS e Política de Saúde — teoria e questões",
-     "edicao": 2,
+     "edicao": 3,
      "arquivo": "conteudo/pacotes/sus-temas.json",
-     "kb": 214
+     "kb": 220
     },
     {
      "id": "asb-temas",
      "nome": "Saúde Bucal — teoria e questões",
-     "edicao": 4,
+     "edicao": 7,
      "arquivo": "conteudo/pacotes/asb-temas.json",
-     "kb": 1496
+     "kb": 1495
     },
     {
      "id": "port-provas",
      "nome": "Português — questões de provas",
-     "edicao": 2,
+     "edicao": 3,
      "arquivo": "conteudo/pacotes/port-provas.json",
-     "kb": 388
+     "kb": 387
     },
     {
      "id": "sus-provas",
@@ -196,8 +210,8 @@
    "nome": "Concurso SESA (Enfermeiro)",
    "banca": "",
    "descricao": "Edital de 2013 como base (edital anterior). Teoria e questões de Política de Saúde, Enfermagem e Informática, e questões de Português e Raciocínio Lógico.",
-   "atualizado": "2026-12-22",
-   "kb": 9567,
+   "atualizado": "2026-12-23",
+   "kb": 9682,
    "pacotes": [
     {
      "id": "sesa-edital",
@@ -216,16 +230,16 @@
     {
      "id": "exatas-temas",
      "nome": "Exatas — questões por tópico",
-     "edicao": 2,
+     "edicao": 3,
      "arquivo": "conteudo/pacotes/exatas-temas.json",
-     "kb": 473
+     "kb": 494
     },
     {
      "id": "info-temas",
      "nome": "Informática — questões por tópico",
-     "edicao": 2,
+     "edicao": 4,
      "arquivo": "conteudo/pacotes/info-temas.json",
-     "kb": 300
+     "kb": 350
     },
     {
      "id": "port-teoria",
@@ -237,23 +251,23 @@
     {
      "id": "exatas-teoria",
      "nome": "Exatas — teoria e questões",
-     "edicao": 1,
+     "edicao": 3,
      "arquivo": "conteudo/pacotes/exatas-teoria.json",
-     "kb": 71
+     "kb": 97
     },
     {
      "id": "info-teoria",
      "nome": "Informática — teoria e questões",
-     "edicao": 3,
+     "edicao": 4,
      "arquivo": "conteudo/pacotes/info-teoria.json",
-     "kb": 259
+     "kb": 272
     },
     {
      "id": "sus-temas",
      "nome": "SUS e Política de Saúde — teoria e questões",
-     "edicao": 2,
+     "edicao": 3,
      "arquivo": "conteudo/pacotes/sus-temas.json",
-     "kb": 214
+     "kb": 220
     },
     {
      "id": "enf-temas",
@@ -265,9 +279,9 @@
     {
      "id": "port-provas",
      "nome": "Português — questões de provas",
-     "edicao": 2,
+     "edicao": 3,
      "arquivo": "conteudo/pacotes/port-provas.json",
-     "kb": 388
+     "kb": 387
     },
     {
      "id": "exatas-provas",

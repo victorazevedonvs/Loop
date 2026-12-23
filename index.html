@@ -7027,7 +7027,7 @@ function htmlFechamento() {
         if (x.volta) { voltas++; if (r === x.q.r) voltasOk++; return; }
         if (r !== x.q.r) {
           const s = ((et.run.tempos || {})[x.chave] || 0) / 1000;
-          if (s && s < alvo * regra('pressaFracao') / 100) pressa++;
+          if (s && !et.run.partida && s < alvo * regra('pressaFracao') / 100) pressa++;
           if (confDe(et.run, x.chave) === 'certeza') certezaErr++;
         }
       });
@@ -7135,9 +7135,13 @@ function presetC(id) { // valores de partida das Regras em cada degrau (o que vo
   return undefined;
 }
 function valorBaseRegra(id) { const p = emC() ? presetC(id) : undefined; return p !== undefined ? p : (REGRA_ITENS[id] || {}).valor; }
+// Só fim de semana: nenhuma hora de segunda a sexta, alguma no sábado ou no domingo. A carga de 5 dias vai para 2, até o limite das horas informadas.
+function soFdsC() { const h = state.config.horasSemana; return !h.slice(1, 6).some(x => x > 0) && (h[0] > 0 || h[6] > 0); }
+function minRitmoC(n) { const h = state.config.horasSemana, m = NIVEIS[n].min; return soFdsC() ? Math.min(5 * Math.floor(m / 2), Math.max(h[0], h[6]) * 60) : m; }
+function diasRitmoC(n) { const h = state.config.horasSemana; return soFdsC() ? (h[0] > 0 && h[6] > 0 ? ', no sábado e no domingo' : h[6] > 0 ? ', no sábado' : ', no domingo') : NIVEIS[n].uteis ? ', de segunda a sexta' : ''; }
 function horasDiaC(k) { // o degrau, sem passar das horas informadas; no dia de ponto de partida, cabe o bloco dele
   const R = RC(), N = NIVEIS[R.nivel], dw = parseKey(k).getDay(), teto = state.config.horasSemana[dw] || 0;
-  const base = R.nivel >= 5 ? teto : N.uteis && (dw === 0 || dw === 6) ? 0 : Math.min(teto, N.min / 60);
+  const base = R.nivel >= 5 ? teto : N.uteis && !soFdsC() && (dw === 0 || dw === 6) ? 0 : Math.min(teto, minRitmoC(R.nivel) / 60);
   return k === hoje() && partidaPendenteC() ? Math.max(base, 21 / 60) : base;
 }
 // Feitas as 10 questões, o dia segue com o ritmo escolhido, sem descontar os 20 min delas e sem passar das horas informadas.
@@ -7146,7 +7150,7 @@ function partidaFeitaHojeC() { const d = state.plano.dias[hoje()]; return !!(d &
 function horasPartidaC(k) {
   const R = RC(), teto = state.config.horasSemana[parseKey(k).getDay()] || 0;
   if (k !== hoje() || !teto || !partidaFeitaHojeC()) return 0;
-  return Math.max(35 / 60, R.nivel >= 5 ? teto : Math.min(teto, (NIVEIS[R.nivel].min + 20) / 60));
+  return Math.max(35 / 60, R.nivel >= 5 ? teto : Math.min(teto, (minRitmoC(R.nivel) + 20) / 60));
 }
 function partidasFeitasC() {
   return Object.values(state.plano.dias).filter(d => d && !d.previsto && (d.blocos || []).some(b => b.tipo === 'partida' && b.feito)).length;
@@ -7233,7 +7237,7 @@ function avaliarDegrauC() {
   R.aviso = { sem: s.s0, tipo: para > R.nivel ? 'subiu' : 'desceu', de: R.nivel, para };
   R.nivel = para; R.mudouEm = hoje();
 }
-function textoDegrauC(n) { const N = NIVEIS[n]; return n >= 5 ? 'todas as horas que você informou' : `${fmtMin(N.min)} por dia`; }
+function textoDegrauC(n) { return n >= 5 ? 'todas as horas que você informou' : `${fmtMin(minRitmoC(n))} por dia`; }
 function voltarDegrauC() {
   const R = RC(); if (!R.aviso || R.aviso.tipo !== 'subiu') return;
   R.nivel = R.aviso.de; R.aviso = null; R.mudouEm = hoje();
@@ -7301,7 +7305,7 @@ function concluirOnboardingC() {
 function renderRitmo() {
   const el = $('cfg-ritmo'); if (!el) return;
   const R = RC(), N = NIVEIS[R.nivel];
-  let h = `<p style="margin:0">Hoje o plano usa ${R.nivel >= 5 ? 'todas as horas que você informou' : `até ${fmtMin(N.min)} por dia${N.uteis ? ', de segunda a sexta' : ''}`}.
+  let h = `<p style="margin:0">Hoje o plano usa ${R.nivel >= 5 ? 'todas as horas que você informou' : `até ${fmtMin(minRitmoC(R.nivel))} por dia${diasRitmoC(R.nivel)}`}.
     O tempo sobe sozinho quando você mantém a rotina e diminui quando a semana aperta.</p>`;
   {
     const abre = new Set(abreC());
@@ -7473,7 +7477,7 @@ function renderProvaHoras() {
     ${iguais ? '' : '<p class="muted" style="margin:.2rem 0 0">Hoje cada dia útil tem um valor (do modo completo). Salvar aqui deixa todos iguais.</p>'}
     ${bancas.length ? `<label>Banca da prova <select id="cs-banca"><option value="">Ainda não definida</option>${bancas.map(([b, n]) => `<option value="${esc(b)}"${b === atual ? ' selected' : ''}>${esc(b)} (${n})</option>`).join('')}</select></label>` : ''}
     <button class="primary" data-action="salvarProvaHoras" style="margin-top:.8rem">Salvar</button>
-    <p class="muted ritmo-nota">Hoje o plano usa ${R.nivel >= 5 ? 'todas as horas que você informou' : `até ${fmtMin(N.min)} por dia${N.uteis ? ', de segunda a sexta' : ''}`}. As horas acima são o máximo; o tempo sobe sozinho quando você mantém a rotina e diminui quando a semana aperta.</p>`;
+    <p class="muted ritmo-nota">Hoje o plano usa ${R.nivel >= 5 ? 'todas as horas que você informou' : `até ${fmtMin(minRitmoC(R.nivel))} por dia${diasRitmoC(R.nivel)}`}. As horas acima são o máximo; o tempo sobe sozinho quando você mantém a rotina e diminui quando a semana aperta.</p>`;
 }
 function salvarProvaHoras() {
   const lp = lerDataProva('cs'); if (lp.erro) return toast(lp.erro);
@@ -7502,8 +7506,8 @@ function renderEstudarAgora() {
       <fieldset class="ob-rotina"><legend>Você já tem rotina de estudo?</legend>
         <label><input type="radio" name="ob-rotina" value="nao" checked> Ainda não</label>
         <label><input type="radio" name="ob-rotina" value="sim"> Sim</label>
-        <label><input type="radio" name="ob-rotina" value="forte"> Sim, várias horas por dia</label></fieldset>
-      <p class="muted">As horas são o máximo que o plano pode usar. Ele começa com menos e aumenta sozinho quando a rotina pegar; com “várias horas por dia”, já usa todas. Dá para mudar depois em Ajustes.${PACOTES.length ? '' : ' Em seguida, adicione o conteúdo do seu concurso.'}</p>
+        <label><input type="radio" name="ob-rotina" value="forte"> Sim, quero usar todas as horas</label></fieldset>
+      <p class="muted">As horas são o máximo que o plano pode usar. Ele começa com menos e aumenta sozinho quando a rotina pegar; com “quero usar todas as horas”, já começa com o plano cheio. Dá para mudar depois em Ajustes.${PACOTES.length ? '' : ' Em seguida, adicione o conteúdo do seu concurso.'}</p>
       <button class="primary" data-action="concluirOnboarding">Pronto</button></div>`;
     return;
   }
