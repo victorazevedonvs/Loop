@@ -5198,7 +5198,7 @@ function contasEstudo() {
 // ---------- Motor do cronograma ----------
 function capacidadeDia(k) { // minutos úteis do dia, já descontada a reserva
   const ex = state.plano.excecoes[k];
-  const h = ex !== undefined ? ex : emC() ? horasDiaC(k) : (state.config.horasSemana[parseKey(k).getDay()] || 0);
+  const h = ex !== undefined ? ex : emC() ? Math.max(horasDiaC(k), horasPartidaC(k)) : (state.config.horasSemana[parseKey(k).getDay()] || 0);
   return Math.floor(Math.min(h, regra('cargaMaxDia')) * 60 * (1 - regra('reservaImprevistos') / 100) + 1e-6);
 }
 function minutosSimulado() { return Math.ceil(regra('simuladoQuestoes') * tempoAlvoSeg() / 60) + 5; }
@@ -5445,7 +5445,7 @@ function gerarPlano(opc) {
     // 2) simulado curto
     const cada = dp <= regra('simuladoFinalDias') ? regra('simuladoFinalACada') : regra('simuladoACadaDias');
     const minSim = minutosSimulado();
-    if (temQuestoes && !opc.apenasExtra && (!ultSim || diasEntre(ultSim, k) >= cada) && livre >= minSim) {
+    if (temQuestoes && !opc.apenasExtra && !(k === h && emC() && RC().onboard && !RC().partidaOk) && (!ultSim || diasEntre(ultSim, k) >= cada) && livre >= minSim) {
       blocos.push({ tipo: 'simulado', min: minSim, n: regra('simuladoQuestoes') }); ultSim = k; livre -= minSim;
     }
     // 3) revisões espaçadas vencidas (e as agendadas pela Análise)
@@ -5621,6 +5621,7 @@ function compromissoHoje() {
     const g0 = g.dias[0];
     d = state.plano.dias[k] = { blocos: (g0 && g0.k === k ? g0.blocos : []).map(b => Object.assign({ id: uid(), feito: false }, b)), criado: Date.now() };
   }
+  seguirDepoisDaPartida();
   // previsão dos próximos dias: se você não abrir o app num dia, o que estava previsto vira dívida
   g.dias.slice(1).forEach(x => {
     const ex = state.plano.dias[x.k];
@@ -5639,7 +5640,7 @@ function recalcularHoje(silencioso) {
   const usado = feitos.reduce((a, b) => a + b.min, 0);
   const g = gerarPlano({ dias: 1, usadoHoje: usado }).dias[0];
   const novos = (g && g.k === k ? g.blocos : []).filter(b => !(b.tipo === 'flash' && feitos.some(f => f.tipo === 'flash')) && !(b.tipo === 'simulado' && feitos.some(f => f.tipo === 'simulado')) && !(b.tipo === 'redacao' && feitos.some(f => f.tipo === 'redacao')));
-  state.plano.dias[k] = { blocos: feitos.concat(novos.map(b => Object.assign({ id: uid(), feito: false }, b))), criado: Date.now() };
+  state.plano.dias[k] = { blocos: feitos.concat(novos.map(b => Object.assign({ id: uid(), feito: false }, b))), criado: Date.now(), seguiu: feitos.some(b => b.tipo === 'partida') };
   compromissoHoje();
   if (!silencioso) toast('Plano de hoje recalculado');
   render();
@@ -6586,6 +6587,19 @@ function pausarSessao() { mostrarAba('hoje'); toast('Sessão pausada. “Continu
 function encerrarSessao() { sg = null; mostrarAba('hoje'); }
 function etapaAtual() { return sg && sg.etapas[sg.i]; }
 function blocoDaEtapa(et) { const d = state.plano.dias[sg.dia]; return d && et.bloco && d.blocos.find(b => b.id === et.bloco); }
+// Depois das 10 questões do ponto de partida, o dia continua com o plano normal, já usando essas respostas
+function seguirDepoisDaPartida() {
+  const k = hoje(), d = state.plano.dias[k]; if (!d || d.seguiu || !emC() || !partidaFeitaHojeC()) return;
+  d.seguiu = true;
+  if (d.blocos.some(b => !b.feito && b.min)) return; // já há o que fazer hoje
+  const g = gerarPlano({ dias: 1, usadoHoje: d.blocos.reduce((a, b) => a + (b.feito ? b.min || 0 : 0), 0) }).dias[0];
+  if (g && g.k === k) d.blocos = d.blocos.concat(g.blocos.filter(b => b.tipo !== 'folga').map(b => Object.assign({ id: uid(), feito: false }, b)));
+}
+// O mínimo do dia: o ponto de partida ou 30 minutos de estudo. O que vier depois é avanço
+function minimoFeito(d) {
+  const f = d.blocos.filter(b => b.feito);
+  return f.some(b => b.tipo === 'partida') || f.reduce((a, b) => a + (b.min || 0), 0) >= 30;
+}
 function concluirEtapa() {
   const et = etapaAtual(); if (!et) return;
   const b = blocoDaEtapa(et);
@@ -6594,6 +6608,7 @@ function concluirEtapa() {
     else if (et.tipo === 'flash') { if (!cartoesVencidos().length) b.feito = true; }
     else b.feito = true;
   }
+  if (et.tipo === 'partida' && b && b.feito) seguirDepoisDaPartida();
   relogioParar();
   sg.i++; salvar();
   renderSessao();
@@ -7025,6 +7040,9 @@ function htmlFechamento() {
   const obs = [];
   if (pressa >= 2) obs.push(`${pl(pressa, 'erro foi', 'erros foram')} rápido demais: leia o comando até o fim antes de marcar.`);
   if (certezaErr >= 2) obs.push(`você errou ${certezaErr} com “tenho certeza”: anote o que enganou nessas.`);
+  const dH = state.plano.dias[hoje()], faltaH = dH ? dH.blocos.filter(b => !b.feito && !['folga', 'redacao'].includes(b.tipo)) : [];
+  const minH = faltaH.reduce((a, b) => a + (b.min || 0), 0), segue = faltaH.length && minimoFeito(dH);
+  const maisPartida = !RC().partidaOk && partidasFeitasC() < 3;
   const am = gerarPlano({ dias: 2 }).dias[1];
   const amanha = am ? am.blocos.filter(b => b.tipo !== 'folga').slice(0, 3).map(b => b.tp ? nomeTopico(b.m, b.tp) : b.tipo === 'misto' ? 'Misto de ' + nomeMateria(b.m) : TIPOS_BLOCO[b.tipo].nome) : [];
   return `<div class="card center">
@@ -7035,13 +7053,15 @@ function htmlFechamento() {
       ${atencao ? `<p><span class="erro-c">!</span> <strong>${emC() ? 'Precisa de reforço' : 'Precisa de atenção'}:</strong> ${esc(atencao.nome)} (${Math.round(atencao.p * 100)}%). Ele volta com prioridade nos próximos dias.</p>` : ''}
       ${voltas ? `<p><strong>Segunda tentativa:</strong> ${voltasOk} de ${voltas} certas depois de ver a resolução.</p>` : ''}
       ${obs.map(o => `<p><strong>Dica:</strong> ${esc(o)}</p>`).join('')}
-      ${amanha.length ? `<p><strong>Amanhã:</strong> ${amanha.map(esc).join(' · ')}.</p>` : ''}
+      ${segue ? `<p><strong>O mínimo de hoje está feito.</strong> Se quiser seguir, há cerca de ${fmtMin(minH)} no seu plano: ${esc(nomeDoBloco(faltaH[0]))}${faltaH.length > 1 ? ' e mais' : ''}. Pode parar quando precisar.</p>`
+        : amanha.length ? `<p><strong>Amanhã:</strong> ${maisPartida ? 'mais 10 questões para o app conhecer você e a continuação do plano' : amanha.map(esc).join(' · ')}.</p>` : ''}
       ${(() => { if (!state.config.avisarMudancas) return ''; verificarMudancas(contasEstudo()); const L = sg.mudancas || [];
         return L.length ? `<p class="muted"><strong>Plano ajustado:</strong> ${L.slice(0, 3).map(x => esc(textoMudanca(x))).join('; ')}${L.length > 3 ? ` e mais ${L.length - 3}` : ''}.</p>` : ''; })()}
       ${!bem && !atencao && !obs.length && !amanha.length ? '<p class="muted">Bom trabalho. O plano dos próximos dias já considera o que você fez hoje.</p>' : ''}
       <div class="row" style="margin-top:.6rem">
-        <button class="primary" data-action="encerrarSessao" data-enter>Voltar ao início</button>
-        <button data-action="maisUmBlocoSessao">Estudar mais um bloco</button></div></div>`;
+        ${segue ? `<button class="primary" data-action="iniciarSessao" data-enter>${icone('play')}${sg.etapas.some(e => e.tipo === 'partida') ? 'Iniciar os estudos de hoje' : 'Continuar os estudos'}</button>
+        <button data-action="encerrarSessao">Parar por hoje</button>` : `<button class="primary" data-action="encerrarSessao" data-enter>Voltar ao início</button>
+        <button data-action="maisUmBlocoSessao">Estudar mais um bloco</button>`}</div></div>`;
 }
 function maisUmBlocoSessao() {
   const antes = (state.plano.dias[hoje()] || { blocos: [] }).blocos.length;
@@ -7119,6 +7139,14 @@ function horasDiaC(k) { // o degrau, sem passar das horas informadas; no dia de 
   const R = RC(), N = NIVEIS[R.nivel], dw = parseKey(k).getDay(), teto = state.config.horasSemana[dw] || 0;
   const base = R.nivel >= 5 ? teto : N.uteis && (dw === 0 || dw === 6) ? 0 : Math.min(teto, N.min / 60);
   return k === hoje() && partidaPendenteC() ? Math.max(base, 21 / 60) : base;
+}
+// Feitas as 10 questões, o dia segue com o ritmo escolhido, sem descontar os 20 min delas e sem passar das horas informadas.
+// Vale também no fim de semana em que a pessoa disse que estuda; quem informou pouco tempo tem ao menos um bloco à disposição.
+function partidaFeitaHojeC() { const d = state.plano.dias[hoje()]; return !!(d && !d.previsto && (d.blocos || []).some(b => b.tipo === 'partida' && b.feito)); }
+function horasPartidaC(k) {
+  const R = RC(), teto = state.config.horasSemana[parseKey(k).getDay()] || 0;
+  if (k !== hoje() || !teto || !partidaFeitaHojeC()) return 0;
+  return Math.max(35 / 60, R.nivel >= 5 ? teto : Math.min(teto, (NIVEIS[R.nivel].min + 20) / 60));
 }
 function partidasFeitasC() {
   return Object.values(state.plano.dias).filter(d => d && !d.previsto && (d.blocos || []).some(b => b.tipo === 'partida' && b.feito)).length;
@@ -7243,7 +7271,7 @@ function recusarMetaC() { RC().ofertaSem = inicioSemana(); salvar(); render(); }
 function htmlSemanaC() {
   const R = RC(), n = diasNaSemanaC(inicioSemana()), c = combinadosNaSemanaC(inicioSemana()), av = R.aviso && R.aviso.sem === inicioSemana() ? R.aviso : null;
   const ont = state.plano.dias[addDias(hoje(), -1)];
-  const pend = ont ? (ont.blocos || []).filter(b => !b.feito && b.min && !['folga', 'partida', 'redacao'].includes(b.tipo)).length : 0;
+  const pend = ont && !(ont.blocos || []).some(b => b.tipo === 'partida' && b.feito) ? (ont.blocos || []).filter(b => !b.feito && b.min && !['folga', 'partida', 'redacao'].includes(b.tipo)).length : 0;
   const tot = Math.max(1, Math.min(7, c || 5));
   return `<div class="semana-c"><span class="pts">${Array.from({ length: tot }, (_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</span>${n > tot ? `${n} dias esta semana` : `${n} de ${tot} dias esta semana`}</div>
     ${pend ? `<p class="nota-c">${pend > 1 ? `${pend} blocos de ontem foram` : '1 bloco de ontem foi'} para os próximos dias. Nada se perdeu.</p>` : ''}
@@ -7551,6 +7579,7 @@ function htmlHeroEstudar(d, pend, emCurso, min, avisoRed) {
     <div class="hero-sub">${[mat, !emCurso && b.min ? 'cerca de ' + fmtMin(b.min) : '', depois.length ? 'depois: ' + depois.join(', ') : ''].filter(Boolean).map(esc).join(' · ')}</div>
     <div class="hero-acao"><button class="primary grande" data-action="iniciarSessao">${icone('play')}${emCurso ? 'Continuar' : 'Estudar agora'}</button>
       ${emC() && !emCurso ? '<button data-action="soCincoC" style="width:auto">Só 5 minutos</button>' : `<span class="hero-dia">${fmtMin(min)} restantes · ${feitos} de ${pl(blocosDia.length, 'bloco', 'blocos')}</span>`}</div>
+    ${!emCurso && minimoFeito(d) ? '<p class="nota-c">O mínimo de hoje está feito. Daqui em diante, tudo é avanço.</p>' : ''}
     ${emC() ? htmlSemanaC() : ''}
     ${avisoRed}</div>${htmlEspiral(blocosDia.length ? feitos / blocosDia.length : 0)}</div>`;
 }
