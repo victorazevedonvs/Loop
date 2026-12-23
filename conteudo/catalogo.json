@@ -9,7 +9,7 @@
    "banca": "FCC",
    "descricao": "Edital, teoria e questões por tópico de Português, Exatas, Atualidades, Conhecimentos Bancários, Vendas, Ética e Informática.",
    "atualizado": "2026-12-23",
-   "kb": 9401,
+   "kb": 9531,
    "pacotes": [
     {
      "id": "banestes-edital",
@@ -49,9 +49,9 @@
     {
      "id": "port-idib",
      "nome": "Português — questões do IDIB",
-     "edicao": 3,
+     "edicao": 5,
      "arquivo": "conteudo/pacotes/port-idib.json",
-     "kb": 111
+     "kb": 241
     },
     {
      "id": "vendas-temas",
@@ -152,7 +152,7 @@
    "banca": "IDIB",
    "descricao": "Edital, teoria e questões de Português, Saúde Pública e Saúde Bucal.",
    "atualizado": "2026-12-23",
-   "kb": 8898,
+   "kb": 9118,
    "pacotes": [
     {
      "id": "pmes-edital",
@@ -171,9 +171,9 @@
     {
      "id": "port-idib",
      "nome": "Português — questões do IDIB",
-     "edicao": 3,
+     "edicao": 5,
      "arquivo": "conteudo/pacotes/port-idib.json",
-     "kb": 111
+     "kb": 241
     },
     {
      "id": "port-teoria",
@@ -185,9 +185,9 @@
     {
      "id": "sus-temas",
      "nome": "SUS e Política de Saúde — teoria e questões",
-     "edicao": 4,
+     "edicao": 5,
      "arquivo": "conteudo/pacotes/sus-temas.json",
-     "kb": 220
+     "kb": 224
     },
     {
      "id": "asb-temas",
@@ -211,6 +211,13 @@
      "kb": 248
     },
     {
+     "id": "sus-idib",
+     "nome": "Saúde Pública — questões do IDIB",
+     "edicao": 2,
+     "arquivo": "conteudo/pacotes/sus-idib.json",
+     "kb": 86
+    },
+    {
      "id": "reforco",
      "nome": "Reforço — tópicos com poucas questões",
      "edicao": 1,
@@ -225,7 +232,7 @@
    "banca": "",
    "descricao": "Edital de 2013 como base (edital anterior). Teoria e questões de Política de Saúde, Enfermagem e Informática, e questões de Português e Raciocínio Lógico.",
    "atualizado": "2026-12-23",
-   "kb": 9794,
+   "kb": 10014,
    "pacotes": [
     {
      "id": "sesa-edital",
@@ -258,9 +265,9 @@
     {
      "id": "port-idib",
      "nome": "Português — questões do IDIB",
-     "edicao": 3,
+     "edicao": 5,
      "arquivo": "conteudo/pacotes/port-idib.json",
-     "kb": 111
+     "kb": 241
     },
     {
      "id": "port-teoria",
@@ -286,9 +293,9 @@
     {
      "id": "sus-temas",
      "nome": "SUS e Política de Saúde — teoria e questões",
-     "edicao": 4,
+     "edicao": 5,
      "arquivo": "conteudo/pacotes/sus-temas.json",
-     "kb": 220
+     "kb": 224
     },
     {
      "id": "enf-temas",
@@ -331,6 +338,13 @@
      "edicao": 7,
      "arquivo": "conteudo/pacotes/enf-provas.json",
      "kb": 669
+    },
+    {
+     "id": "sus-idib",
+     "nome": "Saúde Pública — questões do IDIB",
+     "edicao": 2,
+     "arquivo": "conteudo/pacotes/sus-idib.json",
+     "kb": 86
     },
     {
      "id": "reforco",
