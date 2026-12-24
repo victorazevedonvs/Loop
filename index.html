@@ -7248,6 +7248,30 @@ function avaliarDegrauC() {
   R.nivel = para; R.mudouEm = hoje();
 }
 function textoDegrauC(n) { return n >= 5 ? 'todas as horas que você informou' : `${fmtMin(minRitmoC(n))} por dia`; }
+// Botão de Ajustes: a mesma escolha de "quero usar todas as horas" da primeira configuração, a qualquer momento
+function degrauAnteriorC() { const n = RC().antesCheio; return n >= 1 && n <= 4 ? n : 3; }
+function botaoDegrauC() {
+  if (!state.config.configurado) return '';
+  return RC().nivel < 5
+    ? `<button data-action="usarTodasAsHoras" style="margin-top:.8rem">Usar todas as horas</button>
+      <p class="muted ritmo-nota" style="margin-top:.4rem">O plano passa a ocupar todas as horas informadas, a partir de hoje. Seu progresso continua igual.</p>`
+    : `<button data-action="aumentarAosPoucos" style="margin-top:.8rem">Voltar a aumentar aos poucos</button>
+      <p class="muted ritmo-nota" style="margin-top:.4rem">O plano volta para ${textoDegrauC(degrauAnteriorC())} e sobe conforme você mantém a rotina. Seu progresso continua igual.</p>`;
+}
+function trocarDegrauC(n) {
+  const R = RC();
+  R.nivel = n; R.aviso = null; R.mudouEm = hoje(); R.checadoDia = null; // as semanas de antes da troca não contam para subir ou descer
+  recalcularHoje(true); salvar(); render(); toast(n >= 5 ? 'O plano agora usa todas as suas horas' : 'O plano voltou para ' + textoDegrauC(n));
+}
+function usarTodasAsHoras() {
+  // horas ou data digitadas em "Prova e horas" e ainda não salvas: salva antes, para não perder
+  const cx = state.config.modo === 'simples' && $('cs-semana') ? $('cfg-simples') : null;
+  if (cx && [...cx.querySelectorAll('input,select')].some(i => i.type === 'checkbox' ? i.checked !== i.defaultChecked : i.tagName === 'SELECT' ? [...i.options].some(o => o.defaultSelected) && !i.selectedOptions[0]?.defaultSelected : i.value !== i.defaultValue) && salvarProvaHoras() !== true) return;
+  if (!(Math.max(0, ...state.config.horasSemana) > 0)) return toast('Informe primeiro suas horas por dia, em Ajustes');
+  const R = RC(); if (R.nivel >= 5) return;
+  R.antesCheio = R.nivel; trocarDegrauC(5);
+}
+function aumentarAosPoucos() { const R = RC(); if (R.nivel < 5) return; const n = degrauAnteriorC(); R.antesCheio = null; trocarDegrauC(n); }
 function voltarDegrauC() {
   const R = RC(); if (!R.aviso || R.aviso.tipo !== 'subiu') return;
   R.nivel = R.aviso.de; R.aviso = null; R.mudouEm = hoje();
@@ -7316,7 +7340,7 @@ function renderRitmo() {
   const el = $('cfg-ritmo'); if (!el) return;
   const R = RC(), N = NIVEIS[R.nivel];
   let h = `<p style="margin:0">Hoje o plano usa ${R.nivel >= 5 ? 'todas as horas que você informou' : `até ${fmtMin(minRitmoC(R.nivel))} por dia${diasRitmoC(R.nivel)}`}.
-    O tempo sobe sozinho quando você mantém a rotina e diminui quando a semana aperta.</p>`;
+    O tempo sobe sozinho quando você mantém a rotina e diminui quando a semana aperta.</p>` + botaoDegrauC();
   {
     const abre = new Set(abreC());
     h += `<p style="margin:1.1rem 0 .2rem"><strong>Abrir e fechar o dia com</strong></p>
@@ -7487,7 +7511,7 @@ function renderProvaHoras() {
     ${iguais ? '' : '<p class="muted" style="margin:.2rem 0 0">Hoje cada dia útil tem um valor (do modo completo). Salvar aqui deixa todos iguais.</p>'}
     ${bancas.length ? `<label>Banca da prova <select id="cs-banca"><option value="">Ainda não definida</option>${bancas.map(([b, n]) => `<option value="${esc(b)}"${b === atual ? ' selected' : ''}>${esc(b)} (${n})</option>`).join('')}</select></label>` : ''}
     <button class="primary" data-action="salvarProvaHoras" style="margin-top:.8rem">Salvar</button>
-    <p class="muted ritmo-nota">Hoje o plano usa ${R.nivel >= 5 ? 'todas as horas que você informou' : `até ${fmtMin(minRitmoC(R.nivel))} por dia${diasRitmoC(R.nivel)}`}. As horas acima são o máximo; o tempo sobe sozinho quando você mantém a rotina e diminui quando a semana aperta.</p>`;
+    <p class="muted ritmo-nota">Hoje o plano usa ${R.nivel >= 5 ? 'todas as horas que você informou' : `até ${fmtMin(minRitmoC(R.nivel))} por dia${diasRitmoC(R.nivel)}`}. As horas acima são o máximo; o tempo sobe sozinho quando você mantém a rotina e diminui quando a semana aperta.</p>` + botaoDegrauC();
 }
 function salvarProvaHoras() {
   const lp = lerDataProva('cs'); if (lp.erro) return toast(lp.erro);
@@ -7497,7 +7521,7 @@ function salvarProvaHoras() {
   state.config.dataProva = lp.data; state.config.dataEstimada = lp.est || false;
   state.config.horasSemana = [dom, sem, sem, sem, sem, sem, sab];
   if ($('cs-banca')) state.config.banca = $('cs-banca').value;
-  recalcularHoje(true); salvar(); render(); toast('Ajustes salvos');
+  recalcularHoje(true); salvar(); render(); toast('Ajustes salvos'); return true;
 }
 
 /* ---------- Hoje: cartão "Estudar agora" e primeira configuração ---------- */
@@ -7645,7 +7669,7 @@ function renderModo() {
    ===================================================================== */
 const ACOES = {
   salvarProvaHoras, informarDataProva, maisUmMes,
-  voltarDegrauC, testarPrimeiro, concluirTeste,
+  voltarDegrauC, usarTodasAsHoras, aumentarAosPoucos, testarPrimeiro, concluirTeste,
   irAba,
   // Estudar agora, confiança e modo
   iniciarSessao, pausarSessao, encerrarSessao, comecarEtapa, pularEtapa, concluirEtapa, teoriaAvancar, teoriaAvaliar,
