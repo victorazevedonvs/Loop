@@ -9,7 +9,7 @@
    "banca": "FCC",
    "descricao": "Edital, teoria e questões por tópico de Português, Exatas, Atualidades, Conhecimentos Bancários, Vendas, Ética e Informática.",
    "atualizado": "2026-12-24",
-   "kb": 9668,
+   "kb": 10463,
    "pacotes": [
     {
      "id": "banestes-edital",
@@ -131,6 +131,27 @@
      "kb": 3
     },
     {
+     "id": "port-policia",
+     "nome": "Português — questões de concursos policiais",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/port-policia.json",
+     "kb": 160
+    },
+    {
+     "id": "exatas-policia",
+     "nome": "Exatas — questões de concursos policiais",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/exatas-policia.json",
+     "kb": 264
+    },
+    {
+     "id": "info-policia",
+     "nome": "Informática — questões de concursos policiais",
+     "edicao": 2,
+     "arquivo": "conteudo/pacotes/info-policia.json",
+     "kb": 371
+    },
+    {
      "id": "exatas-complemento",
      "nome": "Exatas — estatística e fluxo de caixa",
      "edicao": 1,
@@ -159,7 +180,7 @@
    "banca": "IDIB",
    "descricao": "Edital, teoria e questões de Português, Saúde Pública e Saúde Bucal.",
    "atualizado": "2026-12-24",
-   "kb": 9102,
+   "kb": 9262,
    "pacotes": [
     {
      "id": "pmes-edital",
@@ -225,6 +246,13 @@
      "kb": 86
     },
     {
+     "id": "port-policia",
+     "nome": "Português — questões de concursos policiais",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/port-policia.json",
+     "kb": 160
+    },
+    {
      "id": "reforco",
      "nome": "Reforço — tópicos com poucas questões",
      "edicao": 1,
@@ -239,7 +267,7 @@
    "banca": "",
    "descricao": "Edital de 2013 como base (edital anterior). Teoria e questões de Política de Saúde, Enfermagem e Informática, e questões de Português e Raciocínio Lógico.",
    "atualizado": "2026-12-24",
-   "kb": 10001,
+   "kb": 10796,
    "pacotes": [
     {
      "id": "sesa-edital",
@@ -354,11 +382,175 @@
      "kb": 86
     },
     {
+     "id": "port-policia",
+     "nome": "Português — questões de concursos policiais",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/port-policia.json",
+     "kb": 160
+    },
+    {
+     "id": "exatas-policia",
+     "nome": "Exatas — questões de concursos policiais",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/exatas-policia.json",
+     "kb": 264
+    },
+    {
+     "id": "info-policia",
+     "nome": "Informática — questões de concursos policiais",
+     "edicao": 2,
+     "arquivo": "conteudo/pacotes/info-policia.json",
+     "kb": 371
+    },
+    {
      "id": "reforco",
      "nome": "Reforço — tópicos com poucas questões",
      "edicao": 1,
      "arquivo": "conteudo/pacotes/reforco.json",
      "kb": 120
+    }
+   ]
+  },
+  {
+   "id": "cfo-pmes",
+   "nome": "CFO PM",
+   "banca": "IDECAN",
+   "descricao": "Oficial da Polícia Militar do ES, pelo edital de 2024. Teoria e questões de Português, Raciocínio Lógico, Geografia, História, Informática e Direito.",
+   "atualizado": "2026-12-24",
+   "kb": 10732,
+   "pacotes": [
+    {
+     "id": "cfo-pmes-edital",
+     "nome": "CFO PM: edital 001/2024",
+     "edicao": 4,
+     "arquivo": "conteudo/pacotes/cfo-pmes-edital.json",
+     "kb": 104
+    },
+    {
+     "id": "port-temas",
+     "nome": "Português — questões por tema",
+     "edicao": 5,
+     "arquivo": "conteudo/pacotes/port-temas.json",
+     "kb": 5948
+    },
+    {
+     "id": "exatas-temas",
+     "nome": "Exatas — questões por tópico",
+     "edicao": 3,
+     "arquivo": "conteudo/pacotes/exatas-temas.json",
+     "kb": 494
+    },
+    {
+     "id": "info-temas",
+     "nome": "Informática — questões por tópico",
+     "edicao": 4,
+     "arquivo": "conteudo/pacotes/info-temas.json",
+     "kb": 350
+    },
+    {
+     "id": "port-idib",
+     "nome": "Português — questões do IDIB",
+     "edicao": 6,
+     "arquivo": "conteudo/pacotes/port-idib.json",
+     "kb": 241
+    },
+    {
+     "id": "port-teoria",
+     "nome": "Português — teoria e questões",
+     "edicao": 4,
+     "arquivo": "conteudo/pacotes/port-teoria.json",
+     "kb": 347
+    },
+    {
+     "id": "exatas-teoria",
+     "nome": "Exatas — teoria e questões",
+     "edicao": 3,
+     "arquivo": "conteudo/pacotes/exatas-teoria.json",
+     "kb": 97
+    },
+    {
+     "id": "info-teoria",
+     "nome": "Informática — teoria e questões",
+     "edicao": 5,
+     "arquivo": "conteudo/pacotes/info-teoria.json",
+     "kb": 272
+    },
+    {
+     "id": "port-provas",
+     "nome": "Português — questões de provas",
+     "edicao": 3,
+     "arquivo": "conteudo/pacotes/port-provas.json",
+     "kb": 387
+    },
+    {
+     "id": "exatas-provas",
+     "nome": "Exatas — questões de provas",
+     "edicao": 3,
+     "arquivo": "conteudo/pacotes/exatas-provas.json",
+     "kb": 101
+    },
+    {
+     "id": "info-provas",
+     "nome": "Informática — questões de provas",
+     "edicao": 2,
+     "arquivo": "conteudo/pacotes/info-provas.json",
+     "kb": 94
+    },
+    {
+     "id": "port-policia",
+     "nome": "Português — questões de concursos policiais",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/port-policia.json",
+     "kb": 160
+    },
+    {
+     "id": "exatas-policia",
+     "nome": "Exatas — questões de concursos policiais",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/exatas-policia.json",
+     "kb": 264
+    },
+    {
+     "id": "info-policia",
+     "nome": "Informática — questões de concursos policiais",
+     "edicao": 2,
+     "arquivo": "conteudo/pacotes/info-policia.json",
+     "kb": 371
+    },
+    {
+     "id": "dir-teoria",
+     "nome": "Direito — teoria e questões",
+     "edicao": 2,
+     "arquivo": "conteudo/pacotes/dir-teoria.json",
+     "kb": 833
+    },
+    {
+     "id": "geohist-teoria",
+     "nome": "Geografia e História — teoria e questões",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/geohist-teoria.json",
+     "kb": 240
+    },
+    {
+     "id": "es-teoria",
+     "nome": "Espírito Santo — teoria e questões",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/es-teoria.json",
+     "kb": 178
+    },
+    {
+     "id": "reforco",
+     "nome": "Reforço — tópicos com poucas questões",
+     "edicao": 1,
+     "arquivo": "conteudo/pacotes/reforco.json",
+     "kb": 120
+    },
+    {
+     "id": "banestes-reforco",
+     "nome": "Banestes — reforço dos tópicos com poucas questões",
+     "edicao": 2,
+     "arquivo": "conteudo/pacotes/banestes-reforco.json",
+     "kb": 131
     }
    ]
   }
