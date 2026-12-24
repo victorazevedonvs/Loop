@@ -9,7 +9,7 @@
    "banca": "FCC",
    "descricao": "Edital, teoria e questões por tópico de Português, Exatas, Atualidades, Conhecimentos Bancários, Vendas, Ética e Informática.",
    "atualizado": "2026-12-24",
-   "kb": 10463,
+   "kb": 10446,
    "pacotes": [
     {
      "id": "banestes-edital",
@@ -135,21 +135,21 @@
      "nome": "Português — questões de concursos policiais",
      "edicao": 1,
      "arquivo": "conteudo/pacotes/port-policia.json",
-     "kb": 160
+     "kb": 157
     },
     {
      "id": "exatas-policia",
      "nome": "Exatas — questões de concursos policiais",
      "edicao": 1,
      "arquivo": "conteudo/pacotes/exatas-policia.json",
-     "kb": 264
+     "kb": 260
     },
     {
      "id": "info-policia",
      "nome": "Informática — questões de concursos policiais",
      "edicao": 2,
      "arquivo": "conteudo/pacotes/info-policia.json",
-     "kb": 371
+     "kb": 361
     },
     {
      "id": "exatas-complemento",
@@ -180,7 +180,7 @@
    "banca": "IDIB",
    "descricao": "Edital, teoria e questões de Português, Saúde Pública e Saúde Bucal.",
    "atualizado": "2026-12-24",
-   "kb": 9262,
+   "kb": 9259,
    "pacotes": [
     {
      "id": "pmes-edital",
@@ -250,7 +250,7 @@
      "nome": "Português — questões de concursos policiais",
      "edicao": 1,
      "arquivo": "conteudo/pacotes/port-policia.json",
-     "kb": 160
+     "kb": 157
     },
     {
      "id": "reforco",
@@ -267,7 +267,7 @@
    "banca": "",
    "descricao": "Edital de 2013 como base (edital anterior). Teoria e questões de Política de Saúde, Enfermagem e Informática, e questões de Português e Raciocínio Lógico.",
    "atualizado": "2026-12-24",
-   "kb": 10796,
+   "kb": 10779,
    "pacotes": [
     {
      "id": "sesa-edital",
@@ -386,21 +386,21 @@
      "nome": "Português — questões de concursos policiais",
      "edicao": 1,
      "arquivo": "conteudo/pacotes/port-policia.json",
-     "kb": 160
+     "kb": 157
     },
     {
      "id": "exatas-policia",
      "nome": "Exatas — questões de concursos policiais",
      "edicao": 1,
      "arquivo": "conteudo/pacotes/exatas-policia.json",
-     "kb": 264
+     "kb": 260
     },
     {
      "id": "info-policia",
      "nome": "Informática — questões de concursos policiais",
      "edicao": 2,
      "arquivo": "conteudo/pacotes/info-policia.json",
-     "kb": 371
+     "kb": 361
     },
     {
      "id": "reforco",
@@ -417,7 +417,7 @@
    "banca": "IDECAN",
    "descricao": "Oficial da Polícia Militar do ES, pelo edital de 2024. Teoria e questões de Português, Raciocínio Lógico, Geografia, História, Informática e Direito.",
    "atualizado": "2026-12-24",
-   "kb": 10732,
+   "kb": 10696,
    "pacotes": [
     {
      "id": "cfo-pmes-edital",
@@ -501,42 +501,42 @@
      "nome": "Português — questões de concursos policiais",
      "edicao": 1,
      "arquivo": "conteudo/pacotes/port-policia.json",
-     "kb": 160
+     "kb": 157
     },
     {
      "id": "exatas-policia",
      "nome": "Exatas — questões de concursos policiais",
      "edicao": 1,
      "arquivo": "conteudo/pacotes/exatas-policia.json",
-     "kb": 264
+     "kb": 260
     },
     {
      "id": "info-policia",
      "nome": "Informática — questões de concursos policiais",
      "edicao": 2,
      "arquivo": "conteudo/pacotes/info-policia.json",
-     "kb": 371
+     "kb": 361
     },
     {
      "id": "dir-teoria",
      "nome": "Direito — teoria e questões",
      "edicao": 2,
      "arquivo": "conteudo/pacotes/dir-teoria.json",
-     "kb": 833
+     "kb": 819
     },
     {
      "id": "geohist-teoria",
      "nome": "Geografia e História — teoria e questões",
      "edicao": 1,
      "arquivo": "conteudo/pacotes/geohist-teoria.json",
-     "kb": 240
+     "kb": 236
     },
     {
      "id": "es-teoria",
      "nome": "Espírito Santo — teoria e questões",
      "edicao": 1,
      "arquivo": "conteudo/pacotes/es-teoria.json",
-     "kb": 178
+     "kb": 177
     },
     {
      "id": "reforco",

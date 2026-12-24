@@ -1,7 +1,7 @@
 // Loop — service worker: guarda o app para abrir sem internet.
 // Com internet, a página principal sempre vem nova do site (é assim que as atualizações chegam).
 // Ao mudar algum arquivo além do index.html, troque o número da VERSAO.
-const VERSAO = 'loop-24';
+const VERSAO = 'loop-25';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/favicon-48.png'];
