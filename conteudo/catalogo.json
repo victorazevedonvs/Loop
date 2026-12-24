@@ -1,15 +1,15 @@
 {
  "formato": "loop-catalogo",
  "versao": 1,
- "atualizado": "2026-12-23",
+ "atualizado": "2026-12-24",
  "concursos": [
   {
    "id": "banestes",
    "nome": "Banestes",
    "banca": "FCC",
    "descricao": "Edital, teoria e questões por tópico de Português, Exatas, Atualidades, Conhecimentos Bancários, Vendas, Ética e Informática.",
-   "atualizado": "2026-12-23",
-   "kb": 9531,
+   "atualizado": "2026-12-24",
+   "kb": 9668,
    "pacotes": [
     {
      "id": "banestes-edital",
@@ -21,9 +21,9 @@
     {
      "id": "port-temas",
      "nome": "Português — questões por tema",
-     "edicao": 4,
+     "edicao": 5,
      "arquivo": "conteudo/pacotes/port-temas.json",
-     "kb": 5961
+     "kb": 5948
     },
     {
      "id": "exatas-temas",
@@ -49,7 +49,7 @@
     {
      "id": "port-idib",
      "nome": "Português — questões do IDIB",
-     "edicao": 5,
+     "edicao": 6,
      "arquivo": "conteudo/pacotes/port-idib.json",
      "kb": 241
     },
@@ -77,16 +77,16 @@
     {
      "id": "cb-teoria",
      "nome": "Conhecimentos Bancários — teoria e questões",
-     "edicao": 5,
+     "edicao": 6,
      "arquivo": "conteudo/pacotes/cb-teoria.json",
      "kb": 251
     },
     {
      "id": "vendas-teoria",
      "nome": "Vendas — teoria e questões",
-     "edicao": 4,
+     "edicao": 5,
      "arquivo": "conteudo/pacotes/vendas-teoria.json",
-     "kb": 249
+     "kb": 250
     },
     {
      "id": "info-teoria",
@@ -140,9 +140,16 @@
     {
      "id": "atualidades",
      "nome": "Atualidades do Mercado Financeiro — teoria e questões",
-     "edicao": 2,
+     "edicao": 4,
      "arquivo": "conteudo/pacotes/atualidades.json",
-     "kb": 79
+     "kb": 97
+    },
+    {
+     "id": "banestes-reforco",
+     "nome": "Banestes — reforço dos tópicos com poucas questões",
+     "edicao": 2,
+     "arquivo": "conteudo/pacotes/banestes-reforco.json",
+     "kb": 131
     }
    ]
   },
@@ -151,8 +158,8 @@
    "nome": "PM ES Saúde (Auxiliar de Saúde Bucal)",
    "banca": "IDIB",
    "descricao": "Edital, teoria e questões de Português, Saúde Pública e Saúde Bucal.",
-   "atualizado": "2026-12-23",
-   "kb": 9118,
+   "atualizado": "2026-12-24",
+   "kb": 9102,
    "pacotes": [
     {
      "id": "pmes-edital",
@@ -164,14 +171,14 @@
     {
      "id": "port-temas",
      "nome": "Português — questões por tema",
-     "edicao": 4,
+     "edicao": 5,
      "arquivo": "conteudo/pacotes/port-temas.json",
-     "kb": 5961
+     "kb": 5948
     },
     {
      "id": "port-idib",
      "nome": "Português — questões do IDIB",
-     "edicao": 5,
+     "edicao": 6,
      "arquivo": "conteudo/pacotes/port-idib.json",
      "kb": 241
     },
@@ -192,9 +199,9 @@
     {
      "id": "asb-temas",
      "nome": "Saúde Bucal — teoria e questões",
-     "edicao": 7,
+     "edicao": 9,
      "arquivo": "conteudo/pacotes/asb-temas.json",
-     "kb": 1495
+     "kb": 1492
     },
     {
      "id": "port-provas",
@@ -231,8 +238,8 @@
    "nome": "Concurso SESA (Enfermeiro)",
    "banca": "",
    "descricao": "Edital de 2013 como base (edital anterior). Teoria e questões de Política de Saúde, Enfermagem e Informática, e questões de Português e Raciocínio Lógico.",
-   "atualizado": "2026-12-23",
-   "kb": 10014,
+   "atualizado": "2026-12-24",
+   "kb": 10001,
    "pacotes": [
     {
      "id": "sesa-edital",
@@ -244,9 +251,9 @@
     {
      "id": "port-temas",
      "nome": "Português — questões por tema",
-     "edicao": 4,
+     "edicao": 5,
      "arquivo": "conteudo/pacotes/port-temas.json",
-     "kb": 5961
+     "kb": 5948
     },
     {
      "id": "exatas-temas",
@@ -265,7 +272,7 @@
     {
      "id": "port-idib",
      "nome": "Português — questões do IDIB",
-     "edicao": 5,
+     "edicao": 6,
      "arquivo": "conteudo/pacotes/port-idib.json",
      "kb": 241
     },

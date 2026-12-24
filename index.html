@@ -2256,7 +2256,7 @@ async function aposentarPacotes() {
   for (const v of todos) {
     if (!alvos.has(v.id) || v.comum) continue;
     if (!(v.guias || []).every(g => state.guiasInstalados.includes(g.id))) continue;
-    const outros = ficam.filter(p => p.id !== v.id), qs = new Set(outros.flatMap(p => [...idsDoPacote(p)]));
+    const outros = ficam.filter(p => p.id !== v.id), qs = new Set(outros.flatMap(p => [...idsDoPacote(p), ...(p.comum ? [...(p.retiradas || []), ...Object.keys(p.renomeadas || {})] : [])]));
     const teo = new Set(outros.filter(p => p.comum).flatMap(p => p.guias.flatMap(g => g.topicos.filter(t => t.banco && (t.notas || '').trim()).map(t => t.banco))));
     if (![...idsDoPacote(v)].every(id => qs.has(id))) continue;
     if (!v.guias.every(g => g.topicos.every(t => !(t.notas || '').trim() || teo.has(t.banco)))) continue;
@@ -5404,9 +5404,9 @@ function gerarPlano(opc) {
   // teoria lida nos últimos 10 dias e ainda sem questões: elas vêm antes de outra teoria
   if (regra('questoesAposTeoria')) {
     const lida = {}, resp = {}; state.eventos.forEach(e => { if (!e.tp) return; if (e.k === 'teo' && !e.rv && diaDe(e.t) >= addDias(h, -10)) lida[e.tp] = e.t; else if (e.k === 'q' && lida[e.tp]) resp[e.tp] = (resp[e.tp] || 0) + 1; });
-    // até 3 teorias podem esperar (a revisão do tópico também traz questões); passou disso, as mais antigas vêm primeiro
+    // até 3 teorias podem esperar (6 quando a teoria não cabe até a prova); a revisão do tópico também traz questões. Passou disso, as mais antigas vêm primeiro
     const espera = sim.filter(c => lida[c.tp] && c.temBanco && !(resp[c.tp] >= 3)).sort((a, b) => lida[a.tp] - lida[b.tp]);
-    espera.slice(0, Math.max(0, espera.length - 3)).forEach(c => { c._pendQ = true; });
+    espera.slice(0, Math.max(0, espera.length - (poucoTempo(contas, prova) ? 6 : 3))).forEach(c => { c._pendQ = true; });
   }
   const minMat = {}; let minTot = 0;
   const totalValor = state.materias.reduce((a, m) => a + valorMateria(m), 0) || 1;
