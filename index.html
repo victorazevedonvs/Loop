@@ -2928,7 +2928,8 @@ async function acharArquivoDoConcurso(arqs) {
 }
 async function iniciarBackupAuto() {
   const h = await lerAlvoSinc(), ant = await idbBackup('get');
-  if (!h) await carregarCfgDrive();
+  if (!h || h.drive) await carregarCfgDrive();
+  else carregarCfgDrive().then(() => { if (driveCli && abaAtual === 'ajustes') renderBackupAuto(); }); // já usa pasta: oferece o Drive também
   if (!autoSuportado() && !(h && h.drive)) { autoEstado = 'indisponivel'; if (abaAtual === 'hoje' || abaAtual === 'ajustes') render(); return; }
   if (!h) {
     sincLegado = ant && ant.name ? ant.name : null; autoEstado = 'desligado';
