@@ -417,14 +417,14 @@
    "banca": "IDECAN",
    "descricao": "Oficial da Polícia Militar do ES, pelo edital de 2024. Teoria e questões de Português, Raciocínio Lógico, Geografia, História, Informática e Direito.",
    "atualizado": "2026-12-24",
-   "kb": 10696,
+   "kb": 10779,
    "pacotes": [
     {
      "id": "cfo-pmes-edital",
      "nome": "CFO PM: edital 001/2024",
-     "edicao": 4,
+     "edicao": 6,
      "arquivo": "conteudo/pacotes/cfo-pmes-edital.json",
-     "kb": 104
+     "kb": 116
     },
     {
      "id": "port-temas",
@@ -527,9 +527,9 @@
     {
      "id": "geohist-teoria",
      "nome": "Geografia e História — teoria e questões",
-     "edicao": 1,
+     "edicao": 3,
      "arquivo": "conteudo/pacotes/geohist-teoria.json",
-     "kb": 236
+     "kb": 307
     },
     {
      "id": "es-teoria",
