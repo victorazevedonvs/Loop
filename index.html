@@ -1041,7 +1041,7 @@
 
     <div class="card">
       <h3>Backup e sincronização</h3>
-      <p class="muted" style="margin-top:0">Os dados ficam neste navegador. Com a sincronização ligada, ficam também no seu Google Drive ou na pasta que você escolher.</p>
+      <p class="muted" style="margin-top:0">Os dados ficam neste navegador. Com a sincronização ligada, ficam também <span class="so-completo">no seu Google Drive ou na pasta que você escolher</span><span class="so-simples">disponíveis nos seus outros aparelhos</span>.</p>
       <div class="row">
         <button data-action="exportarBackup"><svg class="ic" aria-hidden="true"><use href="#i-baixar"/></svg>Exportar backup (.json)</button>
         <button data-action="importarBackup"><svg class="ic" aria-hidden="true"><use href="#i-subir"/></svg>Importar backup</button>
@@ -2500,9 +2500,13 @@ function concursoDoArquivo(m, id, lista) { // concurso daqui que corresponde a u
 }
 async function renderPastaSede() {
   const gen = SEDE_UI.gen, h = await pastaSincSede();
-  if (!h) { const alvo = await lerAlvoSinc(); if (alvo ? alvo.drive : await carregarCfgDrive()) botaoDriveSede(gen, !!alvo); }
+  if (!h) {
+    const alvo = await lerAlvoSinc(); let completo = !SEDE || !SEDE.concursos.length; // aparelho novo, ou alguém que usa o modo completo
+    for (const c of completo ? [] : SEDE.concursos) { const d = await lerEstadoDe(c.chave); if (d && d.config && d.config.modo === 'completo') { completo = true; break; } }
+    if (alvo ? alvo.drive : completo && await carregarCfgDrive()) botaoDriveSede(gen, !!alvo, completo);
+  }
   if (!h || !SEDE) return;
-  const la = h.drive ? 'no Google Drive' : 'na pasta';
+  const la = h.drive ? 'sincronizado' : 'na pasta';
   const ign = SEDE.ignorados || [], lista = [];
   try {
     for (const a of await arquivosDaPasta(h)) {
@@ -2516,15 +2520,15 @@ async function renderPastaSede() {
   if (gen !== SEDE_UI.gen || !lista.length || !grade) return;
   const vazio = grade.querySelector(':scope > p.muted'); if (vazio) vazio.remove();
   grade.insertAdjacentHTML('beforeend', lista.map(x => `<article class="card sede-card sede-pasta"><span class="sede-selo">${la}</span><h2>${esc(x.nome)}</h2>
-    <p class="muted">${x.outro ? 'Estudado em outro aparelho · salvo' : 'Salvo ' + la} ${quando(x.em)}</p>
+    <p class="muted">${x.outro ? 'Estudado em outro aparelho · salvo' : h.drive ? 'Salvo' : 'Salvo na pasta'} ${quando(x.em)}</p>
     <p class="muted">Ainda não está neste aparelho.</p>
     <div class="sede-acoes"><button class="primary" data-sede="abrirDaPasta" data-id="${esc(x.id)}">Abrir neste aparelho</button><button class="link-discreto" data-sede="ocultarDaPasta" data-id="${esc(x.id)}">Ocultar</button></div></article>`).join(''));
 }
-function botaoDriveSede(gen, volta) { // celular novo: conectar antes de instalar qualquer concurso
+function botaoDriveSede(gen, volta, completo) { // celular novo: conectar antes de instalar qualquer concurso
   const grade = document.querySelector('#sede-corpo > .sede-grade'); if (gen !== SEDE_UI.gen || !grade || document.getElementById('sede-drive')) return;
   carregarGis();
-  grade.insertAdjacentHTML('afterend', `<section class="card" id="sede-drive"><h3>${volta ? 'Google Drive pausado' : 'Já usa o Loop em outro aparelho?'}</h3>
-    <p class="muted">${volta ? 'Reconecte para ver os concursos que estão no seu Drive.' : 'Conecte o Google Drive para continuar de onde parou. O progresso fica no seu próprio Drive. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a>'}</p>
+  grade.insertAdjacentHTML('afterend', `<section class="card" id="sede-drive"><h3>${volta ? (completo ? 'Google Drive pausado' : 'Sincronização pausada') : 'Já usa o Loop em outro aparelho?'}</h3>
+    <p class="muted">${volta ? 'Reconecte para ver os concursos dos seus outros aparelhos.' : 'Conecte o Google Drive para continuar de onde parou. O progresso fica no seu próprio Drive. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a>'}</p>
     <div class="row"><button data-sede="conectarDrive">${volta ? 'Reconectar' : 'Conectar ao Google Drive'}</button></div></section>`);
 }
 let CATALOGO_SEDE;
@@ -2886,9 +2890,10 @@ async function enviarOutrosDrive() { // os outros concursos deste aparelho tamb�
     }
   } catch (e) { /* tenta de novo na próxima abertura */ }
 }
+const semDrive = () => !!(state && state.config && state.config.modo === 'simples'); // no modo simples o Drive trabalha calado: nada na tela cita o Google Drive
 function renderStatusDrive() { // linha discreta na tela Hoje: mostra se já foi
   const el = $('p-drive'); if (!el) return;
-  if (!noDrive() || autoEstado !== 'ativo' || sincPendente) { el.innerHTML = ''; return; }
+  if (semDrive() || !noDrive() || autoEstado !== 'ativo' || sincPendente) { el.innerHTML = ''; return; }
   const sc = lerSinc();
   el.innerHTML = `<p class="muted" style="margin:.2rem 0 .8rem"><small>${driveAviso ? esc(driveAviso) : sc.sujo ? 'Google Drive: há mudanças para enviar.' : sc.envio ? `Google Drive: sincronizado, ${quando(sc.envio)}.` : 'Google Drive: conectado.'} <button class="link-discreto" data-action="salvarBackupAgora">Sincronizar agora</button></small></p>`;
 }
@@ -2989,6 +2994,7 @@ async function iniciarBackupAuto() {
   autoHandle = h;
   autoEstado = (await permissaoArquivo(h, false)) ? 'ativo' : 'precisaPermissao';
   if (h.drive) carregarGis(); // deixa o login pronto para o toque em Reconectar
+  { const sc = lerSinc(); if (h.drive && baseSinc() && !sc.sujo) gravarSinc({ estudo: marcaEstudo(state) }); } // ponto de comparação: o que está aqui já é o que está no Drive
   if (autoEstado === 'ativo') { await gravarBackupAuto(); if (h.drive) enviarOutrosDrive(); }
   if (abaAtual === 'hoje' || abaAtual === 'ajustes') render();
 }
@@ -3009,7 +3015,7 @@ async function ligarBackupAuto() {
 async function reativarBackupAuto() {
   if (!autoHandle) return ligarBackupAuto();
   if (await permissaoArquivo(autoHandle, true)) { autoEstado = 'ativo'; await gravarBackupAuto(); toast(sincPendente ? 'Sincronização reativada. Há progresso mais novo: veja o aviso.' : 'Sincronização reativada'); }
-  else toast(noDrive() ? driveAviso || 'Não conectou ao Google Drive.' : 'O navegador não autorizou. Tente de novo ou escolha outra pasta.', 6000);
+  else toast(noDrive() ? driveAviso || 'Não conectou. Tente de novo.' : 'O navegador não autorizou. Tente de novo ou escolha outra pasta.', 6000);
   render();
 }
 async function desligarBackupAuto() {
@@ -3080,7 +3086,7 @@ async function gravarBackupAuto(forcar) {
       if (abaAtual === 'ajustes') renderBackupAuto();
     } else {
       autoEstado = 'precisaPermissao';
-      if (noDrive()) toast('O Google Drive pausou. Seu progresso está salvo neste aparelho; toque em Reconectar na tela Hoje quando puder.', 6000);
+      if (noDrive()) toast((semDrive() ? 'A sincronização pausou.' : 'O Google Drive pausou.') + ' Seu progresso está salvo neste aparelho; toque em Reconectar na tela Hoje quando puder.', 6000);
       if (abaAtual === 'hoje' || abaAtual === 'ajustes') render();
     }
   }
@@ -3111,7 +3117,7 @@ async function sincUsarPasta(sozinho) {
 async function sincManterAqui() {
   const p = sincPendente; if (!p) return;
   const d = Object.assign({}, p.dados); delete d._sinc;
-  await criarPonto(`versão ${noDrive() ? 'do Drive' : 'da pasta'} (outro aparelho, salva ${quando(p.emPasta)}) que não ficou`, d);
+  await criarPonto(`versão do outro aparelho (salva ${quando(p.emPasta)}) que não ficou`, d);
   sincPendente = null; gravarSinc({ base: p.emPasta, sujo: true });
   await gravarBackupAuto(true);
   toast('Ficou o progresso deste aparelho. O do outro ficou em Ajustes → Pontos de restauração.', 6000);
@@ -3119,10 +3125,10 @@ async function sincManterAqui() {
 }
 function alertaSincHtml() {
   const p = sincPendente; if (!p) return '';
-  const la = noDrive() ? 'no Drive' : 'na pasta', da = noDrive() ? 'do Drive' : 'da pasta';
+  const calado = noDrive() && semDrive(), la = calado ? 'no outro aparelho' : noDrive() ? 'no Drive' : 'na pasta', da = calado ? 'do outro aparelho' : noDrive() ? 'do Drive' : 'da pasta';
   const sc = lerSinc(), aqui = sc.sujo || (!baseSinc() && temDadosEstado(state));
   return aqui
-    ? `<div class="alerta erro"><span><strong>Este concurso mudou nos dois aparelhos.</strong> ${la[0].toUpperCase() + la.slice(1)}: salvo ${quando(p.emPasta)}, no outro aparelho. Aqui: salvo ${quando(state._salvoEm)}. Escolha qual fica; o outro vira um ponto de restauração.</span>
+    ? `<div class="alerta erro"><span><strong>Este concurso mudou nos dois aparelhos.</strong> ${la[0].toUpperCase() + la.slice(1)}: salvo ${quando(p.emPasta)}${calado ? '' : ', no outro aparelho'}. Aqui: salvo ${quando(state._salvoEm)}. Escolha qual fica; o outro vira um ponto de restauração.</span>
        <button class="primary" data-action="sincUsarPasta">Usar o ${da} (${horaCurta(p.emPasta)})</button><button data-action="sincManterAqui">Manter o daqui (${horaCurta(state._salvoEm)})</button></div>`
     : `<div class="alerta"><span><strong>Progresso mais novo ${la}.</strong> Este concurso foi estudado em outro aparelho (salvo ${quando(p.emPasta)}). Usar esse progresso aqui? O de agora vira um ponto de restauração.</span>
        <button class="primary" data-action="sincUsarPasta">Usar o ${da}</button><button data-action="sincManterAqui">Manter o deste aparelho</button></div>`;
@@ -3137,13 +3143,18 @@ function renderBackupAuto() {
   const el = $('backup-auto'); if (!el) return;
   const nome = autoHandle && autoHandle.name ? `<code>${esc(autoHandle.name)}</code>` : '';
   const dr = noDrive();
-  const btDrive = driveCli && !dr ? `<p><strong>Conectar ao Google Drive</strong></p>
+  if (dr && semDrive()) {
+    el.innerHTML = alertaSincHtml() || (autoEstado === 'precisaPermissao' ? '<p class="muted">Sincronização pausada.</p><div class="row"><button class="primary" data-action="reativarBackupAuto">Reconectar</button></div>' : '');
+    el.hidden = !el.innerHTML; return;
+  }
+  el.hidden = false;
+  const btDrive = driveCli && !dr && !semDrive() ? `<p><strong>Conectar ao Google Drive</strong></p>
       <p class="muted">Continue no celular de onde parou no computador, e o contrário. O progresso fica no seu próprio Drive, e o Loop só enxerga os arquivos que ele criou. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
       <div class="row"><button class="primary" data-action="conectarDrive">Conectar ao Google Drive</button></div>` : '';
   if (btDrive || dr) carregarGis();
-  const intro = btDrive + `<p><strong>${driveCli ? 'Ou use uma pasta do computador' : 'Sincronizar com uma pasta'}</strong></p>
-      <p class="muted">Escolha uma pasta do Google Drive ou do OneDrive no computador. O Loop guarda ali o progresso de cada concurso e, em outro computador, continua de onde você parou. A pasta também serve de backup.</p>
-      <div class="row"><button${driveCli ? '' : ' class="primary"'} data-action="ligarBackupAuto">Escolher pasta</button></div>`;
+  const intro = btDrive + `<p><strong>${btDrive ? 'Ou use uma pasta do computador' : 'Sincronizar com uma pasta'}</strong></p>
+      <p class="muted">Escolha uma pasta ${semDrive() ? 'sincronizada com a nuvem' : 'do Google Drive ou do OneDrive'} no computador. O Loop guarda ali o progresso de cada concurso e, em outro computador, continua de onde você parou. A pasta também serve de backup.</p>
+      <div class="row"><button${btDrive ? '' : ' class="primary"'} data-action="ligarBackupAuto">Escolher pasta</button></div>`;
   const sc = lerSinc(), extra = [sc.envio ? `Último envio: ${quando(sc.envio)}.` : '', sincNaPasta ? `${dr ? 'No Drive' : 'Na pasta'}: ${pl(sincNaPasta, 'concurso', 'concursos')}.` : ''].filter(Boolean).join(' ');
   el.innerHTML = {
     indisponivel: btDrive || `<p class="muted"><strong>Sincronização por pasta:</strong> este navegador não deixa sites usarem pastas. Funciona no Chrome e no Edge do computador. Aqui, use “Exportar backup” e “Importar backup”.</p>`,
@@ -3444,7 +3455,7 @@ function renderAlertasHoje() {
   const diasBackup = state.ui.ultimoBackup ? Math.floor((Date.now() - state.ui.ultimoBackup) / 86400000) : null;
   $('p-alerta').innerHTML = sincPendente ? alertaSincHtml()
     : autoEstado === 'precisaPermissao' && noDrive()
-    ? `<div class="alerta"><span><strong>Google Drive pausado.</strong> Reconecte antes de estudar, para pegar o progresso mais novo.</span>
+    ? `<div class="alerta"><span><strong>${semDrive() ? 'Sincronização pausada' : 'Google Drive pausado'}.</strong> Reconecte antes de estudar, para pegar o progresso mais novo.</span>
        <button class="primary" data-action="reativarBackupAuto">Reconectar</button></div>`
     : autoEstado === 'precisaPermissao'
     ? `<div class="alerta"><span><strong>Sincronização pausada.</strong> O navegador pede sua autorização depois de reabrir o app.</span>
@@ -3455,7 +3466,7 @@ function renderAlertasHoje() {
     : '';
   $('p-lembrete').innerHTML = $('p-alerta').innerHTML ? '' : autoEstado !== 'ativo' && temDados && (diasBackup === null || diasBackup > 3)
     ? `<div class="alerta"><span>${diasBackup === null ? 'Você ainda não exportou nenhum backup.' : `Seu último backup foi há ${diasBackup} dias.`}</span>
-       <button class="primary" data-action="exportarBackup">Exportar agora</button>${driveCli ? '<button data-action="conectarDrive">Conectar ao Google Drive</button>' : autoEstado === 'desligado' ? '<button data-action="ligarBackupAutoHoje">Sincronizar com uma pasta</button>' : ''}</div>` : '';
+       <button class="primary" data-action="exportarBackup">Exportar agora</button>${driveCli && !semDrive() ? '<button data-action="conectarDrive">Conectar ao Google Drive</button>' : autoEstado === 'desligado' ? '<button data-action="ligarBackupAutoHoje">Sincronizar com uma pasta</button>' : ''}</div>` : '';
   const faltaPacote = topicosSemPacote();
   $('p-aviso-storage').innerHTML = !state.config.configurado ? '' : (!PACOTES.length && !state.materias.some(m => m.topicos.length))
     ? `<div class="alerta"><span><strong>Comece pelo conteúdo:</strong> adicione os pacotes de questões do seu concurso${state.config.modo === 'simples' ? ' (ou ligue o Modo completo em Ajustes para montar as matérias à mão)' : ', ou crie as matérias em Estudar'}.</span><button class="primary" data-action="adicionarPacotesHoje">Adicionar pacotes</button></div>`
