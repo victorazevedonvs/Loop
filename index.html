@@ -3004,15 +3004,19 @@ async function nuvemToken(renovar) { // o login vale 1 hora e é renovado aqui, 
     } finally { nuvemRenova = null; }
   })());
 }
+function projetoDoLogin(x) { // o próprio login diz de qual projeto é: vale mais do que o projectId copiado à mão
+  try { const c = JSON.parse(atob(x.t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return /^[a-z0-9-]{4,40}$/.test(c.aud) ? c.aud : nuvemCfg.p; } catch (e) { return nuvemCfg.p; }
+}
 async function nuvemFetch(caminho, op) { // caminho depois de usuarios/{conta}/concursos; devolve a resposta ou null (não existe)
   for (let vez = 0; ; vez++) {
     const x = await nuvemToken(vez > 0);
     let r;
-    try { r = await fetch(`https://firestore.googleapis.com/v1/projects/${nuvemCfg.p}/databases/(default)/documents/usuarios/${encodeURIComponent(x.uid)}/concursos${caminho}`, Object.assign({}, op, { headers: Object.assign({ Authorization: 'Bearer ' + x.t }, op && op.headers) })); }
+    try { r = await fetch(`https://firestore.googleapis.com/v1/projects/${projetoDoLogin(x)}/databases/(default)/documents/usuarios/${encodeURIComponent(x.uid)}/concursos${caminho}`, Object.assign({}, op, { headers: Object.assign({ Authorization: 'Bearer ' + x.t }, op && op.headers) })); }
     catch (e) { throw new ErroDrive('rede'); }
     if (r.ok) return r;
     if (r.status === 401 && !vez) continue;
-    let m = ''; try { m = JSON.stringify(await r.json()); } catch (e) { /* nada */ }
+    let m = '', dito = ''; try { const j = await r.json(), e0 = (Array.isArray(j) ? j[0] : j) || {}; m = JSON.stringify(j); dito = String((e0.error && e0.error.message) || ''); } catch (e) { /* nada */ }
+    if (/Datastore Mode|MongoDB compat/i.test(m)) throw new ErroDrive('modo');
     if (r.status === 401) throw new ErroDrive('login');
     if (r.status === 404) { if (/database[^"]*does not exist/i.test(m)) throw new ErroDrive('banco'); return null; }
     if (r.status === 409 || /FAILED_PRECONDITION|ALREADY_EXISTS/.test(m)) throw new ErroDrive('mudou');
@@ -3020,7 +3024,7 @@ async function nuvemFetch(caminho, op) { // caminho depois de usuarios/{conta}/c
     if (r.status === 403) throw new ErroDrive('regra');
     if (r.status === 429) throw new ErroDrive('cota');
     if (r.status >= 500) throw new ErroDrive('rede');
-    const er = new ErroDrive('outro'); er.cod = r.status; throw er;
+    const er = new ErroDrive('outro'); er.cod = r.status; er.dito = dito.replace(/projects\/[^\s"]+/g, '…').slice(0, 140); throw er;
   }
 }
 const paraB64 = u => { let t = ''; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(t); };
@@ -3044,7 +3048,9 @@ const NUVEM = { // o resto da sincronização usa pasta, Drive e nuvem do mesmo 
       h: { getFile: async () => ({ text: async () => {
         const r = await nuvemFetch('/' + encodeURIComponent(id) + '?mask.fieldPaths=fmt&mask.fieldPaths=dados'); if (!r) throw new ErroDrive('mudou');
         const g = (await r.json()).fields || {};
-        return descompactar(g.fmt && g.fmt.stringValue, deB64((g.dados && g.dados.bytesValue) || ''));
+        const ps = Object.entries((g.dados && g.dados.mapValue && g.dados.mapValue.fields) || {}).sort((x, y) => +x[0].slice(1) - +y[0].slice(1)).map(x => deB64(x[1].bytesValue || ''));
+        const u = new Uint8Array(ps.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of ps) { u.set(x, i); i += x.length; }
+        return descompactar(g.fmt && g.fmt.stringValue, u);
       } }) } };
   },
   async um(id) { const r = await nuvemFetch('/' + encodeURIComponent(id) + '?' + NUVEM_META), a = r && this._item(await r.json()); return a ? [a] : []; },
@@ -3058,9 +3064,10 @@ const NUVEM = { // o resto da sincronização usa pasta, Drive e nuvem do mesmo 
     return out;
   },
   async salvar(a, nome, texto, m) {
-    const z = await compactar(texto); if (z.u.length > 1000000) throw new ErroDrive('grande');
+    const z = await compactar(texto); if (z.u.length > 950000) throw new ErroDrive('grande');
     const s = v => ({ stringValue: String(v || '') });
-    const corpo = JSON.stringify({ fields: { sid: s(m.id), nome: s(m.nome), cat: s(m.catalogo), disp: s(m.disp), em: { integerValue: String(m.em || 0) }, fmt: s(z.fmt), dados: { bytesValue: paraB64(z.u) } } });
+    const ps = {}; for (let i = 0, n = 0; i < z.u.length; i += 1400, n++) ps['p' + n] = { bytesValue: paraB64(z.u.subarray(i, i + 1400)) }; // o banco limita a 1.500 bytes cada valor indexado
+    const corpo = JSON.stringify({ fields: { sid: s(m.id), nome: s(m.nome), cat: s(m.catalogo), disp: s(m.disp), em: { integerValue: String(m.em || 0) }, fmt: s(z.fmt), dados: { mapValue: { fields: ps } } } });
     const op = { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: corpo };
     if (document.hidden && corpo.length < 60000) op.keepalive = true; // saindo do app: o navegador termina o envio
     await nuvemFetch('/' + encodeURIComponent(m.id) + '?mask.fieldPaths=em&' + (a ? 'currentDocument.updateTime=' + encodeURIComponent(a.ut) : 'currentDocument.exists=false'), op);
@@ -3329,7 +3336,7 @@ async function gravarBackupAuto(forcar) {
     driveAviso = '';
   } catch (e) {
     if (noDrive() && e instanceof ErroDrive && e.tipo !== 'login') { // sem internet ou Drive cheio: continua ligado e tenta depois
-      driveAviso = e.tipo === 'mudou' ? '' : naNuvem() ? { rede: 'Sem conexão agora. O app tenta de novo sozinho.', cota: 'A nuvem chegou ao limite grátis de hoje. O progresso está salvo aqui e é enviado depois.', grande: 'O progresso ficou grande demais para a nuvem. Exporte um backup e avise quem mantém o app.', banco: 'O banco de dados ainda não foi criado no Firebase (Firestore Database).', regra: 'O Firebase recusou o acesso. Confira as regras do Firestore.' }[e.tipo] || `A nuvem recusou${e.cod ? ` (erro ${e.cod})` : ''}. O app tenta de novo mais tarde.`
+      driveAviso = e.tipo === 'mudou' ? '' : naNuvem() ? { rede: 'Sem conexão agora. O app tenta de novo sozinho.', cota: 'A nuvem chegou ao limite grátis de hoje. O progresso está salvo aqui e é enviado depois.', grande: 'O progresso ficou grande demais para a nuvem. Exporte um backup e avise quem mantém o app.', banco: 'O banco de dados ainda não foi criado no Firebase (Firestore Database).', modo: 'O banco foi criado em outro modo. No Firebase, ele precisa ser o Cloud Firestore, edição Standard, modo nativo.', regra: 'O Firebase recusou o acesso. Confira as regras do Firestore.' }[e.tipo] || `A nuvem recusou${e.cod ? ` (erro ${e.cod}${e.dito ? `: ${e.dito}` : ''})` : ''}. O app tenta de novo mais tarde.`
         : { rede: 'Sem conexão com o Google Drive agora. O app tenta de novo sozinho.', cheio: 'Seu Google Drive está cheio. Libere espaço para o progresso voltar a ser enviado.', api: 'A Google Drive API não está ativada no projeto do Google. Ative e espere uns minutos.' }[e.tipo] || `O Google Drive recusou${e.cod ? ` (erro ${e.cod})` : ''}. O app tenta de novo mais tarde.`;
       driveUltimo = Date.now(); autoPendente = e.tipo === 'mudou' ? 'ja' : true;
       if (abaAtual === 'ajustes') renderBackupAuto();
