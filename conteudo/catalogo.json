@@ -1,14 +1,14 @@
 {
  "formato": "loop-catalogo",
  "versao": 1,
- "atualizado": "2026-12-24",
+ "atualizado": "2026-12-25",
  "concursos": [
   {
    "id": "banestes",
    "nome": "Banestes",
    "banca": "FCC",
    "descricao": "Edital, teoria e questões por tópico de Português, Exatas, Atualidades, Conhecimentos Bancários, Vendas, Ética e Informática.",
-   "atualizado": "2026-12-24",
+   "atualizado": "2026-12-25",
    "kb": 10446,
    "pacotes": [
     {
@@ -119,7 +119,7 @@
     {
      "id": "info-provas",
      "nome": "Informática — questões de provas",
-     "edicao": 2,
+     "edicao": 3,
      "arquivo": "conteudo/pacotes/info-provas.json",
      "kb": 94
     },
@@ -179,7 +179,7 @@
    "nome": "PM ES Saúde (Auxiliar de Saúde Bucal)",
    "banca": "IDIB",
    "descricao": "Edital, teoria e questões de Português, Saúde Pública e Saúde Bucal.",
-   "atualizado": "2026-12-24",
+   "atualizado": "2026-12-25",
    "kb": 9259,
    "pacotes": [
     {
@@ -220,7 +220,7 @@
     {
      "id": "asb-temas",
      "nome": "Saúde Bucal — teoria e questões",
-     "edicao": 9,
+     "edicao": 10,
      "arquivo": "conteudo/pacotes/asb-temas.json",
      "kb": 1492
     },
@@ -266,7 +266,7 @@
    "nome": "Concurso SESA (Enfermeiro)",
    "banca": "",
    "descricao": "Edital de 2013 como base (edital anterior). Teoria e questões de Política de Saúde, Enfermagem e Informática, e questões de Português e Raciocínio Lógico.",
-   "atualizado": "2026-12-24",
+   "atualizado": "2026-12-25",
    "kb": 10779,
    "pacotes": [
     {
@@ -356,7 +356,7 @@
     {
      "id": "info-provas",
      "nome": "Informática — questões de provas",
-     "edicao": 2,
+     "edicao": 3,
      "arquivo": "conteudo/pacotes/info-provas.json",
      "kb": 94
     },
@@ -416,13 +416,13 @@
    "nome": "CFO PM",
    "banca": "IDECAN",
    "descricao": "Oficial da Polícia Militar do ES, pelo edital de 2024. Teoria e questões de Português, Raciocínio Lógico, Geografia, História, Informática e Direito.",
-   "atualizado": "2026-12-24",
+   "atualizado": "2026-12-25",
    "kb": 10779,
    "pacotes": [
     {
      "id": "cfo-pmes-edital",
      "nome": "CFO PM: edital 001/2024",
-     "edicao": 6,
+     "edicao": 7,
      "arquivo": "conteudo/pacotes/cfo-pmes-edital.json",
      "kb": 116
     },
@@ -492,7 +492,7 @@
     {
      "id": "info-provas",
      "nome": "Informática — questões de provas",
-     "edicao": 2,
+     "edicao": 3,
      "arquivo": "conteudo/pacotes/info-provas.json",
      "kb": 94
     },
