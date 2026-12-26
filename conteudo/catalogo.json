@@ -1,22 +1,22 @@
 {
  "formato": "loop-catalogo",
  "versao": 1,
- "atualizado": "2026-12-25",
+ "atualizado": "2026-12-26",
  "concursos": [
   {
    "id": "banestes",
    "nome": "Banestes",
    "banca": "FCC",
-   "descricao": "Edital, teoria e questões por tópico de Português, Exatas, Atualidades, Conhecimentos Bancários, Vendas, Ética e Informática.",
-   "atualizado": "2026-12-25",
-   "kb": 10446,
+   "descricao": "Edital, teoria e questões por tópico de Português, Matemática e Raciocínio Lógico, Matemática Financeira, Probabilidade e Estatística, Atualidades, Conhecimentos Bancários, Vendas, Ética e Informática.",
+   "atualizado": "2026-12-26",
+   "kb": 10508,
    "pacotes": [
     {
      "id": "banestes-edital",
      "nome": "Conteúdo programático",
-     "edicao": 4,
+     "edicao": 6,
      "arquivo": "conteudo/pacotes/banestes-edital.json",
-     "kb": 11
+     "kb": 14
     },
     {
      "id": "port-temas",
@@ -63,44 +63,44 @@
     {
      "id": "port-teoria",
      "nome": "Português — teoria e questões",
-     "edicao": 4,
+     "edicao": 6,
      "arquivo": "conteudo/pacotes/port-teoria.json",
-     "kb": 347
+     "kb": 361
     },
     {
      "id": "exatas-teoria",
      "nome": "Exatas — teoria e questões",
-     "edicao": 3,
+     "edicao": 4,
      "arquivo": "conteudo/pacotes/exatas-teoria.json",
-     "kb": 97
+     "kb": 125
     },
     {
      "id": "cb-teoria",
      "nome": "Conhecimentos Bancários — teoria e questões",
-     "edicao": 6,
+     "edicao": 7,
      "arquivo": "conteudo/pacotes/cb-teoria.json",
-     "kb": 251
+     "kb": 257
     },
     {
      "id": "vendas-teoria",
      "nome": "Vendas — teoria e questões",
-     "edicao": 5,
+     "edicao": 6,
      "arquivo": "conteudo/pacotes/vendas-teoria.json",
-     "kb": 250
+     "kb": 253
     },
     {
      "id": "info-teoria",
      "nome": "Informática — teoria e questões",
-     "edicao": 5,
+     "edicao": 7,
      "arquivo": "conteudo/pacotes/info-teoria.json",
-     "kb": 272
+     "kb": 276
     },
     {
      "id": "etica-teoria",
      "nome": "Ética — teoria e questões",
-     "edicao": 3,
+     "edicao": 4,
      "arquivo": "conteudo/pacotes/etica-teoria.json",
-     "kb": 104
+     "kb": 108
     },
     {
      "id": "port-provas",
@@ -179,13 +179,13 @@
    "nome": "PM ES Saúde (Auxiliar de Saúde Bucal)",
    "banca": "IDIB",
    "descricao": "Edital, teoria e questões de Português, Saúde Pública e Saúde Bucal.",
-   "atualizado": "2026-12-25",
-   "kb": 9259,
+   "atualizado": "2026-12-26",
+   "kb": 9273,
    "pacotes": [
     {
      "id": "pmes-edital",
      "nome": "Conteúdo programático",
-     "edicao": 6,
+     "edicao": 7,
      "arquivo": "conteudo/pacotes/pmes-edital.json",
      "kb": 9
     },
@@ -206,9 +206,9 @@
     {
      "id": "port-teoria",
      "nome": "Português — teoria e questões",
-     "edicao": 4,
+     "edicao": 6,
      "arquivo": "conteudo/pacotes/port-teoria.json",
-     "kb": 347
+     "kb": 361
     },
     {
      "id": "sus-temas",
@@ -266,15 +266,15 @@
    "nome": "Concurso SESA (Enfermeiro)",
    "banca": "",
    "descricao": "Edital de 2013 como base (edital anterior). Teoria e questões de Política de Saúde, Enfermagem e Informática, e questões de Português e Raciocínio Lógico.",
-   "atualizado": "2026-12-25",
-   "kb": 10779,
+   "atualizado": "2026-12-26",
+   "kb": 10826,
    "pacotes": [
     {
      "id": "sesa-edital",
      "nome": "Conteúdo programático (edital anterior, de 2013)",
-     "edicao": 6,
+     "edicao": 7,
      "arquivo": "conteudo/pacotes/sesa-edital.json",
-     "kb": 11
+     "kb": 12
     },
     {
      "id": "port-temas",
@@ -307,23 +307,23 @@
     {
      "id": "port-teoria",
      "nome": "Português — teoria e questões",
-     "edicao": 4,
+     "edicao": 6,
      "arquivo": "conteudo/pacotes/port-teoria.json",
-     "kb": 347
+     "kb": 361
     },
     {
      "id": "exatas-teoria",
      "nome": "Exatas — teoria e questões",
-     "edicao": 3,
+     "edicao": 4,
      "arquivo": "conteudo/pacotes/exatas-teoria.json",
-     "kb": 97
+     "kb": 125
     },
     {
      "id": "info-teoria",
      "nome": "Informática — teoria e questões",
-     "edicao": 5,
+     "edicao": 7,
      "arquivo": "conteudo/pacotes/info-teoria.json",
-     "kb": 272
+     "kb": 276
     },
     {
      "id": "sus-temas",
@@ -416,15 +416,15 @@
    "nome": "CFO PM",
    "banca": "IDECAN",
    "descricao": "Oficial da Polícia Militar do ES, pelo edital de 2024. Teoria e questões de Português, Raciocínio Lógico, Geografia, História, Informática e Direito.",
-   "atualizado": "2026-12-25",
-   "kb": 10779,
+   "atualizado": "2026-12-26",
+   "kb": 10899,
    "pacotes": [
     {
      "id": "cfo-pmes-edital",
      "nome": "CFO PM: edital 001/2024",
-     "edicao": 7,
+     "edicao": 8,
      "arquivo": "conteudo/pacotes/cfo-pmes-edital.json",
-     "kb": 116
+     "kb": 190
     },
     {
      "id": "port-temas",
@@ -457,23 +457,23 @@
     {
      "id": "port-teoria",
      "nome": "Português — teoria e questões",
-     "edicao": 4,
+     "edicao": 6,
      "arquivo": "conteudo/pacotes/port-teoria.json",
-     "kb": 347
+     "kb": 361
     },
     {
      "id": "exatas-teoria",
      "nome": "Exatas — teoria e questões",
-     "edicao": 3,
+     "edicao": 4,
      "arquivo": "conteudo/pacotes/exatas-teoria.json",
-     "kb": 97
+     "kb": 125
     },
     {
      "id": "info-teoria",
      "nome": "Informática — teoria e questões",
-     "edicao": 5,
+     "edicao": 7,
      "arquivo": "conteudo/pacotes/info-teoria.json",
-     "kb": 272
+     "kb": 276
     },
     {
      "id": "port-provas",

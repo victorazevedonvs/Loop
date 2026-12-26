@@ -1691,6 +1691,44 @@ const PRE_PADRAO = {
   // Vendas
   'vendas-c2': ['vendas-c1'], 'vendas-c4': ['vendas-c3'], 'vendas-c5': ['vendas-c4'], 'vendas-c7': ['vendas-c5']
 };
+/* O mesmo assunto pode ser dividido de jeitos diferentes em cada edital. A questão tem um código só, então a resposta vale
+   em todos os concursos; o que muda é em qual tópico ela aparece:
+   - "topicosQ" no pacote comum {questão: [códigos]}: tópicos mais específicos dela. Se o edital deste concurso tem um deles, a questão vai para lá;
+   - "juntas" no pacote do edital {tópico: [códigos]}: tópicos específicos que este edital cobra dentro de um tópico maior;
+   - "parteDe" no tópico do edital: a teoria do tópico maior, estudada em outro concurso, também conta aqui. */
+let PARTE_DE = {};
+function repartirBanco(pacotes) {
+  const meus = new Set(), juntas = {}, tb = {}; PARTE_DE = {};
+  pacotes.forEach(p => { if (p.comum) Object.assign(tb, p.topicosQ || {}); });
+  GUIAS.forEach(g => { if (!g._comum) g.topicos.forEach(t => { if (t.banco) { meus.add(t.banco); if (Array.isArray(t.parteDe)) PARTE_DE[t.banco] = t.parteDe; } }); });
+  const eras = new Set(GUIAS.flatMap(g => g._comum ? [] : g.topicos.filter(t => t.era && t.era !== t.banco).map(t => t.era))); // código antigo de um tópico que está mudando agora
+  if (state && Array.isArray(state.materias)) state.materias.forEach(m => m.topicos.forEach(t => { if (t.banco && !eras.has(t.banco)) meus.add(t.banco); }));
+  pacotes.forEach(p => { if (!p.comum) Object.entries(p.juntas || {}).forEach(([k, l]) => { juntas[k] = [...new Set((juntas[k] || []).concat(l))]; }); });
+  const por = (cod, qs, guia) => {
+    const b = BANCO[cod] || (BANCO[cod] = { guia, questoes: [] }), ids = new Set(b.questoes.map(q => q.id));
+    qs.forEach(q => { if (!ids.has(q.id)) { ids.add(q.id); b.questoes.push(q); } });
+  };
+  const vai = [];
+  Object.entries(BANCO).forEach(([cod, b]) => {
+    b.questoes = b.questoes.filter(q => { const f = (tb[q.id] || []).find(x => x !== cod && meus.has(x)); if (f) vai.push([f, q, b.guia]); return !f; });
+  });
+  vai.forEach(([f, q, guia]) => por(f, [q], guia));
+  const usados = new Set();
+  Object.entries(juntas).forEach(([k, l]) => { if (meus.has(k)) l.forEach(x => { if (!meus.has(x) && BANCO[x]) { por(k, BANCO[x].questoes, BANCO[x].guia); usados.add(x); } }); });
+  usados.forEach(x => { delete BANCO[x]; });
+}
+// Questão que mudou de tópico leva junto as respostas e os erros: o histórico passa para o tópico certo da mesma matéria.
+function realocarRespostas() {
+  let n = 0;
+  state.materias.forEach(m => {
+    const dono = {}, tem = {};
+    m.topicos.forEach(t => { if (!t.banco || !BANCO[t.banco]) return; const s = tem[t.id] = new Set(); (BANCO[t.banco].todas || BANCO[t.banco].questoes).forEach(q => { s.add(q.id); if (!dono[q.id]) dono[q.id] = t.id; }); });
+    const novo = (tp, q) => q && tem[tp] && !tem[tp].has(q) && dono[q] ? dono[q] : null;
+    state.eventos.forEach(e => { const d = e.q && novo(e.tp, e.q); if (d) { e.tp = d; n++; } });
+    state.erros.forEach(e => { const d = e.qid && novo(e.topicoId, e.qid); if (d) { e.topicoId = d; n++; } });
+  });
+  return n;
+}
 const PRE_PACOTE = {}; // pacotes podem trazer "pre": [ids de banco] em cada tópico
 function montarConteudo(pacotes) {
   pacotes.sort((a, b) => (a.instalado || 0) - (b.instalado || 0));
@@ -1727,6 +1765,7 @@ function montarConteudo(pacotes) {
       t.questoes.forEach(q => { if (!ids.has(q.id)) b.questoes.push(q); });
     });
   });
+  repartirBanco(pacotes);
   TOTAL_QUESTOES_GUIAS = Object.values(BANCO).reduce((a, b) => a + b.questoes.length, 0);
   _indiceQ = null; _mapaErros = null;
   FORA_PROVAS = []; SEM_INC = new Set(); PROVAS_DE = {}; BANCA_EDITAL = ''; MINIMO_MATERIA = 0;
@@ -3518,6 +3557,48 @@ function ligarBancoComum(g) {
   });
   return mudou;
 }
+// "divide" no guia: a matéria antiga vira a primeira da lista e os tópicos das outras saem dela, levando respostas, erros, cartões e plano.
+function dividirMateria(g) {
+  const acha = n => state.materias.find(m => normTxt(m.nome) === normTxt(n)), velha = acha(g.divide);
+  if (!velha || !(g.materias || []).length) return;
+  const base = acha(g.materias[0].nome) || velha, foi = {}, dest = {};
+  base.nome = g.materias[0].nome;
+  let ant = base;
+  g.materias.forEach(c => {
+    let m = acha(c.nome);
+    if (!m) { m = { id: uid(), nome: c.nome, questoes: 0, peso: 1, topicos: [] }; state.materias.splice(state.materias.indexOf(ant) + 1, 0, m); }
+    m.questoes = c.questoes; m.peso = c.peso; delete m.pesoManual; ant = dest[normTxt(c.nome)] = m;
+  });
+  g.topicos.forEach(gt => {
+    const m = dest[normTxt(gt.materia)], de = gt.banco && state.materias.find(x => x.topicos.some(t => t.banco === gt.banco));
+    if (!m || !de || de === m) return;
+    const t = de.topicos.splice(de.topicos.findIndex(x => x.banco === gt.banco), 1)[0];
+    m.topicos.push(t); foi[t.id] = m.id;
+  });
+  if (velha !== base) { velha.topicos.forEach(t => { base.topicos.push(t); foi[t.id] = base.id; }); state.materias.splice(state.materias.indexOf(velha), 1); }
+  // blocos já registrados: cada um vai para a matéria das questões que tinha; o que não dá para saber fica na primeira
+  const evs = state.eventos.filter(e => e.k === 'q' && e.m === velha.id).sort((a, b) => a.t - b.t), novos = [], outra = {};
+  let i = 0;
+  state.registros.filter(r => r.auto && r.materiaId === velha.id).sort((a, b) => a.ts - b.ts).forEach(r => {
+    let j = i; while (j < evs.length && evs[j].t <= r.ts + 1000) j++;
+    const l = evs.slice(Math.max(i, j - r.questoes), j); i = j;
+    if (l.length !== r.questoes || l.reduce((a, e) => a + (e.ok ? 1 : 0), 0) !== r.acertos) return;
+    const por = {}; l.forEach(e => { const k = foi[e.tp] || base.id; (por[k] = por[k] || []).push(e); });
+    Object.entries(por).forEach(([k, x], n) => {
+      const y = n ? Object.assign({}, r, { id: uid() }) : r;
+      y.materiaId = k; y.questoes = x.length; y.acertos = x.filter(e => e.ok).length;
+      if (n) { novos.push(y); outra[r.id + '|' + k] = y.id; }
+    });
+  });
+  state.registros.push(...novos); if (novos.length) state.registros.sort((a, b) => a.ts - b.ts);
+  const vai = (o, km, kt) => { if (foi[o[kt]]) o[km] = foi[o[kt]]; else if (o[km] === velha.id) o[km] = base.id; };
+  state.registros.forEach(r => { if (r.materiaId === velha.id) r.materiaId = base.id; });
+  state.erros.forEach(e => { vai(e, 'materiaId', 'topicoId'); e.registroId = outra[e.registroId + '|' + e.materiaId] || e.registroId; });
+  state.cartoes.forEach(c => vai(c, 'materiaId', 'topicoId'));
+  state.eventos.forEach(e => vai(e, 'm', 'tp'));
+  Object.values(state.plano.dias).forEach(d => (d.blocos || []).forEach(b => vai(b, 'm', 'tp')));
+  ['ultimaMateria', 'guiaMateria'].forEach(k => { if (state.ui[k] === velha.id) state.ui[k] = base.id; });
+}
 function instalarGuias() {
   const novos = [];
   // anotações que são só a cópia do texto do guia deixam de ser guardadas: o texto vem direto do pacote
@@ -3545,6 +3626,7 @@ function instalarGuias() {
   GUIAS.forEach(g => {
     if (g._comum) return; // banco comum: liga depois que os tópicos do edital existem (não entra em guiasInstalados)
     if (state.guiasInstalados.includes(g.id)) return;
+    if (g.divide) dividirMateria(g);
     (g.materias || []).forEach(cfg => {
       if (cfg.questoes === 0 && !state.materias.some(x => x.nome.trim().toLowerCase() === cfg.nome.toLowerCase())) return; // fora da prova: não cria
       const m = acharOuCriarMateria(cfg.nome, cfg.questoes);
@@ -3555,6 +3637,7 @@ function instalarGuias() {
     g.topicos.forEach(gt => {
       const m = acharOuCriarMateria(gt.materia || g.materia, g.materiaQuestoes);
       let t = m.topicos.find(x => x.nome.trim().toLowerCase() === gt.nome.toLowerCase());
+      if (!t && gt.era) { t = m.topicos.find(x => x.banco === gt.era); if (t) t.nome = gt.nome; } // mesmo tópico, com nome (e código) novo: o progresso continua nele
       if (!t) {
         t = { id: uid(), nome: gt.nome, status: 0, notas: '', link: '' };
         // "substitui": tópicos do edital que este capítulo cobre. Os que você não mexeu
@@ -3582,6 +3665,7 @@ function instalarGuias() {
   });
   aplicarCfg();
   GUIAS.forEach(g => { if (g._comum && ligarBancoComum(g)) ligou = true; });
+  if (realocarRespostas()) ligou = true;
   if ((ligou || mudouCfg) && !novos.length) salvar();
   if (novos.length) {
     salvar();
@@ -3940,7 +4024,7 @@ function editarMateria(el) {
   const m = getMateria(el.dataset.mid); if (!m) return;
   const nome = prompt('Nome da matéria:', m.nome); if (nome === null) return;
   const q = prompt('Nº de questões na prova:', m.questoes); if (q === null) return;
-  const ps = prompt('Peso por questão (Conhecimentos Gerais = 1; Específicos = 1,5; Exatas = 1,25):', String(m.peso || 1).replace('.', ','));
+  const ps = prompt('Peso por questão (ex.: Conhecimentos Gerais = 1; Específicos = 1,5):', String(m.peso || 1).replace('.', ','));
   if (ps === null) return;
   const n = parseInt(q, 10), peso = parseFloat(ps.replace(',', '.'));
   if (!nome.trim() || !(n >= 0) || !(peso > 0)) return toast('Valores inválidos');
@@ -5767,10 +5851,15 @@ function eventosPorTopico() {
   // tópicos com o mesmo código em outros concursos deste navegador: os contatos com a teoria se somam
   if (OUTROS.lista.length) {
     const porBanco = {}; state.materias.forEach(m => m.topicos.forEach(t => { if (t.banco) (porBanco[t.banco] = porBanco[t.banco] || []).push(t.id); }));
-    const probO = problemasOutros(), mudou = new Set();
+    const probO = problemasOutros(), mudou = new Set(), _dono = {}, parte = {};
+    state.materias.forEach(m => m.topicos.forEach(t => {
+      if (t.banco && BANCO[t.banco]) BANCO[t.banco].questoes.forEach(q => { if (!_dono[q.id]) _dono[q.id] = t.id; });
+      (PARTE_DE[t.banco] || []).forEach(k => (parte[k] = parte[k] || []).push(t.id));
+    }));
     OUTROS.lista.forEach(o => o.tev.forEach(e => {
       if (e.q && (pq[e.q] || probO[e.q])) return;
-      (porBanco[e.b] || []).forEach(id => { (por[id] = por[id] || []).push(Object.assign({ tp: id }, e)); mudou.add(id); });
+      const dq = e.q && _dono[e.q], alvo = dq ? [dq] : (porBanco[e.b] || []).concat(e.k === 'teo' ? parte[e.b] || [] : []); // a resposta conta no tópico em que a questão está aqui
+      alvo.forEach(id => { (por[id] = por[id] || []).push(Object.assign({ tp: id }, e)); mudou.add(id); });
     }));
     mudou.forEach(id => por[id].sort((a, b) => a.t - b.t));
   }
