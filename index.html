@@ -1051,7 +1051,7 @@
 
     <div class="card">
       <h3>Backup e sincronização</h3>
-      <p class="muted" style="margin-top:0">Os dados ficam neste navegador. Com a sincronização ligada, ficam também <span class="so-completo">no seu Google Drive ou na pasta que você escolher</span><span class="so-simples">disponíveis nos seus outros aparelhos</span>.</p>
+      <p class="muted" style="margin-top:0">Os dados ficam neste navegador. Com a sincronização ligada, ficam também <span class="so-completo">na sua conta (ou na pasta que você escolher)</span><span class="so-simples">disponíveis nos seus outros aparelhos</span>.</p>
       <div class="row">
         <button data-action="exportarBackup"><svg class="ic" aria-hidden="true"><use href="#i-baixar"/></svg>Exportar backup (.json)</button>
         <button data-action="importarBackup"><svg class="ic" aria-hidden="true"><use href="#i-subir"/></svg>Importar backup</button>
@@ -2581,7 +2581,7 @@ async function renderPastaSede() {
   if (!h) {
     const alvo = await lerAlvoSinc(); let completo = !SEDE || !SEDE.concursos.length; // aparelho novo, ou alguém que usa o modo completo
     for (const c of completo ? [] : SEDE.concursos) { const d = await lerEstadoDe(c.chave); if (d && d.config && d.config.modo === 'completo') { completo = true; break; } }
-    if (alvo ? alvo.drive : completo && await carregarCfgDrive()) botaoDriveSede(gen, !!alvo, completo);
+    if (alvo ? alvo.drive : completo && (await carregarCfgNuvem() || driveCli)) botaoDriveSede(gen, !!alvo, completo);
   }
   if (!h || !SEDE) return;
   const la = h.drive ? 'sincronizado' : 'na pasta';
@@ -2605,9 +2605,9 @@ async function renderPastaSede() {
 function botaoDriveSede(gen, volta, completo) { // celular novo: conectar antes de instalar qualquer concurso
   const grade = document.querySelector('#sede-corpo > .sede-grade'); if (gen !== SEDE_UI.gen || !grade || document.getElementById('sede-drive')) return;
   carregarGis();
-  grade.insertAdjacentHTML('afterend', `<section class="card" id="sede-drive"><h3>${volta ? (completo ? 'Google Drive pausado' : 'Sincronização pausada') : 'Já usa o Loop em outro aparelho?'}</h3>
-    <p class="muted">${volta ? 'Reconecte para ver os concursos dos seus outros aparelhos.' : 'Conecte o Google Drive para continuar de onde parou. O progresso fica no seu próprio Drive. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a>'}</p>
-    <div class="row"><button data-sede="conectarDrive">${volta ? 'Reconectar' : 'Conectar ao Google Drive'}</button></div></section>`);
+  grade.insertAdjacentHTML('afterend', `<section class="card" id="sede-drive"><h3>${volta ? (completo && !nuvemCfg ? 'Google Drive pausado' : 'Sincronização pausada') : 'Já usa o Loop em outro aparelho?'}</h3>
+    <p class="muted">${volta ? 'Reconecte para ver os concursos dos seus outros aparelhos.' : (nuvemCfg ? 'Entre com a mesma conta Google para continuar de onde parou.' : 'Conecte o Google Drive para continuar de onde parou. O progresso fica no seu próprio Drive.') + ' <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a>'}</p>
+    <div class="row"><button data-sede="conectarDrive">${nuvemCfg ? 'Entrar com o Google' : volta ? 'Reconectar' : 'Conectar ao Google Drive'}</button></div></section>`);
 }
 let CATALOGO_SEDE;
 async function renderCatalogoSede() {
@@ -2685,8 +2685,9 @@ async function acaoSede(acao, id, el) {
     gravarSede(SEDE); U.excluindo = null; U.msg = `“${c.nome}” foi excluído. O backup dele foi baixado.`;
   }
   else if (acao === 'conectarDrive') {
-    if (await driveLogin()) { await idbBackup('put', { drive: true }, CHAVE_PASTA); U.msg = 'Conectado ao Google Drive. Os concursos que estão lá aparecem abaixo.'; await enviarOutrosDrive(); }
-    else U.msg = driveAviso || 'Não conectou ao Google Drive.';
+    const nv = !!await carregarCfgNuvem();
+    if (await (nv ? nuvemLogin() : driveLogin())) { await idbBackup('put', { drive: true, nuvem: nv }, CHAVE_PASTA); U.msg = (nv ? 'Pronto.' : 'Conectado ao Google Drive.') + ' Os concursos que estão lá aparecem abaixo.'; await enviarOutrosDrive(); }
+    else U.msg = driveAviso || 'Não conectou. Tente de novo.';
   }
   else if (acao === 'ocultarDaPasta') { SEDE.ignorados = (SEDE.ignorados || []).concat(id); gravarSede(SEDE); U.msg = 'Esse concurso não aparece mais aqui. O arquivo dele continua guardado.'; }
   else if (acao === 'abrirDaPasta') {
@@ -2864,25 +2865,29 @@ function carregarGis() { // biblioteca de login do Google: só é baixada por qu
     document.head.appendChild(e);
   }));
 }
-async function driveLogin() { // abre a janela do Google; devolve true se autorizou
-  if (!driveCli) return false;
-  if (navigator.onLine === false) { driveAviso = 'Sem internet. Conecte o aparelho e tente de novo.'; return false; }
-  if (!(await carregarGis())) { driveAviso = 'Não deu para abrir o login do Google. Confira a internet ou o bloqueador de anúncios.'; return false; }
+async function pedirGoogle(cli, escopo) { // abre a janela do Google; devolve a autorização ou null (o motivo fica em driveAviso)
+  if (navigator.onLine === false) { driveAviso = 'Sem internet. Conecte o aparelho e tente de novo.'; return null; }
+  if (!(await carregarGis())) { driveAviso = 'Não deu para abrir o login do Google. Confira a internet ou o bloqueador de anúncios.'; return null; }
   driveAviso = '';
   return new Promise(res => {
     try {
       google.accounts.oauth2.initTokenClient({
-        client_id: driveCli, scope: DRIVE_ESCOPO, prompt: '',
+        client_id: cli, scope: escopo, prompt: '',
         callback: r => {
-          if (!r || r.error || !r.access_token) { driveAviso = 'O Google não autorizou. Tente de novo.'; return res(false); }
-          if (!String(r.scope || '').split(' ').includes(DRIVE_ESCOPO)) { driveAviso = 'Faltou marcar a permissão do Google Drive. Conecte de novo e marque a caixinha.'; return res(false); }
-          try { localStorage.setItem(DRIVE_TOK_KEY, JSON.stringify({ t: r.access_token, exp: Date.now() + (Number(r.expires_in || 3600) - 120) * 1000, cli: driveCli })); } catch (e) { /* nada */ }
-          res(true);
+          if (!r || r.error || !r.access_token) { driveAviso = 'O Google não autorizou. Tente de novo.'; return res(null); }
+          res(r);
         },
-        error_callback: e => { driveAviso = e && e.type === 'popup_failed_to_open' ? 'O navegador bloqueou a janela do Google. Libere as janelas deste site e tente de novo.' : 'A janela do Google foi fechada antes de terminar.'; res(false); },
+        error_callback: e => { driveAviso = e && e.type === 'popup_failed_to_open' ? 'O navegador bloqueou a janela do Google. Libere as janelas deste site e tente de novo.' : 'A janela do Google foi fechada antes de terminar.'; res(null); },
       }).requestAccessToken();
-    } catch (e) { driveAviso = 'Não deu para abrir o login do Google.'; res(false); }
+    } catch (e) { driveAviso = 'Não deu para abrir o login do Google.'; res(null); }
   });
+}
+async function driveLogin() {
+  if (!driveCli) return false;
+  const r = await pedirGoogle(driveCli, DRIVE_ESCOPO); if (!r) return false;
+  if (!String(r.scope || '').split(' ').includes(DRIVE_ESCOPO)) { driveAviso = 'Faltou marcar a permissão do Google Drive. Conecte de novo e marque a caixinha.'; return false; }
+  try { localStorage.setItem(DRIVE_TOK_KEY, JSON.stringify({ t: r.access_token, exp: Date.now() + (Number(r.expires_in || 3600) - 120) * 1000, cli: driveCli })); } catch (e) { /* nada */ }
+  return true;
 }
 class ErroDrive extends Error { constructor(tipo) { super(tipo); this.tipo = tipo; } } // login | rede | cheio | outro
 async function driveFetch(url, op) {
@@ -2938,10 +2943,149 @@ const DRIVE = { // imita a pasta: o resto da sincronização usa os dois do mesm
     }
   },
 };
-async function lerAlvoSinc() { // a pasta ou o Drive escolhido neste navegador
+/* ---------- Nuvem (Firebase): entra uma vez e não precisa reconectar ----------
+   Mesmo papel do Drive, com o login guardado no aparelho e renovado sozinho. Cada pessoa só lê e grava o que está em
+   usuarios/{conta}/concursos/{concurso} (regra do banco, no console do Firebase). O progresso vai compactado, um documento
+   por concurso; "em" e "disp" dizem quem gravou por último, e a gravação só passa se ninguém gravou no meio do caminho.
+   Os códigos do projeto (não são senha) ficam em conteudo/nuvem.json; sem eles, tudo continua com o Google Drive.
+   Fala direto com a API do Google, sem carregar a biblioteca do Firebase. */
+const NUVEM_CFG_URL = 'conteudo/nuvem.json', NUVEM_CFG_KEY = BASE_KEY + '_nuvem_cfg', NUVEM_SES_KEY = BASE_KEY + '_nuvem_ses';
+let nuvemCfg = null, nuvemCfgP = null, nuvemRenova = null; // cfg: {p: projeto, k: chave, c: cliente do login}
+try { nuvemCfg = JSON.parse(localStorage.getItem(NUVEM_CFG_KEY) || 'null'); } catch (e) { /* nada */ }
+function carregarCfgNuvem() {
+  return nuvemCfgP || (nuvemCfgP = (async () => {
+    await carregarCfgDrive();
+    if (!/^https?:$/.test(location.protocol)) { nuvemCfg = null; return null; }
+    try {
+      const r = await fetch(NUVEM_CFG_URL, { cache: 'no-store' });
+      if (r.ok || r.status === 404) {
+        const t = r.ok ? await r.text() : '', le = n => ((new RegExp('["\']?\\b' + n + '\\b["\']?\\s*:\\s*["\']([^"\']*)["\']').exec(t) || [])[1] || '').trim(); // aceita o trecho como o Firebase mostra
+        const p = le('projectId'), k = le('apiKey'), c = le('cliente') || driveCli;
+        nuvemCfg = /^[a-z0-9-]{4,40}$/.test(p) && /^[\w-]{20,}$/.test(k) && /\.apps\.googleusercontent\.com$/.test(c) ? { p, k, c } : null;
+        localStorage.setItem(NUVEM_CFG_KEY, JSON.stringify(nuvemCfg));
+      }
+    } catch (e) { /* sem internet: valem os códigos guardados */ }
+    return nuvemCfg;
+  })());
+}
+function nuvemSessao() { try { const x = JSON.parse(localStorage.getItem(NUVEM_SES_KEY) || 'null'); return x && nuvemCfg && x.p === nuvemCfg.p && x.rt && x.uid ? x : null; } catch (e) { return null; } }
+function guardarSessao(x) { try { if (x) localStorage.setItem(NUVEM_SES_KEY, JSON.stringify(x)); else localStorage.removeItem(NUVEM_SES_KEY); } catch (e) { /* nada */ } }
+async function nuvemLogin() {
+  if (!nuvemCfg) return false;
+  const g = await pedirGoogle(nuvemCfg.c, 'openid email profile'); if (!g) return false;
+  let r, j = {};
+  try {
+    r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=' + encodeURIComponent(nuvemCfg.k), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ postBody: 'access_token=' + encodeURIComponent(g.access_token) + '&providerId=google.com', requestUri: 'http://localhost', returnSecureToken: true }) });
+    j = await r.json();
+  } catch (e) { driveAviso = 'Sem conexão para entrar agora. Tente de novo.'; return false; }
+  if (!r.ok || !j.idToken || !j.refreshToken) {
+    const m = String((j.error && j.error.message) || '');
+    driveAviso = /OPERATION_NOT_ALLOWED|CONFIGURATION_NOT_FOUND/.test(m) ? 'O login com Google ainda não foi ativado no Firebase (Authentication).'
+      : /API key|API_KEY/i.test(m) ? 'O código apiKey do arquivo nuvem.json não foi aceito. Confira se copiou inteiro.'
+      : /USER_DISABLED/.test(m) ? 'Esta conta foi desativada.' : `Não deu para entrar${m ? ': ' + m.slice(0, 90) : ''}.`;
+    return false;
+  }
+  guardarSessao({ p: nuvemCfg.p, uid: j.localId, email: j.email || '', rt: j.refreshToken, t: j.idToken, exp: Date.now() + (Number(j.expiresIn || 3600) - 120) * 1000 });
+  return true;
+}
+async function nuvemToken(renovar) { // o login vale 1 hora e é renovado aqui, sem aparecer nada
+  const x = nuvemSessao(); if (!x) throw new ErroDrive('login');
+  if (!renovar && x.exp > Date.now()) return x;
+  return nuvemRenova || (nuvemRenova = (async () => {
+    try {
+      let r;
+      try { r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(nuvemCfg.k), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(x.rt) }); }
+      catch (e) { throw new ErroDrive('rede'); }
+      let j = {}; try { j = await r.json(); } catch (e) { /* nada */ }
+      if (r.ok && j.id_token) { const n = Object.assign({}, x, { t: j.id_token, rt: j.refresh_token || x.rt, exp: Date.now() + (Number(j.expires_in || 3600) - 120) * 1000 }); guardarSessao(n); return n; }
+      if (/TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN|MISSING_REFRESH_TOKEN/.test(JSON.stringify(j))) { guardarSessao(null); throw new ErroDrive('login'); }
+      throw new ErroDrive('rede');
+    } finally { nuvemRenova = null; }
+  })());
+}
+async function nuvemFetch(caminho, op) { // caminho depois de usuarios/{conta}/concursos; devolve a resposta ou null (não existe)
+  for (let vez = 0; ; vez++) {
+    const x = await nuvemToken(vez > 0);
+    let r;
+    try { r = await fetch(`https://firestore.googleapis.com/v1/projects/${nuvemCfg.p}/databases/(default)/documents/usuarios/${encodeURIComponent(x.uid)}/concursos${caminho}`, Object.assign({}, op, { headers: Object.assign({ Authorization: 'Bearer ' + x.t }, op && op.headers) })); }
+    catch (e) { throw new ErroDrive('rede'); }
+    if (r.ok) return r;
+    if (r.status === 401 && !vez) continue;
+    let m = ''; try { m = JSON.stringify(await r.json()); } catch (e) { /* nada */ }
+    if (r.status === 401) throw new ErroDrive('login');
+    if (r.status === 404) { if (/database[^"]*does not exist/i.test(m)) throw new ErroDrive('banco'); return null; }
+    if (r.status === 409 || /FAILED_PRECONDITION|ALREADY_EXISTS/.test(m)) throw new ErroDrive('mudou');
+    if (/SERVICE_DISABLED|has not been used/i.test(m)) throw new ErroDrive('banco');
+    if (r.status === 403) throw new ErroDrive('regra');
+    if (r.status === 429) throw new ErroDrive('cota');
+    if (r.status >= 500) throw new ErroDrive('rede');
+    const er = new ErroDrive('outro'); er.cod = r.status; throw er;
+  }
+}
+const paraB64 = u => { let t = ''; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(t); };
+const deB64 = b => { const t = atob(b), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; };
+async function compactar(txt) {
+  const u = new TextEncoder().encode(txt);
+  if (typeof CompressionStream === 'undefined') return { fmt: 'txt', u };
+  return { fmt: 'gz', u: new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()) };
+}
+async function descompactar(fmt, u) {
+  if (fmt !== 'gz') return new TextDecoder().decode(u);
+  return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+const NUVEM_META = ['sid', 'nome', 'cat', 'disp', 'em'].map(c => 'mask.fieldPaths=' + c).join('&');
+const NUVEM = { // o resto da sincronização usa pasta, Drive e nuvem do mesmo jeito
+  drive: true, nuvem: true, name: 'nuvem',
+  _item(doc) {
+    const f = doc.fields || {}, v = c => (f[c] && (f[c].stringValue || f[c].integerValue)) || '', id = v('sid');
+    if (!id) return null;
+    return { nome: v('nome'), id, ut: doc.updateTime, meta: { id, nome: v('nome'), catalogo: v('cat') || null, disp: v('disp'), em: Number(v('em')) || 0 },
+      h: { getFile: async () => ({ text: async () => {
+        const r = await nuvemFetch('/' + encodeURIComponent(id) + '?mask.fieldPaths=fmt&mask.fieldPaths=dados'); if (!r) throw new ErroDrive('mudou');
+        const g = (await r.json()).fields || {};
+        return descompactar(g.fmt && g.fmt.stringValue, deB64((g.dados && g.dados.bytesValue) || ''));
+      } }) } };
+  },
+  async um(id) { const r = await nuvemFetch('/' + encodeURIComponent(id) + '?' + NUVEM_META), a = r && this._item(await r.json()); return a ? [a] : []; },
+  async lista() {
+    const out = []; let pag = '';
+    do {
+      const r = await nuvemFetch('?pageSize=100&' + NUVEM_META + (pag ? '&pageToken=' + encodeURIComponent(pag) : '')), j = r ? await r.json() : {};
+      for (const d of j.documents || []) { const a = this._item(d); if (a) out.push(a); }
+      pag = j.nextPageToken || '';
+    } while (pag);
+    return out;
+  },
+  async salvar(a, nome, texto, m) {
+    const z = await compactar(texto); if (z.u.length > 1000000) throw new ErroDrive('grande');
+    const s = v => ({ stringValue: String(v || '') });
+    const corpo = JSON.stringify({ fields: { sid: s(m.id), nome: s(m.nome), cat: s(m.catalogo), disp: s(m.disp), em: { integerValue: String(m.em || 0) }, fmt: s(z.fmt), dados: { bytesValue: paraB64(z.u) } } });
+    const op = { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: corpo };
+    if (document.hidden && corpo.length < 60000) op.keepalive = true; // saindo do app: o navegador termina o envio
+    await nuvemFetch('/' + encodeURIComponent(m.id) + '?mask.fieldPaths=em&' + (a ? 'currentDocument.updateTime=' + encodeURIComponent(a.ut) : 'currentDocument.exists=false'), op);
+  },
+};
+async function apagarNuvem() {
+  if (!naNuvem() || !nuvemSessao()) return;
+  if (!confirm('Apagar da nuvem o progresso de todos os seus concursos e a sua conta no Loop? O que está neste aparelho continua aqui. Os outros aparelhos param de sincronizar.')) return;
+  try {
+    for (const a of await NUVEM.lista()) await nuvemFetch('/' + encodeURIComponent(a.id), { method: 'DELETE' });
+    const x = await nuvemToken(true);
+    await fetch('https://identitytoolkit.googleapis.com/v1/accounts:delete?key=' + encodeURIComponent(nuvemCfg.k), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: x.t }) });
+  } catch (e) { return toast('Não deu para apagar tudo agora. Confira a internet e tente de novo.', 6000); }
+  await encerrarSinc(); toast('Apagado da nuvem. A sincronização foi desligada neste aparelho.', 6000);
+}
+const naNuvem = () => !!(autoHandle && autoHandle.nuvem);
+function contemTudo(a, b) { // tudo o que foi estudado em b também está em a?
+  const ch = e => [e.t, e.k, e.q || e.id || e.tp || ''].join('|'), ids = l => new Set((l || []).map(x => x.id)), ev = new Set((a.eventos || []).map(ch)), rg = ids(a.registros), er = ids(a.erros), h = a.historicoQ || {};
+  return (b.eventos || []).every(e => ev.has(ch(e))) && (b.registros || []).every(x => rg.has(x.id)) && (b.erros || []).every(x => er.has(x.id))
+    && Object.entries(b.historicoQ || {}).every(([k, v]) => h[k] && (h[k].vistas || 0) >= (v.vistas || 0));
+}
+async function lerAlvoSinc() { // a pasta, o Drive ou a nuvem deste navegador
   const h = await idbBackup('get', null, CHAVE_PASTA);
   if (!h || !h.drive) return h;
-  await carregarCfgDrive(); return DRIVE;
+  await carregarCfgNuvem(); return h.nuvem ? NUVEM : DRIVE;
 }
 const noDrive = () => !!(autoHandle && autoHandle.drive);
 const temEstudo = d => !!(d && ((d.registros || []).length || (d.eventos || []).length || (d.erros || []).length || Object.keys(d.historicoQ || {}).length));
@@ -2956,13 +3100,14 @@ async function trocarSozinho(conectando) {
   if (!conectando && abaAtual !== 'hoje') return false; // nunca troca no meio de uma sessão, leitura ou ajuste
   if (state.sprint && state.sprint.status === 'rodando') return false;
   const igual = !!baseSinc() && (!sc.sujo || sc.estudo === marcaEstudo(state));
-  if (temEstudo(state) && !igual) return false;
-  await sincUsarPasta(true);
+  const contido = !igual && temEstudo(state) && !baseSinc() && contemTudo(p.dados, state); // aparelho que acabou de entrar: tudo o que há aqui já está lá
+  if (temEstudo(state) && !igual && !contido) return false;
+  await sincUsarPasta(true, contido);
   return true;
 }
 async function enviarOutrosDrive() { // os outros concursos deste aparelho também vão, sem precisar abrir cada um
   try {
-    const h = await lerAlvoSinc(); if (!h || !h.drive || !driveToken() || !SEDE) return;
+    const h = await lerAlvoSinc(); if (!h || !h.drive || !(await permissaoArquivo(h, false)) || !SEDE) return;
     const arqs = await h.lista();
     for (const c of SEDE.concursos) {
       if (c === CONCURSO || (CONCURSO && c.id === CONCURSO.id) || c.arquivado) continue;
@@ -2971,12 +3116,12 @@ async function enviarOutrosDrive() { // os outros concursos deste aparelho tamb�
       const usados = new Set(SEDE.concursos.filter(x => x !== c).map(sincIdDe));
       const a = arqs.find(x => x.id === sincIdDe(c)) || arqs.find(x => !usados.has(x.id) && ((c.catalogo && x.meta.catalogo === c.catalogo) || normTxt(x.meta.nome) === normTxt(c.nome)));
       if (a && a.id !== sincIdDe(c)) { c.sinc = a.id; gravarSede(SEDE); }
-      const sc = lerSinc(c.chave), noDr = sc.alvo === 'drive', base = noDr ? sc.base || 0 : 0;
+      const sc = lerSinc(c.chave), noDr = sc.alvo === alvoSinc(h), base = noDr ? sc.base || 0 : 0;
       if (a && a.meta.disp !== dispositivo() && a.meta.em !== base) continue; // o outro aparelho tem coisa nova: resolve ao abrir o concurso
       if (a && noDr && !sc.sujo) continue;
       const em = d._salvoEm || 1, m = { id: sincIdDe(c), nome: c.nome, catalogo: c.catalogo || null, disp: dispositivo(), em };
       await h.salvar(a, nomeArqSinc(c), JSON.stringify(Object.assign({}, d, { _salvoEm: em, _sinc: m })), m);
-      gravarSincDe(c.chave, { alvo: 'drive', base: em, sujo: false, envio: Date.now(), estudo: marcaEstudo(d) });
+      gravarSincDe(c.chave, { alvo: alvoSinc(h), base: em, sujo: false, envio: Date.now(), estudo: marcaEstudo(d) });
     }
   } catch (e) { /* tenta de novo na próxima abertura */ }
 }
@@ -2985,24 +3130,27 @@ function renderStatusDrive() { // linha discreta na tela Hoje: mostra se já foi
   const el = $('p-drive'); if (!el) return;
   if (semDrive() || !noDrive() || autoEstado !== 'ativo' || sincPendente) { el.innerHTML = ''; return; }
   const sc = lerSinc();
-  el.innerHTML = `<p class="muted" style="margin:.2rem 0 .8rem"><small>${driveAviso ? esc(driveAviso) : sc.sujo ? 'Google Drive: há mudanças para enviar.' : sc.envio ? `Google Drive: sincronizado, ${quando(sc.envio)}.` : 'Google Drive: conectado.'} <button class="link-discreto" data-action="salvarBackupAgora">Sincronizar agora</button></small></p>`;
+  el.innerHTML = `<p class="muted" style="margin:.2rem 0 .8rem"><small>${driveAviso ? esc(driveAviso) : naNuvem() ? (sc.sujo ? 'Sincronização: há mudanças para enviar.' : sc.envio ? `Sincronizado, ${quando(sc.envio)}.` : 'Sincronização ligada.') : sc.sujo ? 'Google Drive: há mudanças para enviar.' : sc.envio ? `Google Drive: sincronizado, ${quando(sc.envio)}.` : 'Google Drive: conectado.'} <button class="link-discreto" data-action="salvarBackupAgora">Sincronizar agora</button></small></p>`;
 }
 setInterval(() => { // com a tela aberta, vê se o outro aparelho enviou algo
   if (noDrive() && autoEstado === 'ativo' && !document.hidden && !sincPendente && !autoTimer && !autoGravando && navigator.onLine !== false) gravarBackupAuto();
 }, 45000);
 async function conectarDrive() {
-  if (!(await driveLogin())) { toast(driveAviso || 'Não conectou ao Google Drive.', 6000); return; }
-  autoHandle = DRIVE; autoEstado = 'ativo'; sincPendente = null; driveUltimo = 0;
-  await idbBackup('put', { drive: true }, CHAVE_PASTA); await idbBackup('del'); sincLegado = null;
+  const nv = !!nuvemCfg, era = noDrive() && !naNuvem();
+  if (!(await (nv ? nuvemLogin() : driveLogin()))) { toast(driveAviso || 'Não conectou. Tente de novo.', 6000); return; }
+  if (nv && era) driveEsquecer();
+  autoHandle = nv ? NUVEM : DRIVE; autoEstado = 'ativo'; sincPendente = null; driveUltimo = 0;
+  await idbBackup('put', { drive: true, nuvem: nv }, CHAVE_PASTA); await idbBackup('del'); sincLegado = null;
   await gravarBackupAuto();
   enviarOutrosDrive();
   if (await trocarSozinho(true)) return;
   if (sincPendente) { mostrarAba('hoje'); toast('Conectado. Os dois aparelhos têm estudo: escolha qual fica.', 6000); return; }
-  toast(sincPendente ? 'Conectado. Há progresso no Drive: veja o aviso.' : autoEstado === 'ativo' && !driveAviso ? 'Conectado ao Google Drive' : driveAviso || 'Conectado, mas ainda não deu para enviar.', 5000);
+  toast(sincPendente ? 'Conectado. Há progresso do outro aparelho: veja o aviso.' : autoEstado === 'ativo' && !driveAviso ? (nv ? 'Pronto: sincronização ligada neste aparelho' : 'Conectado ao Google Drive') : driveAviso || 'Conectado, mas ainda não deu para enviar.', 5000);
   render();
 }
 
 async function permissaoArquivo(h, pedir) {
+  if (h && h.nuvem) return !!nuvemSessao() || (!!pedir && await nuvemLogin());
   if (h && h.drive) return !!driveToken() || (!!pedir && await driveLogin());
   try {
     const o = { mode: 'readwrite' };
@@ -3021,7 +3169,7 @@ function gravarSincDe(ch, v) {
   if (v.sujo === false && ch === STORAGE_KEY) _sujoCache = null;
   try { localStorage.setItem(SINC_KEY, JSON.stringify(m)); } catch (e) { /* nada */ }
 }
-const alvoSinc = h => ((h || autoHandle || {}).drive ? 'drive' : 'pasta');
+const alvoSinc = h => { h = h || autoHandle || {}; return h.nuvem ? 'nuvem:' + ((nuvemSessao() || {}).uid || '') : h.drive ? 'drive' : 'pasta'; };
 const gravarSinc = v => gravarSincDe(STORAGE_KEY, 'base' in v ? Object.assign({ alvo: alvoSinc() }, v) : v);
 const outroAlvo = () => (lerSinc().alvo || 'pasta') !== alvoSinc(); // trocou de pasta para Drive (ou o contrário) depois do último envio
 const baseSinc = () => outroAlvo() ? 0 : lerSinc().base || 0;
@@ -3072,18 +3220,18 @@ async function acharArquivoDoConcurso(arqs) {
 }
 async function iniciarBackupAuto() {
   const h = await lerAlvoSinc(), ant = await idbBackup('get');
-  if (!h || h.drive) await carregarCfgDrive();
-  else carregarCfgDrive().then(() => { if (driveCli && abaAtual === 'ajustes') renderBackupAuto(); }); // já usa pasta: oferece o Drive também
+  if (!h || h.drive) await carregarCfgNuvem();
+  else carregarCfgNuvem().then(() => { if ((driveCli || nuvemCfg) && abaAtual === 'ajustes') renderBackupAuto(); }); // já usa pasta: oferece o Drive também
   if (!autoSuportado() && !(h && h.drive)) { autoEstado = 'indisponivel'; if (abaAtual === 'hoje' || abaAtual === 'ajustes') render(); return; }
   if (!h) {
     sincLegado = ant && ant.name ? ant.name : null; autoEstado = 'desligado';
-    if ((sincLegado || driveCli) && (abaAtual === 'hoje' || abaAtual === 'ajustes')) render();
+    if ((sincLegado || driveCli || nuvemCfg) && (abaAtual === 'hoje' || abaAtual === 'ajustes')) render();
     return;
   }
   if (ant) idbBackup('del'); // sobra do backup automático antigo deste concurso
   autoHandle = h;
   autoEstado = (await permissaoArquivo(h, false)) ? 'ativo' : 'precisaPermissao';
-  if (h.drive) carregarGis(); // deixa o login pronto para o toque em Reconectar
+  if (h.drive && !(h.nuvem && nuvemSessao())) carregarGis(); // deixa o login pronto para o toque em Reconectar
   { const sc = lerSinc(); if (h.drive && baseSinc() && !sc.sujo) gravarSinc({ estudo: marcaEstudo(state) }); } // ponto de comparação: o que está aqui já é o que está no Drive
   if (autoEstado === 'ativo') { await gravarBackupAuto(); if (h.drive) enviarOutrosDrive(); }
   if (abaAtual === 'hoje' || abaAtual === 'ajustes') render();
@@ -3094,7 +3242,7 @@ async function ligarBackupAuto() {
   try { h = await window.showDirectoryPicker({ id: 'loop-sinc', mode: 'readwrite' }); }
   catch (e) { if (!e || e.name !== 'AbortError') toast('Não foi possível usar essa pasta'); return; }
   if (!(await permissaoArquivo(h, true))) return toast('O navegador não autorizou gravar nessa pasta.');
-  if (noDrive()) driveEsquecer();
+  if (naNuvem()) guardarSessao(null); else if (noDrive()) driveEsquecer();
   autoHandle = h; autoEstado = 'ativo'; sincPendente = null;
   const ok = await idbBackup('put', h, CHAVE_PASTA);
   await idbBackup('del'); sincLegado = null; // o arquivo do backup antigo deixa de ser usado (continua onde está)
@@ -3110,17 +3258,20 @@ async function reativarBackupAuto() {
 }
 async function desligarBackupAuto() {
   const dr = noDrive();
-  if (!confirm(`Desligar a sincronização? Vale para todos os concursos deste navegador. Os arquivos que já estão ${dr ? 'no seu Google Drive' : 'na pasta'} continuam lá.`)) return;
-  if (dr) driveEsquecer();
+  if (!confirm(`Desligar a sincronização? Vale para todos os concursos deste navegador. ${naNuvem() ? 'O que já está na nuvem continua lá.' : `Os arquivos que já estão ${dr ? 'no seu Google Drive' : 'na pasta'} continuam lá.`}`)) return;
+  await encerrarSinc(); toast('Sincronização desligada');
+}
+async function encerrarSinc() {
+  if (naNuvem()) guardarSessao(null); else if (noDrive()) driveEsquecer();
   await idbBackup('del', null, CHAVE_PASTA); autoHandle = null; sincPendente = null; autoEstado = autoSuportado() ? 'desligado' : 'indisponivel';
-  clearTimeout(autoTimer); toast('Sincronização desligada'); render();
+  clearTimeout(autoTimer); autoTimer = null; driveAviso = ''; render();
 }
 function agendarBackupAuto(ms) {
   if (autoEstado !== 'ativo' || sincPendente) return;
   if (noDrive()) { // no Drive cada envio usa internet: junta as mudanças
     if (autoTimer && !ms) return;
     clearTimeout(autoTimer);
-    autoTimer = setTimeout(gravarBackupAuto, ms || Math.max(15000, driveUltimo + driveIntervalo() - Date.now()));
+    autoTimer = setTimeout(gravarBackupAuto, ms || Math.max(naNuvem() ? 5000 : 15000, driveUltimo + (naNuvem() ? 30000 : driveIntervalo()) - Date.now()));
     return;
   }
   clearTimeout(autoTimer);
@@ -3133,20 +3284,26 @@ async function gravarBackupAuto(forcar) {
   if (autoGravando) { autoPendente = true; return; }
   autoGravando = true;
   try {
-    const arqs = await arquivosDaPasta(autoHandle), id0 = sincIdDe(CONCURSO);
+    const soEste = autoHandle.um && baseSinc(), arqs = soEste ? await autoHandle.um(sincIdDe(CONCURSO)) : await arquivosDaPasta(autoHandle), id0 = sincIdDe(CONCURSO);
     const a = await acharArquivoDoConcurso(arqs), id = sincIdDe(CONCURSO);
     let d = a && !a.meta && (a.dados || await lerArquivoSinc(a)); const m = a && a.meta ? a.meta : d && d._sinc, sc = lerSinc();
-    sincNaPasta = new Set(arqs.map(x => x.id)).size;
+    if (!soEste) sincNaPasta = new Set(arqs.map(x => x.id)).size;
     const emLa = (d && d._salvoEm) || (m && m.em) || 0;
+    let venceu = false;
     if (m && m.disp !== dispositivo() && emLa !== baseSinc()) {
       if (!d) { // no Drive o progresso só é baixado quando é mais novo
         const txt = await (await a.h.getFile()).text();
         try { d = JSON.parse(txt); } catch (e) { d = null; }
         if (!d || !d.config || !Array.isArray(d.materias)) throw new ErroDrive('outro');
       }
+      if (autoHandle.nuvem && !baseSinc() && temEstudo(state) && contemTudo(state, d)) { // tudo o que está lá já está aqui: vale o daqui
+        const lx = Object.assign({}, d); delete lx._sinc; if (temEstudo(d)) await criarPonto('versão do outro aparelho, já contida nesta', lx); venceu = true;
+      }
+    }
+    if (m && m.disp !== dispositivo() && emLa !== baseSinc() && !venceu) {
       sincPendente = { dados: d, emPasta: emLa };
       if (!(await trocarSozinho(false)) && (abaAtual === 'hoje' || abaAtual === 'ajustes')) render();
-    } else if (temDadosEstado(state) && (forcar === true || sc.sujo || !a || id !== id0 || outroAlvo())) { // concurso vazio não vai para a pasta
+    } else if (temDadosEstado(state) && (forcar === true || sc.sujo || !a || id !== id0 || outroAlvo() || venceu)) { // concurso vazio não vai para a pasta
       salvarGuiaPendente();
       const agora = Date.now(), nome = nomeArqSinc(CONCURSO);
       const antesBk = state.ui.ultimoBackup;
@@ -3156,7 +3313,7 @@ async function gravarBackupAuto(forcar) {
       if (autoHandle.drive) {
         const txt = JSON.stringify(Object.assign({}, state, { _sinc: ms }));
         try { await autoHandle.salvar(a, nome, txt, ms); } catch (e) { state.ui.ultimoBackup = antesBk; gravarSinc({ sujo: true }); throw e; }
-        driveUltimo = agora; driveTam = txt.length; sincNaPasta = new Set(arqs.map(x => x.id).concat(id)).size;
+        driveUltimo = agora; driveTam = txt.length; if (!soEste) sincNaPasta = new Set(arqs.map(x => x.id).concat(id)).size;
         gravarSinc({ base: emEnvio, sujo: state._salvoEm !== emEnvio, envio: agora, estudo: marcaEstudo(state) }); // respondeu durante o envio? vai no próximo
         if (state._salvoEm !== emEnvio) autoPendente = true;
       } else {
@@ -3172,29 +3329,30 @@ async function gravarBackupAuto(forcar) {
     driveAviso = '';
   } catch (e) {
     if (noDrive() && e instanceof ErroDrive && e.tipo !== 'login') { // sem internet ou Drive cheio: continua ligado e tenta depois
-      driveAviso = { rede: 'Sem conexão com o Google Drive agora. O app tenta de novo sozinho.', cheio: 'Seu Google Drive está cheio. Libere espaço para o progresso voltar a ser enviado.', api: 'A Google Drive API não está ativada no projeto do Google. Ative e espere uns minutos.' }[e.tipo] || `O Google Drive recusou${e.cod ? ` (erro ${e.cod})` : ''}. O app tenta de novo mais tarde.`;
-      driveUltimo = Date.now(); autoPendente = true;
+      driveAviso = e.tipo === 'mudou' ? '' : naNuvem() ? { rede: 'Sem conexão agora. O app tenta de novo sozinho.', cota: 'A nuvem chegou ao limite grátis de hoje. O progresso está salvo aqui e é enviado depois.', grande: 'O progresso ficou grande demais para a nuvem. Exporte um backup e avise quem mantém o app.', banco: 'O banco de dados ainda não foi criado no Firebase (Firestore Database).', regra: 'O Firebase recusou o acesso. Confira as regras do Firestore.' }[e.tipo] || `A nuvem recusou${e.cod ? ` (erro ${e.cod})` : ''}. O app tenta de novo mais tarde.`
+        : { rede: 'Sem conexão com o Google Drive agora. O app tenta de novo sozinho.', cheio: 'Seu Google Drive está cheio. Libere espaço para o progresso voltar a ser enviado.', api: 'A Google Drive API não está ativada no projeto do Google. Ative e espere uns minutos.' }[e.tipo] || `O Google Drive recusou${e.cod ? ` (erro ${e.cod})` : ''}. O app tenta de novo mais tarde.`;
+      driveUltimo = Date.now(); autoPendente = e.tipo === 'mudou' ? 'ja' : true;
       if (abaAtual === 'ajustes') renderBackupAuto();
     } else {
       autoEstado = 'precisaPermissao';
-      if (noDrive()) toast((semDrive() ? 'A sincronização pausou.' : 'O Google Drive pausou.') + ' Seu progresso está salvo neste aparelho; toque em Reconectar na tela Hoje quando puder.', 6000);
+      if (noDrive()) toast((semDrive() || naNuvem() ? 'A sincronização pausou.' : 'O Google Drive pausou.') + ' Seu progresso está salvo neste aparelho; toque em ' + (naNuvem() ? 'Entrar' : 'Reconectar') + ' na tela Hoje quando puder.', 6000);
       if (abaAtual === 'hoje' || abaAtual === 'ajustes') render();
     }
   }
   autoGravando = false;
   if (abaAtual === 'hoje') renderStatusDrive();
-  if (autoPendente) { autoPendente = false; agendarBackupAuto(noDrive() ? 0 : 2000); }
+  if (autoPendente) { const ja = autoPendente === 'ja'; autoPendente = false; agendarBackupAuto(ja ? 1500 : noDrive() ? 0 : 2000); }
 }
 async function salvarBackupAgora() {
   if (autoEstado !== 'ativo') return;
   if (sincPendente) return toast('Antes, escolha qual versão fica (aviso acima).');
   await gravarBackupAuto(true);
-  toast(sincPendente ? `Há progresso mais novo ${noDrive() ? 'no Drive' : 'na pasta'}: veja o aviso.` : autoEstado !== 'ativo' ? 'A sincronização pausou. Toque em Reconectar.' : (noDrive() && driveAviso) || 'Sincronizado', 4000);
+  toast(sincPendente ? `Há progresso mais novo ${naNuvem() ? 'do outro aparelho' : noDrive() ? 'no Drive' : 'na pasta'}: veja o aviso.` : autoEstado !== 'ativo' ? 'A sincronização pausou: veja o aviso na tela Hoje.' : (noDrive() && driveAviso) || 'Sincronizado', 4000);
 }
-async function sincUsarPasta(sozinho) {
+async function sincUsarPasta(sozinho, comPonto) {
   sozinho = sozinho === true;
   const p = sincPendente; if (!p) return;
-  if (!sozinho) await criarPonto('antes de usar o progresso do outro aparelho');
+  if (!sozinho || comPonto === true) await criarPonto('antes de usar o progresso do outro aparelho');
   pararTick();
   const d = Object.assign({}, p.dados); delete d._sinc;
   sincPendente = null;
@@ -3216,7 +3374,7 @@ async function sincManterAqui() {
 }
 function alertaSincHtml() {
   const p = sincPendente; if (!p) return '';
-  const calado = noDrive() && semDrive(), la = calado ? 'no outro aparelho' : noDrive() ? 'no Drive' : 'na pasta', da = calado ? 'do outro aparelho' : noDrive() ? 'do Drive' : 'da pasta';
+  const calado = noDrive() && (semDrive() || naNuvem()), la = calado ? 'no outro aparelho' : noDrive() ? 'no Drive' : 'na pasta', da = calado ? 'do outro aparelho' : noDrive() ? 'do Drive' : 'da pasta';
   const sc = lerSinc(), aqui = sc.sujo || (!baseSinc() && temDadosEstado(state));
   return aqui
     ? `<div class="alerta erro"><span><strong>Este concurso mudou nos dois aparelhos.</strong> ${la[0].toUpperCase() + la.slice(1)}: salvo ${quando(p.emPasta)}${calado ? '' : ', no outro aparelho'}. Aqui: salvo ${quando(state._salvoEm)}. Escolha qual fica; o outro vira um ponto de restauração.</span>
@@ -3233,31 +3391,41 @@ window.addEventListener('online', () => { if (noDrive() && autoEstado === 'ativo
 function renderBackupAuto() {
   const el = $('backup-auto'); if (!el) return;
   const nome = autoHandle && autoHandle.name ? `<code>${esc(autoHandle.name)}</code>` : '';
-  const dr = noDrive();
+  const dr = noDrive(), nv = naNuvem(), oferta = nuvemCfg ? !nv : driveCli && !dr; // oferta: o melhor caminho que este aparelho ainda não usa
   if (dr && semDrive()) {
-    el.innerHTML = alertaSincHtml() || (autoEstado === 'precisaPermissao' ? '<p class="muted">Sincronização pausada.</p><div class="row"><button class="primary" data-action="reativarBackupAuto">Reconectar</button></div>' : '');
+    el.innerHTML = alertaSincHtml() || (oferta ? '<p class="muted">Agora dá para sincronizar sem reconectar: basta entrar uma vez em cada aparelho.</p><div class="row"><button class="primary" data-action="conectarDrive">Ativar</button></div>' : '') || (autoEstado === 'precisaPermissao' ? `<p class="muted">Sincronização pausada.</p><div class="row"><button class="primary" data-action="reativarBackupAuto">${nv ? 'Entrar' : 'Reconectar'}</button></div>` : '');
     el.hidden = !el.innerHTML; return;
   }
   el.hidden = false;
-  const btDrive = driveCli && !dr && !semDrive() ? `<p><strong>Conectar ao Google Drive</strong></p>
+  const btDrive = !oferta || semDrive() ? '' : nuvemCfg ? `<p><strong>${dr ? 'Sincronizar sem reconectar' : 'Sincronizar entre aparelhos'}</strong></p>
+      <p class="muted">Entre uma vez em cada aparelho e continue de onde parou. ${dr ? 'Substitui o Google Drive, que pede para reconectar.' : ''} O progresso fica guardado na sua conta do Loop, e só você tem acesso pelo app. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
+      <div class="row"><button class="primary" data-action="conectarDrive">Entrar com o Google</button></div>` : `<p><strong>Conectar ao Google Drive</strong></p>
       <p class="muted">Continue no celular de onde parou no computador, e o contrário. O progresso fica no seu próprio Drive, e o Loop só enxerga os arquivos que ele criou. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
-      <div class="row"><button class="primary" data-action="conectarDrive">Conectar ao Google Drive</button></div>` : '';
-  if (btDrive || dr) carregarGis();
+      <div class="row"><button class="primary" data-action="conectarDrive">Conectar ao Google Drive</button></div>`;
+  if (btDrive || (dr && !(nv && nuvemSessao()))) carregarGis();
   const intro = btDrive + `<p><strong>${btDrive ? 'Ou use uma pasta do computador' : 'Sincronizar com uma pasta'}</strong></p>
       <p class="muted">Escolha uma pasta ${semDrive() ? 'sincronizada com a nuvem' : 'do Google Drive ou do OneDrive'} no computador. O Loop guarda ali o progresso de cada concurso e, em outro computador, continua de onde você parou. A pasta também serve de backup.</p>
       <div class="row"><button${btDrive ? '' : ' class="primary"'} data-action="ligarBackupAuto">Escolher pasta</button></div>`;
-  const sc = lerSinc(), extra = [sc.envio ? `Último envio: ${quando(sc.envio)}.` : '', sincNaPasta ? `${dr ? 'No Drive' : 'Na pasta'}: ${pl(sincNaPasta, 'concurso', 'concursos')}.` : ''].filter(Boolean).join(' ');
+  const sc = lerSinc(), extra = [sc.envio ? `Último envio: ${quando(sc.envio)}.` : '', sincNaPasta ? `${nv ? 'Na nuvem' : dr ? 'No Drive' : 'Na pasta'}: ${pl(sincNaPasta, 'concurso', 'concursos')}.` : ''].filter(Boolean).join(' ');
   el.innerHTML = {
     indisponivel: btDrive || `<p class="muted"><strong>Sincronização por pasta:</strong> este navegador não deixa sites usarem pastas. Funciona no Chrome e no Edge do computador. Aqui, use “Exportar backup” e “Importar backup”.</p>`,
     desligado: (sincLegado ? `<div class="alerta" style="margin:.4rem 0 .6rem"><span>O backup automático agora é <strong>sincronização por pasta</strong>. Escolha a pasta onde está o arquivo <code>${esc(sincLegado)}</code> (ou outra) para o app continuar salvando sozinho.</span></div>` : '') + intro,
-    ativo: dr ? `${alertaSincHtml()}<p><strong>Google Drive: conectado</strong></p>
+    ativo: nv ? `${alertaSincHtml()}<p><strong>Sincronização: ligada</strong>${(nuvemSessao() || {}).email ? ` · ${esc(nuvemSessao().email)}` : ''}</p>
+      ${driveAviso ? `<div class="alerta" style="margin:.4rem 0 .6rem"><span>${esc(driveAviso)}</span></div>` : ''}
+      <p class="muted">Salva sozinha enquanto você estuda e ao sair do app, sem precisar reconectar.${extra ? ' ' + extra : ''} Vale para todos os seus concursos. Use um aparelho de cada vez.</p>
+      <div class="row"><button data-action="salvarBackupAgora">Sincronizar agora</button><button class="mini" data-action="desligarBackupAuto">Sair</button></div>
+      <p class="muted"><small><a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a> · <button class="link-discreto" data-action="apagarNuvem">Apagar meus dados da nuvem</button></small></p>`
+      : dr ? `${btDrive}${alertaSincHtml()}<p><strong>Google Drive: conectado</strong></p>
       ${driveAviso ? `<div class="alerta" style="margin:.4rem 0 .6rem"><span>${esc(driveAviso)}</span></div>` : ''}
       <p class="muted">Salva sozinho enquanto você estuda e ao sair do app, e confere o Drive com o app aberto.${extra ? ' ' + extra : ''} Vale para todos os seus concursos. Use um aparelho de cada vez.</p>
       <div class="row"><button data-action="salvarBackupAgora">Sincronizar agora</button><button class="mini" data-action="desligarBackupAuto">Desconectar</button></div>
       <p class="muted"><small>Pasta no Drive: ${esc(DRIVE.name)}. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></small></p>` : `${btDrive}${alertaSincHtml()}<p><strong>Sincronização: ligada</strong>${nome ? ` · pasta ${nome}` : ''}</p>
       <p class="muted">Salva sozinha a cada mudança e confere a pasta quando você abre o app.${extra ? ' ' + extra : ''} A pasta vale para todos os seus concursos.</p>
       <div class="row"><button data-action="salvarBackupAgora">Sincronizar agora</button><button data-action="ligarBackupAuto">Trocar pasta</button><button class="mini" data-action="desligarBackupAuto">Desligar</button></div>`,
-    precisaPermissao: dr ? `<p><strong>Google Drive: pausado.</strong></p>
+    precisaPermissao: nv ? `<p><strong>Sincronização pausada.</strong></p>
+      <p class="muted">Entre de novo para continuar. O que você estudar até lá fica salvo neste aparelho.</p>
+      <div class="row"><button class="primary" data-action="reativarBackupAuto">Entrar com o Google</button><button class="mini" data-action="desligarBackupAuto">Desligar</button></div>`
+      : dr ? `${btDrive}<p><strong>Google Drive: pausado.</strong></p>
       <p class="muted">O Google pede para confirmar de tempos em tempos. O que você estudar até lá fica salvo neste aparelho.</p>
       <div class="row"><button class="primary" data-action="reativarBackupAuto">Reconectar</button><button class="mini" data-action="desligarBackupAuto">Desconectar</button></div>` : `${btDrive}<p><strong>Sincronização: pausada.</strong></p>
       <p class="muted">Depois de reabrir o app, o navegador pede autorização para usar a pasta ${nome || ''} de novo. Até lá, nada é enviado nem recebido.</p>
@@ -3544,9 +3712,12 @@ function renderAlertasHoje() {
   const temDados = state.registros.length || state.erros.length || Object.keys(state.historicoQ).length;
   const diasBackup = state.ui.ultimoBackup ? Math.floor((Date.now() - state.ui.ultimoBackup) / 86400000) : null;
   $('p-alerta').innerHTML = sincPendente ? alertaSincHtml()
+    : nuvemCfg && noDrive() && !naNuvem()
+    ? `<div class="alerta"><span><strong>Sincronização sem reconectar.</strong> Entre uma vez em cada aparelho, e o app cuida do resto.</span>
+       <button class="primary" data-action="conectarDrive">Ativar</button></div>`
     : autoEstado === 'precisaPermissao' && noDrive()
-    ? `<div class="alerta"><span><strong>${semDrive() ? 'Sincronização pausada' : 'Google Drive pausado'}.</strong> Reconecte antes de estudar, para pegar o progresso mais novo.</span>
-       <button class="primary" data-action="reativarBackupAuto">Reconectar</button></div>`
+    ? `<div class="alerta"><span><strong>${semDrive() || naNuvem() ? 'Sincronização pausada' : 'Google Drive pausado'}.</strong> ${naNuvem() ? 'Entre de novo' : 'Reconecte'} antes de estudar, para pegar o progresso mais novo.</span>
+       <button class="primary" data-action="reativarBackupAuto">${naNuvem() ? 'Entrar' : 'Reconectar'}</button></div>`
     : autoEstado === 'precisaPermissao'
     ? `<div class="alerta"><span><strong>Sincronização pausada.</strong> O navegador pede sua autorização depois de reabrir o app.</span>
        <button class="primary" data-action="reativarBackupAuto">Reativar</button></div>`
@@ -3556,7 +3727,7 @@ function renderAlertasHoje() {
     : '';
   $('p-lembrete').innerHTML = $('p-alerta').innerHTML ? '' : autoEstado !== 'ativo' && temDados && (diasBackup === null || diasBackup > 3)
     ? `<div class="alerta"><span>${diasBackup === null ? 'Você ainda não exportou nenhum backup.' : `Seu último backup foi há ${diasBackup} dias.`}</span>
-       <button class="primary" data-action="exportarBackup">Exportar agora</button>${driveCli && !semDrive() ? '<button data-action="conectarDrive">Conectar ao Google Drive</button>' : autoEstado === 'desligado' ? '<button data-action="ligarBackupAutoHoje">Sincronizar com uma pasta</button>' : ''}</div>` : '';
+       <button class="primary" data-action="exportarBackup">Exportar agora</button>${(driveCli || nuvemCfg) && !semDrive() ? `<button data-action="conectarDrive">${nuvemCfg ? 'Sincronizar entre aparelhos' : 'Conectar ao Google Drive'}</button>` : autoEstado === 'desligado' ? '<button data-action="ligarBackupAutoHoje">Sincronizar com uma pasta</button>' : ''}</div>` : '';
   const faltaPacote = topicosSemPacote();
   $('p-aviso-storage').innerHTML = !state.config.configurado ? '' : (!PACOTES.length && !state.materias.some(m => m.topicos.length))
     ? `<div class="alerta"><span><strong>Comece pelo conteúdo:</strong> adicione os pacotes de questões do seu concurso${state.config.modo === 'simples' ? ' (ou ligue o Modo completo em Ajustes para montar as matérias à mão)' : ', ou crie as matérias em Estudar'}.</span><button class="primary" data-action="adicionarPacotesHoje">Adicionar pacotes</button></div>`
@@ -8153,7 +8324,7 @@ const ACOES = {
   sessaoRevelar, sessaoCartao, responderSessao, sessaoProxima, sessaoAnterior, enviarErroSessao, maisUmBlocoSessao,
   concluirOnboarding, escolherModo, definirConfianca, marcarProblemaQ, desmarcarProblemaQ, exportarProblemasQ,
   escolherPacotes: () => $('pacote-file').click(), removerPacote, adicionarPacotesHoje: () => { mostrarAba('ajustes'); $('pacote-file').click(); },
-  conectarDrive, ligarBackupAuto, reativarBackupAuto, desligarBackupAuto, salvarBackupAgora, ligarBackupAutoHoje: ligarBackupAuto,
+  conectarDrive, apagarNuvem, ligarBackupAuto, reativarBackupAuto, desligarBackupAuto, salvarBackupAgora, ligarBackupAutoHoje: ligarBackupAuto,
   sincUsarPasta, sincManterAqui,
   escolherRitmo, alternarAbreC, trazerDeVoltaC, concluirOnboardingC, soCincoC, naoSeiSessao, maisCincoC, comoFoiC, aceitarMetaC, recusarMetaC,
   // Cronograma e Análise
