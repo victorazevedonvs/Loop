@@ -763,6 +763,7 @@
       <!-- Modo normal: anotações + link -->
       <div id="g-normal">
         <div id="g-banco"></div>
+        <div id="g-fora"></div>
         <div class="resumo-topo"><span class="rotulo">RESUMO</span><span class="r-origem" id="g-origem"></span>
           <button class="btn-discreto" id="g-btn-editar" data-action="editarResumo" title="Editar o resumo e o link">✎ Editar</button></div>
         <div class="resumo" id="g-resumo"></div>
@@ -2807,7 +2808,7 @@ let autoHandle = null, autoEstado = 'desligado'; // a pasta; desligado | ativo |
 let autoTimer = null, autoGravando = false, autoPendente = false;
 let sincPendente = null;   // { dados, emPasta }: versão de outro computador esperando a sua escolha
 let sincLegado = null;     // nome do arquivo do backup automático antigo (aviso de mudança)
-let sincNaPasta = 0, _sujoCache = null;
+let sincNaPasta = 0, _sujoCache = null, sincOutros = []; // sincOutros: progresso de concursos parecidos, de outro aparelho [{id, nome, em}]
 const autoSuportado = () => typeof window.showDirectoryPicker === 'function';
 function idbBackup(op, val, chaveC) { // guarda a pasta (chave CHAVE_PASTA) e, do app antigo, o arquivo de cada concurso
   const K = chaveC || STORAGE_KEY;
@@ -2995,7 +2996,7 @@ async function nuvemToken(renovar) { // o login vale 1 hora e é renovado aqui, 
   return nuvemRenova || (nuvemRenova = (async () => {
     try {
       let r;
-      try { r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(nuvemCfg.k), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(x.rt) }); }
+      try { r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(nuvemCfg.k), { ...prazoRede(), method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(x.rt) }); }
       catch (e) { throw new ErroDrive('rede'); }
       let j = {}; try { j = await r.json(); } catch (e) { /* nada */ }
       if (r.ok && j.id_token) { const n = Object.assign({}, x, { t: j.id_token, rt: j.refresh_token || x.rt, exp: Date.now() + (Number(j.expires_in || 3600) - 120) * 1000 }); guardarSessao(n); return n; }
@@ -3007,11 +3008,12 @@ async function nuvemToken(renovar) { // o login vale 1 hora e é renovado aqui, 
 function projetoDoLogin(x) { // o próprio login diz de qual projeto é: vale mais do que o projectId copiado à mão
   try { const c = JSON.parse(atob(x.t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return /^[a-z0-9-]{4,40}$/.test(c.aud) ? c.aud : nuvemCfg.p; } catch (e) { return nuvemCfg.p; }
 }
+const prazoRede = () => typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(30000) } : {}; // sem resposta em 30 s: desiste e tenta depois
 async function nuvemFetch(caminho, op) { // caminho depois de usuarios/{conta}/concursos; devolve a resposta ou null (não existe)
   for (let vez = 0; ; vez++) {
     const x = await nuvemToken(vez > 0);
     let r;
-    try { r = await fetch(`https://firestore.googleapis.com/v1/projects/${projetoDoLogin(x)}/databases/(default)/documents/usuarios/${encodeURIComponent(x.uid)}/concursos${caminho}`, Object.assign({}, op, { headers: Object.assign({ Authorization: 'Bearer ' + x.t }, op && op.headers) })); }
+    try { r = await fetch(`https://firestore.googleapis.com/v1/projects/${projetoDoLogin(x)}/databases/(default)/documents/usuarios/${encodeURIComponent(x.uid)}/concursos${caminho}`, Object.assign({}, prazoRede(), op, { headers: Object.assign({ Authorization: 'Bearer ' + x.t }, op && op.headers) })); }
     catch (e) { throw new ErroDrive('rede'); }
     if (r.ok) return r;
     if (r.status === 401 && !vez) continue;
@@ -3116,7 +3118,7 @@ async function enviarOutrosDrive() { // os outros concursos deste aparelho tamb�
   try {
     const h = await lerAlvoSinc(); if (!h || !h.drive || !(await permissaoArquivo(h, false)) || !SEDE) return;
     const arqs = await h.lista();
-    for (const c of SEDE.concursos) {
+    for (const c of SEDE.concursos) try { // um concurso com problema não impede os outros
       if (c === CONCURSO || (CONCURSO && c.id === CONCURSO.id) || c.arquivado) continue;
       { const j = donoDaJanela(c.chave); if (j && Date.now() - j.em < 180000) continue; } // em uso agora em outra janela: ela envia
       const d = await lerEstadoDe(c.chave); if (!d || !d.config || !temDadosEstado(d)) continue;
@@ -3124,12 +3126,15 @@ async function enviarOutrosDrive() { // os outros concursos deste aparelho tamb�
       const a = arqs.find(x => x.id === sincIdDe(c)) || arqs.find(x => !usados.has(x.id) && ((c.catalogo && x.meta.catalogo === c.catalogo) || normTxt(x.meta.nome) === normTxt(c.nome)));
       if (a && a.id !== sincIdDe(c)) { c.sinc = a.id; gravarSede(SEDE); }
       const sc = lerSinc(c.chave), noDr = sc.alvo === alvoSinc(h), base = noDr ? sc.base || 0 : 0;
-      if (a && a.meta.disp !== dispositivo() && a.meta.em !== base) continue; // o outro aparelho tem coisa nova: resolve ao abrir o concurso
+      if (a && a.meta.disp !== dispositivo() && a.meta.em !== base) { // o outro aparelho tem coisa nova: resolve ao abrir o concurso
+        const la = !base && temEstudo(d) ? await lerArquivoSinc(a) : null; // a não ser que lá não haja nada além do que já está aqui (ex.: acabou de ser instalado)
+        if (!la || !contemTudo(d, la)) continue;
+      }
       if (a && noDr && !sc.sujo) continue;
       const em = d._salvoEm || 1, m = { id: sincIdDe(c), nome: c.nome, catalogo: c.catalogo || null, disp: dispositivo(), em };
       await h.salvar(a, nomeArqSinc(c), JSON.stringify(Object.assign({}, d, { _salvoEm: em, _sinc: m })), m);
       gravarSincDe(c.chave, { alvo: alvoSinc(h), base: em, sujo: false, envio: Date.now(), estudo: marcaEstudo(d) });
-    }
+    } catch (e) { if (e instanceof ErroDrive && ['login', 'cota', 'regra', 'banco'].includes(e.tipo)) throw e; }
   } catch (e) { /* tenta de novo na próxima abertura */ }
 }
 const semDrive = () => !!(state && state.config && state.config.modo === 'simples'); // no modo simples o Drive trabalha calado: nada na tela cita o Google Drive
@@ -3213,7 +3218,11 @@ async function lerArquivoSinc(a) {
 }
 // arquivo deste concurso na pasta; se o concurso foi criado em cada computador em separado, casa pelo catálogo ou pelo nome
 async function acharArquivoDoConcurso(arqs) {
-  const id = sincIdDe(CONCURSO), a = arqs.find(x => x.id === id);
+  const id = sincIdDe(CONCURSO), a = arqs.find(x => x.id === id), livres = () => new Set((SEDE ? SEDE.concursos : []).filter(c => c !== CONCURSO).map(sincIdDe));
+  if (autoHandle && autoHandle.drive && !baseSinc() && !temEstudo(state)) { // acabou de ser instalado aqui e há mais de um igual lá: vale o último usado
+    const u = livres(), l = arqs.filter(x => !u.has(x.id) && x.meta && (x.id === id || (CONCURSO.catalogo && x.meta.catalogo === CONCURSO.catalogo) || normTxt(x.meta.nome) === normTxt(CONCURSO.nome))).sort((x, y) => y.meta.em - x.meta.em);
+    if (l[0]) { if (l[0].id !== id) { CONCURSO.sinc = l[0].id; if (SEDE) gravarSede(SEDE); } return l[0]; }
+  }
   if (a) return a;
   const usados = new Set((SEDE ? SEDE.concursos : []).filter(c => c !== CONCURSO).map(sincIdDe));
   for (const x of arqs.filter(x => !usados.has(x.id))) {
@@ -3289,12 +3298,17 @@ async function gravarBackupAuto(forcar) {
   clearTimeout(autoTimer); autoTimer = null;
   if (autoEstado !== 'ativo' || !autoHandle || !CONCURSO || (sincPendente && forcar !== true) || !podeGravar()) return;
   if (autoGravando) { autoPendente = true; return; }
-  autoGravando = true;
+  autoGravando = true; let mudouOutros = false;
   try {
-    const soEste = autoHandle.um && baseSinc(), arqs = soEste ? await autoHandle.um(sincIdDe(CONCURSO)) : await arquivosDaPasta(autoHandle), id0 = sincIdDe(CONCURSO);
+    const soEste = autoHandle.um && baseSinc() && temEstudo(state), arqs = soEste ? await autoHandle.um(sincIdDe(CONCURSO)) : await arquivosDaPasta(autoHandle), id0 = sincIdDe(CONCURSO);
     const a = await acharArquivoDoConcurso(arqs), id = sincIdDe(CONCURSO);
     let d = a && !a.meta && (a.dados || await lerArquivoSinc(a)); const m = a && a.meta ? a.meta : d && d._sinc, sc = lerSinc();
     if (!soEste) sincNaPasta = new Set(arqs.map(x => x.id)).size;
+    { // concurso ainda sem estudo aqui: guarda os parecidos que estão no outro aparelho, para oferecer
+      const antes = sincOutros.map(x => x.id).join(), us = new Set((SEDE ? SEDE.concursos : []).map(sincIdDe)), pal = t => normTxt(t).split(/[^a-z0-9]+/).filter(x => x.length > 2), aqui = pal(CONCURSO.nome);
+      sincOutros = !autoHandle.drive || temEstudo(state) ? [] : arqs.filter(x => x.meta && !us.has(x.id) && ((CONCURSO.catalogo && x.meta.catalogo === CONCURSO.catalogo) || pal(x.meta.nome).some(t => aqui.includes(t)))).map(x => ({ id: x.id, nome: x.meta.nome, em: x.meta.em }));
+      if (sincOutros.map(x => x.id).join() !== antes) mudouOutros = true;
+    }
     const emLa = (d && d._salvoEm) || (m && m.em) || 0;
     let venceu = false;
     if (m && m.disp !== dispositivo() && emLa !== baseSinc()) {
@@ -3335,7 +3349,8 @@ async function gravarBackupAuto(forcar) {
     }
     driveAviso = '';
   } catch (e) {
-    if (noDrive() && e instanceof ErroDrive && e.tipo !== 'login') { // sem internet ou Drive cheio: continua ligado e tenta depois
+    if (noDrive() && !(e instanceof ErroDrive)) e = new ErroDrive('rede'); // a conexão caiu no meio
+    if (noDrive() && e.tipo !== 'login') { // sem internet ou Drive cheio: continua ligado e tenta depois
       driveAviso = e.tipo === 'mudou' ? '' : naNuvem() ? { rede: 'Sem conexão agora. O app tenta de novo sozinho.', cota: 'A nuvem chegou ao limite grátis de hoje. O progresso está salvo aqui e é enviado depois.', grande: 'O progresso ficou grande demais para a nuvem. Exporte um backup e avise quem mantém o app.', banco: 'O banco de dados ainda não foi criado no Firebase (Firestore Database).', modo: 'O banco foi criado em outro modo. No Firebase, ele precisa ser o Cloud Firestore, edição Standard, modo nativo.', regra: 'O Firebase recusou o acesso. Confira as regras do Firestore.' }[e.tipo] || `A nuvem recusou${e.cod ? ` (erro ${e.cod}${e.dito ? `: ${e.dito}` : ''})` : ''}. O app tenta de novo mais tarde.`
         : { rede: 'Sem conexão com o Google Drive agora. O app tenta de novo sozinho.', cheio: 'Seu Google Drive está cheio. Libere espaço para o progresso voltar a ser enviado.', api: 'A Google Drive API não está ativada no projeto do Google. Ative e espere uns minutos.' }[e.tipo] || `O Google Drive recusou${e.cod ? ` (erro ${e.cod})` : ''}. O app tenta de novo mais tarde.`;
       driveUltimo = Date.now(); autoPendente = e.tipo === 'mudou' ? 'ja' : true;
@@ -3347,13 +3362,18 @@ async function gravarBackupAuto(forcar) {
     }
   }
   autoGravando = false;
+  if (mudouOutros && abaAtual === 'hoje' && !sincPendente) render();
   if (abaAtual === 'hoje') renderStatusDrive();
   if (autoPendente) { const ja = autoPendente === 'ja'; autoPendente = false; agendarBackupAuto(ja ? 1500 : noDrive() ? 0 : 2000); }
 }
 async function salvarBackupAgora() {
   if (autoEstado !== 'ativo') return;
   if (sincPendente) return toast('Antes, escolha qual versão fica (aviso acima).');
+  for (let i = 0; autoGravando && i < 70; i++) await new Promise(r => setTimeout(r, 500)); // já havia um envio em andamento: espera terminar
+  if (autoGravando) return toast('A internet está lenta. O app continua tentando sozinho.', 5000);
   await gravarBackupAuto(true);
+  if (noDrive() && autoEstado === 'ativo' && !driveAviso) { await enviarOutrosDrive(); _nuvemLista = null; if (abaAtual === 'ajustes') renderBackupAuto(); }
+  if (!sincPendente && autoEstado === 'ativo' && noDrive() && !driveAviso && !temEstudo(state)) return toast(sincOutros.length ? 'Há progresso de outro aparelho para usar: veja a tela Hoje.' : 'Este concurso ainda não tem estudo na sua conta. No outro aparelho, abra este mesmo concurso e toque em Sincronizar agora.', 8000);
   toast(sincPendente ? `Há progresso mais novo ${naNuvem() ? 'do outro aparelho' : noDrive() ? 'no Drive' : 'na pasta'}: veja o aviso.` : autoEstado !== 'ativo' ? 'A sincronização pausou: veja o aviso na tela Hoje.' : (noDrive() && driveAviso) || 'Sincronizado', 4000);
 }
 async function sincUsarPasta(sozinho, comPonto) {
@@ -3369,6 +3389,33 @@ async function sincUsarPasta(sozinho, comPonto) {
   ctxErro = null; erroAlvo = null; cartaoAtual = null; guiaTopico = null; pratica = null; sessaoAl = null; sg = null;
   toast(sozinho ? 'Progresso do outro aparelho carregado.' : 'Progresso do outro aparelho carregado. O de antes ficou em Ajustes → Pontos de restauração.', 6000);
   mostrarAba('hoje');
+}
+async function sincUsarOutro(el) { // concurso vazio aqui: passa a acompanhar o progresso escolhido
+  const id = el.dataset.id, antigo = sincIdDe(CONCURSO), baseAnt = baseSinc(); if (!CONCURSO || temEstudo(state)) return;
+  let a = null, d = null, arqs = [];
+  try { arqs = await autoHandle.lista(); a = arqs.find(x => x.id === id); d = a && await lerArquivoSinc(a); } catch (e) { /* abaixo */ }
+  if (!d) return toast('Não deu para baixar esse progresso agora. Confira a internet e tente de novo.', 6000);
+  CONCURSO.sinc = id; if (SEDE) gravarSede(SEDE);
+  sincOutros = []; sincPendente = { dados: d, emPasta: d._salvoEm || a.meta.em };
+  await sincUsarPasta(true, true);
+  const v = arqs.find(x => x.id === antigo); // o vazio que este aparelho tinha enviado sai da nuvem, para não aparecer repetido
+  if (naNuvem() && antigo !== id && v && v.meta.disp === dispositivo() && v.meta.em === baseAnt) nuvemFetch('/' + encodeURIComponent(antigo) + '?currentDocument.updateTime=' + encodeURIComponent(v.ut), { method: 'DELETE' }).catch(() => {});
+}
+function htmlOutros() {
+  if (!sincOutros.length || temEstudo(state) || autoEstado !== 'ativo') return '';
+  return sincOutros.slice(0, 3).map(x => `<div class="alerta"><span><strong>Há progresso no outro aparelho.</strong> “${esc(x.nome)}”, salvo ${quando(x.em)}. Quer continuar daqui?</span>
+    <button class="primary" data-action="sincUsarOutro" data-id="${esc(x.id)}">Usar este progresso</button></div>`).join('');
+}
+// Ajustes: o que está na nuvem, concurso por concurso
+let _nuvemLista = null, _nuvemListaP = false;
+function preencherListaNuvem() {
+  const el = $('nuvem-lista'); if (!el || !naNuvem()) return;
+  if (_nuvemLista && Date.now() - _nuvemLista.ts < 60000) {
+    el.innerHTML = _nuvemLista.l.length ? '<div class="rotulo">NA NUVEM</div>' + _nuvemLista.l.map(x => `<div class="muted">${esc(x.nome)} · ${quando(x.em)} · ${x.outro ? 'outro aparelho' : 'este aparelho'}</div>`).join('') : '';
+    return;
+  }
+  if (_nuvemListaP) return; _nuvemListaP = true;
+  NUVEM.lista().then(l => { _nuvemLista = { ts: Date.now(), l: l.map(x => ({ nome: x.meta.nome || x.id, em: x.meta.em, outro: x.meta.disp !== dispositivo() })).sort((a, b) => b.em - a.em) }; }, () => { _nuvemLista = { ts: Date.now(), l: [] }; }).then(() => { _nuvemListaP = false; preencherListaNuvem(); });
 }
 async function sincManterAqui() {
   const p = sincPendente; if (!p) return;
@@ -3420,6 +3467,7 @@ function renderBackupAuto() {
     ativo: nv ? `${alertaSincHtml()}<p><strong>Sincronização: ligada</strong>${(nuvemSessao() || {}).email ? ` · ${esc(nuvemSessao().email)}` : ''}</p>
       ${driveAviso ? `<div class="alerta" style="margin:.4rem 0 .6rem"><span>${esc(driveAviso)}</span></div>` : ''}
       <p class="muted">Salva sozinha enquanto você estuda e ao sair do app, sem precisar reconectar.${extra ? ' ' + extra : ''} Vale para todos os seus concursos. Use um aparelho de cada vez.</p>
+      <div id="nuvem-lista" style="margin:.3rem 0 .7rem"></div>
       <div class="row"><button data-action="salvarBackupAgora">Sincronizar agora</button><button class="mini" data-action="desligarBackupAuto">Sair</button></div>
       <p class="muted"><small><a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a> · <button class="link-discreto" data-action="apagarNuvem">Apagar meus dados da nuvem</button></small></p>`
       : dr ? `${btDrive}${alertaSincHtml()}<p><strong>Google Drive: conectado</strong></p>
@@ -3438,6 +3486,7 @@ function renderBackupAuto() {
       <p class="muted">Depois de reabrir o app, o navegador pede autorização para usar a pasta ${nome || ''} de novo. Até lá, nada é enviado nem recebido.</p>
       <div class="row"><button class="primary" data-action="reativarBackupAuto">Reativar</button><button data-action="ligarBackupAuto">Trocar pasta</button><button class="mini" data-action="desligarBackupAuto">Desligar</button></div>`,
   }[autoEstado];
+  if (nv && autoEstado === 'ativo') preencherListaNuvem();
 }
 
 // Coloca os guias dos pacotes no Edital (uma vez por guia; se você apagar tópicos, eles não voltam).
@@ -3719,6 +3768,7 @@ function renderAlertasHoje() {
   const temDados = state.registros.length || state.erros.length || Object.keys(state.historicoQ).length;
   const diasBackup = state.ui.ultimoBackup ? Math.floor((Date.now() - state.ui.ultimoBackup) / 86400000) : null;
   $('p-alerta').innerHTML = sincPendente ? alertaSincHtml()
+    : htmlOutros() ? htmlOutros()
     : nuvemCfg && noDrive() && !naNuvem()
     ? `<div class="alerta"><span><strong>Sincronização sem reconectar.</strong> Entre uma vez em cada aparelho, e o app cuida do resto.</span>
        <button class="primary" data-action="conectarDrive">Ativar</button></div>`
@@ -3847,8 +3897,8 @@ function ciclarTopico(el) {
   const t = getTopico(el.dataset.mid, el.dataset.tid); if (!t) return;
   salvarGuiaPendente();
   t.status = (t.status + 1) % 3;
-  if (t.status > 0) { marcarEstudo(); addEvento({ k: 'teo', t: Date.now(), m: el.dataset.mid, tp: t.id, man: 1 }); }
-  else state.eventos = state.eventos.filter(e => !(e.man && e.tp === t.id && diaDe(e.t) === hoje())); // voltou para "Não iniciado" no mesmo dia: foi engano
+  // o toque é só uma marca: não mexe na data da revisão nem na sequência de dias (para isso existe “Já estudei fora do app”)
+  if (t.status === 0) state.eventos = state.eventos.filter(e => !(e.man && e.tp === t.id && diaDe(e.t) === hoje())); // voltou para "Não iniciado" no mesmo dia: foi engano
   salvar();
   if (guiaTopico === t.id && !$('g-editor').hidden) atualizarStatusTopico(t); else renderEdital();
 }
@@ -4412,6 +4462,7 @@ function mostrarEditorGuia() {
   $('g-normal').hidden = false; $('g-recon').hidden = true; $('g-pratica').hidden = true;
   mostrarResumo(t);
   renderBancoGuia(t);
+  renderForaDoApp(t);
 }
 
 // Só permite links http(s) ou file; sem protocolo → adiciona https://
@@ -4672,6 +4723,16 @@ function renderBancoGuia(t) {
     </div></div>`;
 }
 
+// Ordem da rodada do tópico: novas, erradas na última vez, vistas e, por fim, dominadas (nos dois últimos grupos, a que pede revisão antes vem primeiro)
+function ordemPratica(qs) {
+  const mq = memoriaQuestoes();
+  const k = q => {
+    const h = histQ(q.id), u = state.respostasGuia[q.id];
+    return !h || !h.vistas ? 0 : u && !u.ok ? 1 : dominada(q.id) ? 3 : 2;
+  };
+  return qs.map((q, i) => { const g = k(q); return { q, i, g, p: g > 1 && mq[q.id] ? String(mq[q.id].prox || '') : '' }; })
+    .sort((a, c) => a.g - c.g || (a.p < c.p ? -1 : a.p > c.p ? 1 : a.i - c.i)).map(x => x.q);
+}
 // modo "todas" ou "pendentes" (não respondidas ou erradas na última vez)
 function iniciarPratica(el) {
   salvarGuiaPendente();
@@ -4680,11 +4741,67 @@ function iniciarPratica(el) {
   const t = getTopico(state.ui.guiaMateria, guiaTopico); if (!t || !t.banco) return;
   const modo = (el && el.dataset && el.dataset.modo) || (pratica && pratica.modo) || 'todas';
   const todas = questoesDoBanco(t.banco);
-  const qs = modo === 'pendentes' ? pendentes(todas) : todas;
+  const qs = ordemPratica(modo === 'pendentes' ? pendentes(todas) : todas);
   if (!qs.length) { toast('Nenhuma questão pendente neste tópico'); return; }
   pratica = { topico: t.id, banco: t.banco, materiaId: state.ui.guiaMateria, modo, lista: qs.map(q => q.id), idx: 0,
               escolhas: {}, enviados: {}, registrados: {}, ordens: {} };
   mostrarPratica();
+}
+
+/* “Já estudei fora do app”: até 5 questões do tópico conferem se a teoria está sabida. Precisa de 4 certas em 5 (com menos
+   questões, todas); acerto no chute não conta. Passou → teoria registrada hoje. Não passou → nada é marcado e a teoria fica no plano. */
+let _foraErradas = null; // {tp, lista} do último teste que não passou (só na memória)
+function renderForaDoApp(t) {
+  const n = Math.min(5, questoesDoBanco(t.banco).length), er = _foraErradas && _foraErradas.tp === t.id ? _foraErradas.lista : [];
+  $('g-fora').innerHTML = `<div class="banco-box">
+      <div><strong>Estudou este assunto em outro lugar?</strong>
+        <div class="muted">${n >= 3 ? `Responda ${n} questões para conferir. Se for bem, a teoria fica como estudada.` : 'Este tópico tem poucas questões para conferir, mas dá para registrar o estudo.'}</div></div>
+      <div class="acoes"><button data-action="estudeiFora">Já estudei fora do app</button></div></div>
+    ${er.length ? `<div class="teste-erradas"><strong>No teste, faltou firmeza ${er.length === 1 ? 'nesta' : 'nestas'}:</strong><ol>${er.map(x => `<li>${esc(x.slice(0, 160))}${x.length > 160 ? '…' : ''}</li>`).join('')}</ol></div>` : ''}`;
+}
+function registrarEstudoFora(m, t, extra) {
+  addEvento(Object.assign({ k: 'teo', t: Date.now(), m, tp: t.id, fora: 1 }, extra));
+  if (t.status === 0) t.status = 1;
+  const d = state.plano.dias[hoje()]; // a teoria deste tópico que estava no plano de hoje já está feita
+  if (d) d.blocos.forEach(b => { if (b.tipo === 'teoria' && b.tp === t.id && !b.feito) b.feito = true; });
+  _foraErradas = null; marcarEstudo(); salvar();
+}
+function estudeiFora() {
+  salvarGuiaPendente();
+  const m = state.ui.guiaMateria, t = getTopico(m, guiaTopico); if (!t) return;
+  const todas = questoesDoBanco(t.banco), lista = questoesTeste(m, t.id).map(x => x.q.id);
+  embaralhar(todas).forEach(q => { if (lista.length < 5 && !lista.includes(q.id)) lista.push(q.id); }); // tópico já bem treinado: completa com as vistas há pouco
+  if (lista.length < 3) {
+    if (!confirm('Não há questões suficientes para conferir este tópico. Registrar a teoria como estudada hoje mesmo assim?')) return;
+    registrarEstudoFora(m, t, { man: 1 }); mostrarEditorGuia(); toast('Teoria registrada como estudada hoje'); return;
+  }
+  pratica = { topico: t.id, banco: t.banco, materiaId: m, modo: 'todas', teste: true, lista, idx: 0, escolhas: {}, enviados: {}, registrados: {}, ordens: {} };
+  mostrarPratica(); $('g-editor').scrollIntoView({ block: 'start' });
+}
+function renderResultadoFora(qs) {
+  const t = getTopico(pratica.materiaId, pratica.topico); if (!t) return;
+  const resp = qs.filter(q => pratica.escolhas[q.id] !== undefined), certa = q => pratica.escolhas[q.id] === q.r, chute = q => confDe(pratica, q.id) === 'chute';
+  const firmes = resp.filter(q => certa(q) && !chute(q)).length, chutes = resp.filter(q => certa(q) && chute(q)).length, alvo = Math.min(4, qs.length), faltam = qs.length - resp.length;
+  if (firmes < alvo && firmes + faltam >= alvo) {
+    $('g-pratica').innerHTML = `<div class="center"><h3>${faltam === 1 ? 'Falta 1 questão' : `Faltam ${faltam} questões`}</h3><p class="muted">Responda ${faltam === 1 ? 'a que ficou' : 'as que ficaram'} para ver o resultado.</p></div>
+      <div class="row"><button class="primary" data-action="puladasGuia">Responder agora</button><button data-action="sairPratica">Sair sem registrar</button></div>`;
+    return;
+  }
+  const passou = firmes >= alvo;
+  if (!pratica.avaliado) { // uma vez só, mesmo que a tela seja redesenhada
+    pratica.avaliado = true;
+    const pend = naoRegistradas(pratica, itensPratica()); if (pend.length) registrarBloco(pratica, pend, '');
+    if (passou) registrarEstudoFora(pratica.materiaId, t, { rc: 2, tst: 1 });
+    else { t.testeFalhou = true; _foraErradas = { tp: t.id, lista: resp.filter(q => !certa(q) || chute(q)).map(q => String(q.enunciado)) }; salvar(); }
+    atualizarStatusTopico(t);
+  }
+  const nota = `${firmes} de ${qs.length} certas${chutes ? `, sem contar ${chutes === 1 ? '1 acerto' : chutes + ' acertos'} no chute` : ''}.`;
+  $('g-pratica').innerHTML = `<div class="center"><div class="big" style="color:${corPct(pct(firmes, qs.length))}">${firmes}/${qs.length}</div>
+      <h3 style="margin:.3rem 0">${passou ? 'Você sabe este assunto' : 'Vale ler a teoria'}</h3>
+      <p class="muted">${nota} ${passou ? 'A teoria ficou registrada como estudada hoje. O tópico segue com questões e revisão.' : 'O estudo de fora não foi registrado. Suas respostas contam normalmente.'}</p></div>
+    <div style="margin-top:1rem">${qs.map(q => `<div class="muted" style="color:var(--txt)">${!resp.includes(q) ? '<span class="muted">·</span>' : certa(q) ? '<span class="ok-c">✓</span>' : '<span class="erro-c">✗</span>'} ${esc(rotuloQ(q))}${resp.includes(q) && certa(q) && chute(q) ? ' <span class="tag">chute</span>' : ''}</div>`).join('')}</div>
+    <div class="row" style="margin-top:.8rem"><button class="primary" data-action="sairPratica">${passou ? 'Voltar ao tópico' : 'Ler a teoria'}</button>
+      <button data-action="anteriorGuia">← Rever as questões</button></div>`;
 }
 
 // questões da rodada no formato usado pelos blocos: {q, materiaId}
@@ -4700,12 +4817,12 @@ function mostrarPratica() {
 
 function renderPratica() {
   const qs = questoesPratica();
-  if (pratica.idx >= qs.length) { relogioParar(); renderResumoPratica(qs); return; }
+  if (pratica.idx >= qs.length) { relogioParar(); (pratica.teste ? renderResultadoFora : renderResumoPratica)(qs); return; }
   const q = qs[pratica.idx];
   if (pratica.escolhas[q.id] === undefined) relogioIniciar(pratica, q.id); else relogioParar();
   $('g-pratica').innerHTML = `
     <div class="row" style="justify-content:space-between;align-items:center">
-      <span class="muted">Questão ${pratica.idx + 1} de ${qs.length}${pratica.modo === 'pendentes' ? ' (pendentes)' : ''} · ${pl(acertosPratica(), 'acerto', 'acertos')}</span>
+      <span class="muted">Questão ${pratica.idx + 1} de ${qs.length}${pratica.teste ? ' · conferindo a teoria' : pratica.modo === 'pendentes' ? ' (pendentes)' : ''} · ${pl(acertosPratica(), 'acerto', 'acertos')}</span>
       <button class="mini" data-action="sairPratica">Sair</button>
     </div>
     ${htmlQuestao(q, pratica.escolhas[q.id], {
@@ -8332,7 +8449,7 @@ const ACOES = {
   concluirOnboarding, escolherModo, definirConfianca, marcarProblemaQ, desmarcarProblemaQ, exportarProblemasQ,
   escolherPacotes: () => $('pacote-file').click(), removerPacote, adicionarPacotesHoje: () => { mostrarAba('ajustes'); $('pacote-file').click(); },
   conectarDrive, apagarNuvem, ligarBackupAuto, reativarBackupAuto, desligarBackupAuto, salvarBackupAgora, ligarBackupAutoHoje: ligarBackupAuto,
-  sincUsarPasta, sincManterAqui,
+  sincUsarPasta, sincUsarOutro, sincManterAqui,
   escolherRitmo, alternarAbreC, trazerDeVoltaC, concluirOnboardingC, soCincoC, naoSeiSessao, maisCincoC, comoFoiC, aceitarMetaC, recusarMetaC,
   // Cronograma e Análise
   recalcularHoje, menosTempoHoje, maisUmBloco, concluirBloco, comecarBloco, puxarDivida, dispensarDivida,
@@ -8353,7 +8470,7 @@ const ACOES = {
   revelarCartao, responder, adiarFila, criarCartao, removerCartao,
   // Guias
   iniciarReconstrucao, revelarReconstrucao, sairReconstrucao,
-  iniciarPratica, responderGuia, proximaGuia, anteriorGuia, puladasGuia, enviarErroGuia, registrarPratica, sairPratica,
+  iniciarPratica, estudeiFora, responderGuia, proximaGuia, anteriorGuia, puladasGuia, enviarErroGuia, registrarPratica, sairPratica,
   // Praticar aleatório
   iniciarAleatorio, responderAleatorio, proximaAleatorio, anteriorAleatorio, puladasAleatorio, enviarErroAleatorio, registrarParcialAleatorio,
   sairAleatorio, novaSessaoAleatorio,
