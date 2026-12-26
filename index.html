@@ -1884,6 +1884,7 @@ function htmlImgQ(q) { return q && q.img ? `<img class="q-img" src="${q.img}" al
 const R_DESTAQUE = /^(Regra de ouro|Pegadinhas?|Atenção|Cuidado|Dica|Importante|Macete|Lembre-se|Lembre|Observação|Obs\.|Exemplo|Na prova|Não confunda|Resumo|Em resumo)\s*[:—–]\s*(.*)$/i;
 function ehFormulaTxt(l) {
   if (!/=/.test(l) || l.length > 90) return false;
+  if (/[.?!]\s/.test(l) || (/:/.test(l) && /\*\*|\.$/.test(l))) return false; // frase com conta no meio é texto, não fórmula
   const longas = (l.match(/[A-Za-zÀ-ÿ]{5,}/g) || []).length;
   return /[·×÷^√²³]|\(1\s*[+−-]/.test(l) || longas <= 2;
 }
@@ -3560,8 +3561,8 @@ function ligarBancoComum(g) {
 // "divide" no guia: a matéria antiga vira a primeira da lista e os tópicos das outras saem dela, levando respostas, erros, cartões e plano.
 function dividirMateria(g) {
   const acha = n => state.materias.find(m => normTxt(m.nome) === normTxt(n)), velha = acha(g.divide);
-  if (!velha || !(g.materias || []).length) return;
-  const base = acha(g.materias[0].nome) || velha, foi = {}, dest = {};
+  if (!velha || !(g.materias || []).length || !velha.topicos.some(t => t.banco && g.topicos.some(gt => gt.banco === t.banco))) return false;
+  const base = acha(g.materias[0].nome) || velha, foi = {}, dest = {}, igual = {}; // igual: tópico repetido → o que fica
   base.nome = g.materias[0].nome;
   let ant = base;
   g.materias.forEach(c => {
@@ -3570,12 +3571,22 @@ function dividirMateria(g) {
     m.questoes = c.questoes; m.peso = c.peso; delete m.pesoManual; ant = dest[normTxt(c.nome)] = m;
   });
   g.topicos.forEach(gt => {
-    const m = dest[normTxt(gt.materia)], de = gt.banco && state.materias.find(x => x.topicos.some(t => t.banco === gt.banco));
-    if (!m || !de || de === m) return;
-    const t = de.topicos.splice(de.topicos.findIndex(x => x.banco === gt.banco), 1)[0];
-    m.topicos.push(t); foi[t.id] = m.id;
+    const m = dest[normTxt(gt.materia)], i = gt.banco ? velha.topicos.findIndex(x => x.banco === gt.banco) : -1;
+    if (!m || i < 0 || m === velha) return;
+    const t = velha.topicos.splice(i, 1)[0], j = m.topicos.findIndex(x => x.banco === gt.banco); foi[t.id] = m.id;
+    if (j < 0) return m.topicos.push(t);
+    const r = m.topicos[j]; igual[r.id] = t.id; // a matéria nova já tinha este tópico: fica o antigo, que tem o histórico
+    t.nome = r.nome; t.status = Math.max(t.status, r.status); t.link = t.link || r.link;
+    if (r.notas.trim() && r.notas.trim() !== t.notas.trim()) t.notas = [t.notas.trim(), r.notas.trim()].filter(Boolean).join('\n\n');
+    m.topicos[j] = t;
   });
-  if (velha !== base) { velha.topicos.forEach(t => { base.topicos.push(t); foi[t.id] = base.id; }); state.materias.splice(state.materias.indexOf(velha), 1); }
+  if (velha !== base) { velha.topicos.forEach(t => { base.topicos.push(t); foi[t.id] = base.id; }); const tres = Object.values(dest), na = state.materias.filter(x => !tres.includes(x)); na.splice(na.indexOf(velha), 1, ...tres); state.materias = na; }
+  if (Object.keys(igual).length) {
+    const tr = (o, k) => { if (igual[o[k]]) o[k] = igual[o[k]]; };
+    state.erros.forEach(e => tr(e, 'topicoId')); state.cartoes.forEach(c => tr(c, 'topicoId')); state.eventos.forEach(e => tr(e, 'tp')); state.plano.agendadas.forEach(a => tr(a, 'tp'));
+    Object.values(state.plano.dias).forEach(d => (d.blocos || []).forEach(b => tr(b, 'tp')));
+    [state.plano.foco, state.memBase.tp].forEach(o => Object.entries(igual).forEach(([r, t]) => { if (o[r] !== undefined) { if (o[t] === undefined) o[t] = o[r]; delete o[r]; } }));
+  }
   // blocos já registrados: cada um vai para a matéria das questões que tinha; o que não dá para saber fica na primeira
   const evs = state.eventos.filter(e => e.k === 'q' && e.m === velha.id).sort((a, b) => a.t - b.t), novos = [], outra = {};
   let i = 0;
@@ -3598,6 +3609,7 @@ function dividirMateria(g) {
   state.eventos.forEach(e => vai(e, 'm', 'tp'));
   Object.values(state.plano.dias).forEach(d => (d.blocos || []).forEach(b => vai(b, 'm', 'tp')));
   ['ultimaMateria', 'guiaMateria'].forEach(k => { if (state.ui[k] === velha.id) state.ui[k] = base.id; });
+  return true;
 }
 function instalarGuias() {
   const novos = [];
@@ -3625,8 +3637,8 @@ function instalarGuias() {
   let ligou = false;
   GUIAS.forEach(g => {
     if (g._comum) return; // banco comum: liga depois que os tópicos do edital existem (não entra em guiasInstalados)
+    if (g.divide && dividirMateria(g)) ligou = true; // antes do teste abaixo: conserta também se o conteúdo entrou por uma página antiga, que não sabia dividir
     if (state.guiasInstalados.includes(g.id)) return;
-    if (g.divide) dividirMateria(g);
     (g.materias || []).forEach(cfg => {
       if (cfg.questoes === 0 && !state.materias.some(x => x.nome.trim().toLowerCase() === cfg.nome.toLowerCase())) return; // fora da prova: não cria
       const m = acharOuCriarMateria(cfg.nome, cfg.questoes);
