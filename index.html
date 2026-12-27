@@ -281,6 +281,29 @@
   .nota-q{display:block;margin-top:.8rem}
   .nota-q textarea{width:100%;min-height:70px;margin-top:.3rem;font:inherit;font-size:.95rem}
   /* Cronograma e Análise */
+  .prova-min{margin:.3rem 0}
+  .prova-blocos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:.6rem;margin:.4rem 0 1rem}
+  .prova-blocos>div{display:flex;gap:.7rem;align-items:center;padding:.6rem .8rem;border-radius:8px;background:var(--card2)}
+  .prova-blocos strong{font-size:1.35rem;font-variant-numeric:tabular-nums}
+  .prova-blocos span{font-size:.9rem;line-height:1.3}
+  .prova-alvos{margin:.2rem 0 .9rem;padding-left:1.1rem}
+  .prova-alvos li{margin:.35rem 0}
+  .prova-ultimo{margin:0 0 .5rem;min-height:1.3em}
+  #prova-aviso{position:sticky;top:.5rem;z-index:20}
+  .prova-fiscal{display:flex;justify-content:space-between;align-items:center;gap:.7rem;padding:.8rem 1rem;margin-bottom:.7rem;border-radius:8px;background:var(--card);border:2px solid var(--amarelo);box-shadow:0 4px 16px rgba(0,0,0,.18)}
+  .prova-fiscal button{flex:none;margin:0}
+  .prova-bancas{display:flex;flex-wrap:wrap;gap:.35rem;margin:.2rem 0 .6rem}
+  .prova-bancas .mini{border:1px solid var(--borda);min-height:36px}
+  .alts .alt-marcada{background:var(--card2);border-color:var(--azul,currentColor);box-shadow:inset 0 0 0 1px var(--azul,currentColor)}
+  .prova-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:.35rem;margin:.7rem 0}
+  .prova-grade button{min-height:44px;padding:0;margin:0}
+  .prova-grade .feita{background:var(--card2);font-weight:700;border-color:var(--azul,currentColor)}
+  .prova-grade .rever{border-style:dashed;border-width:2px}
+  .prova-grade .atual{outline:2px solid var(--txt);outline-offset:1px}
+  .prova-hist{display:flex;justify-content:space-between;gap:.6rem;margin:.25rem 0}
+  .prova-bancas .ativo{border-color:var(--azul);font-weight:600}
+  .prova-troca{margin-bottom:.5rem}
+  .prova-cor summary,#prova-folha summary,.prova-troca summary{cursor:pointer;min-height:32px}
   .imp{margin:.5rem 0 .7rem;padding:.7rem .8rem;border-radius:8px;background:var(--card2)}
   .imp p{margin:0 0 .5rem;font-weight:600}
   .imp-ops{display:flex;flex-wrap:wrap;gap:.4rem}
@@ -714,6 +737,7 @@
   </section>
 
   <!-- ==================== ANÁLISE (diagnóstico) ==================== -->
+  <section class="tab" id="tab-prova" hidden><div id="prova-tela"></div></section>
   <section class="tab" id="tab-analise" hidden>
     <div class="seg" id="an-janela" role="group" aria-label="Período">
       <button data-action="janelaAnalise" data-j="7">7 dias</button>
@@ -875,6 +899,11 @@
         <button data-action="iniciarSimulado"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg>Simulado curto (cronometrado)</button>
       </div>
       <div id="al-sessao" hidden></div>
+    </div>
+
+    <div class="card" id="prova-card">
+      <h3>Simulado completo</h3>
+      <div id="prova-corpo"></div>
     </div>
 
     <div class="card">
@@ -3774,10 +3803,10 @@ function opcoesTopicos(mid, sel) {
 let abaAtual = 'hoje';
 let subRev = 'flash'; // Revisão: 'flash' ou 'erros'
 const RENDER = {
-  hoje: () => renderPainel(), plano: () => renderPlano(), analise: () => renderAnalise(), sessao: () => renderSessao(), estudar: () => renderEstudar(), questoes: () => renderQuestoes(),
+  hoje: () => renderPainel(), plano: () => renderPlano(), analise: () => { renderAnalise(); if (state.config.modo === 'simples') renderCartaoProva(); }, sessao: () => renderSessao(), prova: () => renderProva(), estudar: () => renderEstudar(), questoes: () => { renderQuestoes(); renderCartaoProva(); },
   revisao: () => renderRevisao(), sprint: () => renderSprint(), ajustes: () => renderAjustes(),
 };
-const TITULOS = { hoje: 'Bom estudo.', plano: 'Plano', analise: 'Análise', sessao: 'Estudar agora', estudar: 'Estudar', questoes: 'Questões', revisao: 'Revisão', sprint: 'Sprint', ajustes: 'Ajustes' };
+const TITULOS = { hoje: 'Bom estudo.', plano: 'Plano', analise: 'Análise', sessao: 'Estudar agora', prova: 'Simulado completo', estudar: 'Estudar', questoes: 'Questões', revisao: 'Revisão', sprint: 'Sprint', ajustes: 'Ajustes' };
 const ALIAS = { painel: ['hoje'], edital: ['estudar'], guias: ['estudar'], flash: ['revisao', 'flash'], erros: ['revisao', 'erros'] };
 
 function mostrarAba(nome) {
@@ -3785,8 +3814,8 @@ function mostrarAba(nome) {
   relogioParar();
   if (ALIAS[nome]) { if (ALIAS[nome][1]) subRev = ALIAS[nome][1]; nome = ALIAS[nome][0]; }
   abaAtual = nome;
-  if (nome !== 'sessao' && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-  document.body.classList.toggle('em-sessao', nome === 'sessao');
+  if (nome !== 'sessao' && nome !== 'prova' && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  document.body.classList.toggle('em-sessao', nome === 'sessao' || (nome === 'prova' && !provaFim)); if (nome !== 'prova' && typeof soltarTela === 'function') soltarTela(); if (nome === 'questoes' || nome === 'analise') provaRascunho = null;
   document.querySelectorAll('.tab').forEach(s => { s.hidden = s.id !== 'tab-' + nome; });
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('ativo', b.dataset.tab === nome));
   const btn = document.querySelector(`#nav button[data-tab="${nome}"]`);
@@ -6168,7 +6197,7 @@ function montarPlano(opc) {
       if (!estudado(c)) {
         if (esperando(c, k)) p *= fPre;
         else if (fPre < 1 && dependentes[c.tp]) p = Math.max(p, herdar(c, new Set()));
-        if (!c.comMapa && fOrd < 1) p *= Math.pow(fOrd, antesDe[c.tp] || 0);
+        if (!c.comMapa && !c.foco && fOrd < 1) p *= Math.pow(fOrd, antesDe[c.tp] || 0);
       }
       out[c.tp] = p;
     });
@@ -6620,6 +6649,217 @@ function iniciarSimulado() {
   renderAleatorio();
   $('aleatorio-card').scrollIntoView({ block: 'start' });
 }
+// ---------- Simulado completo: a prova inteira, sem mostrar a resposta antes de entregar ----------
+// Bancas de estilo próximo (múltipla escolha com caso prático); a pessoa pode trocar a lista
+const BANCAS_PARECIDAS = { FCC: ['CESGRANRIO', 'VUNESP', 'FGV'], FGV: ['FCC', 'VUNESP', 'CESGRANRIO'], VUNESP: ['FCC', 'FGV', 'CESGRANRIO'], CESGRANRIO: ['FCC', 'VUNESP', 'FGV'],
+  IDIB: ['IDECAN', 'IBFC', 'FUNDATEC', 'INSTITUTO AOCP', 'AOCP', 'SELECON'], IDECAN: ['IDIB', 'IBFC', 'INSTITUTO AOCP', 'AOCP', 'IADES', 'FGV'], CEBRASPE: ['CESPE', 'QUADRIX'], CESPE: ['CEBRASPE', 'QUADRIX'],
+  '*': ['FCC', 'FGV', 'VUNESP', 'CESGRANRIO', 'IBFC', 'AOCP', 'INSTITUTO AOCP'] };
+const bancaU = b => String(b || '').trim().toUpperCase();
+// Regras do edital que mudam a leitura da nota (item 10 do edital 01/2026 do Banestes): média de duas notas de 0 a 10 e mínimo de 6,00
+const REGRA_NOTA = { banestes: { min: 6, blocos: [[1, 'Conhecimentos Gerais', 1], [1.5, 'Conhecimentos Específicos', 2]] } };
+const regraNota = () => (CONCURSO && REGRA_NOTA[CONCURSO.catalogo]) || null;
+const fmtNota = x => x.toFixed(2).replace('.', ',');
+let prova = null, provaRascunho = null, provaTimer = null, provaEntregar = false, provaFim = null;
+const chProva = () => STORAGE_KEY + '_prova';
+function guardarProva() { try { if (prova) localStorage.setItem(chProva(), JSON.stringify(prova)); else localStorage.removeItem(chProva()); } catch (e) { /* nada */ } }
+function lerProva() { // prova em andamento guardada neste aparelho
+  if (prova) return prova;
+  try { const p = JSON.parse(localStorage.getItem(chProva()) || 'null'); if (p && Array.isArray(p.itens) && p.itens.length) prova = p; } catch (e) { /* nada */ }
+  if (prova) { const ix = {}; poolQuestoes(null).forEach(x => { ix[x.q.id] = 1; }); prova.itens = prova.itens.filter(x => ix[x.q]); if (!prova.itens.length) { prova = null; guardarProva(); return null; } prova.idx = Math.min(prova.idx || 0, prova.itens.length - 1);
+    if (prova.desde && Date.now() - (prova.visto || prova.desde) > 600000) { prova.gasto += Math.max(0, prova.visto - prova.desde); prova.desde = 0; } } // o app ficou fechado: o relógio para no último sinal
+  return prova;
+}
+function bancasParecidas() {
+  const c = state.config, b = bancaU(bancaProva()), tem = new Set(bancasInstaladas().map(x => bancaU(x[0])));
+  return (Array.isArray(c.provaBancas) ? c.provaBancas : BANCAS_PARECIDAS[b] || BANCAS_PARECIDAS['*']).filter(x => x !== b && tem.has(x));
+}
+// Escolhe as questões: inéditas antes das já vistas; a banca da prova primeiro (com a opção ligada, ao menos metade é dela e o resto pode ser das parecidas);
+// depois outras bancas e, por último, as criadas para treino. Os tópicos se espalham e as questões do mesmo texto ficam juntas.
+function montarProva() {
+  const b = bancaU(bancaProva()), usar = !!state.config.provaParecidas, par = new Set(usar ? bancasParecidas() : []), ceProva = b === 'CESPE' || b === 'CEBRASPE';
+  const porM = {}; poolQuestoes(null).forEach(x => { if (!state.problemasQ[x.q.id]) (porM[x.materiaId] = porM[x.materiaId] || []).push(x); });
+  const tipo = q => { const u = bancaU(q.banca); return !u || u === 'TREINO' ? 'criada' : b && u === b ? 'banca' : par.has(u) ? 'parecida' : 'outra'; };
+  const itens = [], falta = [], mats = state.materias.filter(m => m.questoes > 0).map((m, i) => [m, i]).sort((x, y) => x[0].peso - y[0].peso || x[1] - y[1]).map(x => x[0]);
+  mats.forEach(m => {
+    const l = embaralhar(porM[m.id] || []).map(x => { const h = histQ(x.q.id); return { x, tp: x.topicoId, tipo: tipo(x.q), v: h && h.vistas ? 1 : 0, u: h ? h.ultima || 0 : 0, ce: !!x.q.ce !== ceProva && (x.q.ce || ceProva) ? 1 : 0, base: (x.q.base || [])[0] || '' }; });
+    const n = Math.min(m.questoes, l.length), porT = {}, porB = {}, nT = new Set(l.map(o => o.tp)).size, max = Math.max(1, Math.ceil(n * 1.5 / Math.max(1, nT))), out = [];
+    if (n < m.questoes) falta.push([m.nome, m.questoes - n]);
+    while (out.length < n) {
+      const daBanca = out.filter(o => o.tipo === 'banca').length, so = daBanca < Math.ceil(n / 2); // metade garantida
+      const nv = o => o.tipo === 'banca' ? 0 : o.tipo === 'parecida' ? (so ? 1 : 0) : o.tipo === 'outra' ? 2 : 3;
+      let mel = null, mk = null;
+      l.forEach(o => {
+        if (o.ok) return;
+        const k = [o.v, o.ce, (porT[o.tp] || 0) >= max ? 1 : 0, nv(o), o.base && porB[o.base] && porB[o.base] < 4 ? 0 : 1, porT[o.tp] || 0, o.v ? o.u : 0];
+        if (!mk || cmpLista(k, mk) < 0) { mel = o; mk = k; }
+      });
+      if (!mel) break;
+      mel.ok = 1; out.push(mel); porT[mel.tp] = (porT[mel.tp] || 0) + 1; if (mel.base) porB[mel.base] = (porB[mel.base] || 0) + 1;
+    }
+    const ord = {}; embaralhar(out).forEach((o, i) => { const c = o.base || o.x.q.id; if (ord[c] === undefined) ord[c] = i; }); // mesmo texto, lado a lado
+    out.sort((p, q) => ord[p.base || p.x.q.id] - ord[q.base || q.x.q.id]).forEach(o => itens.push({ q: o.x.q.id, m: o.x.materiaId, tp: o.tp, tipo: o.tipo, v: o.v }));
+  });
+  return { itens, falta, parecidas: usar };
+}
+function cmpLista(a, b) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; }
+const nomeTipoQ = (t, b) => t === 'banca' ? (b ? 'da ' + b : 'da banca') : t === 'parecida' ? 'de bancas parecidas' : t === 'outra' ? 'de outras bancas' : 'criadas para treino';
+function contarProva(r) { const c = {}; r.itens.forEach(i => { c[i.tipo] = (c[i.tipo] || 0) + 1; }); return c; }
+function renderCartaoProva() {
+  const el = $('prova-corpo'); if (!el) return;
+  const p = lerProva(), b = bancaProva(), hist = (state.provas || []).slice(-5).reverse();
+  const antigas = hist.length ? `<h4>Últimos simulados</h4>${hist.map(h => `<div class="prova-hist"><span>${fmtKey(diaDe(h.t))} · ${h.a} de ${h.n}${h.s ? ' · ' + fmtMin(Math.round(h.s / 60)) : ''}</span><strong>${fmtNota(h.nota)}</strong></div>`).join('')}` : '';
+  if (p) { el.innerHTML = `<p>Você tem um simulado em andamento: ${Object.keys(p.esc).length} de ${p.itens.length} respondidas, ${avisoFalado(p) ? 'último aviso: ' + avisoFalado(p) : 'antes do primeiro aviso de tempo'}.</p><button class="primary" data-action="continuarProva">Continuar simulado</button>${antigas}`; return; }
+  const tot = totalQuestoesProva();
+  if (!tot) { el.innerHTML = '<p class="muted">Preencha em Ajustes quantas questões cada matéria tem na prova.</p>'; return; }
+  const r = provaRascunho || (provaRascunho = montarProva()), c = contarProva(r), vistas = r.itens.filter(i => i.v).length, par = bancasParecidas();
+  const nB = {}; bancasInstaladas().forEach(x => { const u = bancaU(x[0]); if (u !== bancaU(b) && u !== 'TREINO') nB[u] = (nB[u] || 0) + x[1]; });
+  const bs = Object.keys(nB).filter(x => nB[x] >= 10 || par.includes(x)).sort((x, y) => par.includes(y) - par.includes(x) || nB[y] - nB[x]);
+  el.innerHTML = `<p style="margin-top:0">A prova inteira, na divisão do edital: <strong>${r.itens.length} questões em ${fmtMin(minutosUteisProva())}</strong>${state.config.reservaGabaritoMin ? ` (as ${fmtMin(state.config.duracaoProvaMin)} da prova menos ${state.config.reservaGabaritoMin} min do gabarito, que aqui não precisa passar)` : ''}. As respostas só aparecem depois de entregar.</p>
+    <p class="muted">Como na sala: sem relógio na tela. O app avisa a cada 30 minutos e quando faltam 30 e 15 para o fim.</p>
+    ${b && bs.length ? `<label class="opc"><input type="checkbox" id="prova-par"${state.config.provaParecidas ? ' checked' : ''}> Priorizar também bancas parecidas com a ${esc(b)}</label>
+    ${state.config.provaParecidas ? `<p class="muted" style="margin:.1rem 0 .3rem">Escolhidas: ${par.length ? par.map(esc).join(', ') : 'nenhuma'}.</p><details class="prova-troca"${trocaAberta ? ' open' : ''}><summary>Trocar bancas</summary><div class="prova-bancas" role="group" aria-label="Bancas parecidas">${bs.map(x => `<button class="mini${par.includes(x) ? ' ativo' : ''}" data-action="trocarBancaProva" data-b="${esc(x)}" aria-pressed="${par.includes(x)}">${par.includes(x) ? '✓ ' : ''}${esc(x)} (${nB[x]})</button>`).join('')}</div></details>` : ''}` : ''}
+    <p class="muted">Este simulado vem com ${['banca', 'parecida', 'outra', 'criada'].filter(t => c[t]).map(t => `${c[t]} ${nomeTipoQ(t, b)}`).join(', ')}. ${vistas ? `${vistas} você já fez: não há inéditas suficientes nessas matérias.` : 'Todas inéditas para você.'}${r.falta.length ? ` Faltam questões em ${r.falta.map(f => `${esc(f[0])} (${f[1]})`).join(', ')}.` : ''}</p>
+    <button class="primary" data-action="iniciarProva">Começar simulado completo</button>${antigas}`;
+}
+function trocarBancaProva(el) {
+  const l = bancasParecidas(), x = el.dataset.b; state.config.provaBancas = l.includes(x) ? l.filter(y => y !== x) : l.concat(x);
+  provaRascunho = null; trocaAberta = true; salvar(); renderCartaoProva();
+}
+function iniciarProva() {
+  if (lerProva()) return continuarProva();
+  prepararAudio();
+  const r = provaRascunho || montarProva(); provaRascunho = null; if (!r.itens.length) return toast('Não há questões para montar o simulado');
+  prova = { itens: r.itens, esc: {}, rever: {}, tempos: {}, ordens: {}, idx: 0, inicio: Date.now(), gasto: 0, desde: Date.now(), visto: Date.now(), alvo: minutosUteisProva() * 60, total: state.config.duracaoProvaMin * 60, dado: 0, parecidas: r.parecidas };
+  provaFim = null; guardarProva(); mostrarAba('prova');
+}
+function continuarProva() { if (!lerProva()) return; prepararAudio(); provaFim = null; if (!prova.desde) { prova.desde = prova.visto = Date.now(); guardarProva(); } mostrarAba('prova'); }
+function gastoProva() { return prova ? (prova.gasto + (prova.desde ? Date.now() - prova.desde : 0)) / 1000 : 0; }
+function pausarProva() { if (!prova) return; relogioParar(); soltarTela(); if (prova.desde) { prova.gasto += Date.now() - prova.desde; prova.desde = 0; } guardarProva(); clearInterval(provaTimer); provaTimer = null; provaEntregar = false; mostrarAba(state.config.modo === 'simples' ? 'analise' : 'questoes'); const c = $('prova-card'); if (c) c.scrollIntoView({ block: 'start' }); }
+// Avisos como os do fiscal: a cada 30 minutos de prova, e quando faltam 30 e 15 para o fim. O tempo de resolver acaba antes, no que seria a hora de passar o gabarito.
+function avisosProva(p) {
+  const T = (p.total || p.alvo) / 60, E = p.alvo / 60, m = new Set([T - 30, T - 15]); for (let k = 30; k < T; k += 30) m.add(k);
+  return [...m].filter(x => x > 0 && x < E).concat(E).sort((a, b) => a - b).map(min => ({ min, fim: min === E, resta: T - min }));
+}
+function avisoFalado(p) { const l = avisosProva(p).filter(a => a.min <= (p.dado || 0)), a = l[l.length - 1]; return a ? `${fmtMin(a.min)} de prova, ${a.resta > 0 ? 'faltam ' + fmtMin(a.resta) : 'tempo encerrado'}` : ''; }
+function tiqueProva() {
+  if (!prova || abaAtual !== 'prova') { clearInterval(provaTimer); provaTimer = null; return; }
+  const min = gastoProva() / 60, l = avisosProva(prova).filter(a => a.min <= min + 1e-6 && a.min > (prova.dado || 0)), a = l[l.length - 1]; // se passou mais de um com o app fechado, vale o último
+  if (a) {
+    prova.dado = a.min; prova.aviso = 1; prova.visto = Date.now();
+    if (a.fim) { prova.escFim = Object.assign({}, prova.esc); relogioParar(); }
+    guardarProva(); try { bip(); if (navigator.vibrate) navigator.vibrate([250, 120, 250]); } catch (e) { /* nada */ }
+    if (a.fim) { renderProva(); window.scrollTo(0, 0); } else mostrarAvisoProva();
+  }
+  if (prova.desde && Date.now() - prova.visto > 15000) { prova.visto = Date.now(); guardarProva(); }
+}
+function mostrarAvisoProva() {
+  const el = $('prova-aviso'); if (!el || !prova) return; const a = avisosProva(prova).filter(x => x.min <= (prova.dado || 0)).pop(), sobra = a ? prova.alvo / 60 - a.min : 0;
+  el.innerHTML = prova.aviso && a && !a.fim ? `<div class="prova-fiscal"><span><strong>${a.resta <= 30 ? `Faltam ${fmtMin(a.resta)} para o fim da prova` : `${fmtMin(a.min)} de prova. Faltam ${fmtMin(a.resta)}`}.</strong>${a.resta <= 30 && sobra < a.resta ? ` Você tem mais ${fmtMin(sobra)} para resolver; o resto seria do gabarito.` : ''}</span><button data-action="ouviAvisoProva">Entendi</button></div>` : '';
+}
+function ouviAvisoProva() { if (prova) { prova.aviso = 0; guardarProva(); } mostrarAvisoProva(); }
+function seguirForaDoTempo() { prova.extra = 1; prova.aviso = 0; guardarProva(); renderProva(); }
+function telaCheiaProva() { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.then) p.then(() => renderProva(), () => toast('O navegador não deixou abrir em tela cheia')); }
+let provaAcesa = null; // tela ligada: com ela apagada, o aviso não toca
+function manterAcesa() { if (navigator.wakeLock && !document.hidden && (!provaAcesa || provaAcesa.released)) navigator.wakeLock.request('screen').then(w => { if (prova && abaAtual === 'prova') provaAcesa = w; else w.release(); }).catch(() => {}); }
+function soltarTela() { if (provaAcesa && !provaAcesa.released) provaAcesa.release().catch(() => {}); provaAcesa = null; }
+function itemProva(i) { const it = prova.itens[i], x = indiceQ()[it.q]; return x ? x.q : null; }
+function renderProva() {
+  const el = $('prova-tela'); if (provaFim) return renderFimProva();
+  if (!lerProva()) { el.innerHTML = '<p class="muted">Nenhum simulado em andamento.</p><button data-action="irAba" data-tab="hoje">Voltar para Hoje</button>'; return; }
+  const n = prova.itens.length, it = prova.itens[prova.idx], q = itemProva(prova.idx), feitas = Object.keys(prova.esc).length;
+  if (prova.escFim && !prova.extra) {
+    const b = n - Object.keys(prova.escFim).length;
+    el.innerHTML = `<div class="card"><h3 style="margin-top:0">Tempo de resolver encerrado</h3><p>${prova.total > prova.alvo ? `Faltam ${fmtMin(Math.round((prova.total - prova.alvo) / 60))} para o fim: na prova, agora seria só passar o gabarito.` : 'A prova acabou.'} ${b ? `Ficaram ${pl(b, 'questão', 'questões')} em branco.` : 'Você respondeu todas.'}</p>
+      <div class="row"><button class="primary" data-action="entregarProva">Entregar e ver a nota</button>${b ? '<button data-action="seguirForaDoTempo">Continuar só para treinar</button>' : ''}</div>${b ? '<p class="muted">O que você responder depois do tempo entra no histórico, mas não conta na nota.</p>' : ''}</div>`;
+    if (!provaTimer) provaTimer = setInterval(tiqueProva, 1000); return;
+  }
+  manterAcesa();
+  relogioIniciar(prova, it.q);
+  const ordem = ordemAlternativas(prova, q), mc = prova.esc[it.q], pr = prova.itens.findIndex(x => x.m === it.m);
+  el.innerHTML = `<div class="sessao-head"><span><strong>${prova.idx + 1} de ${n}</strong> <span class="muted">· ${esc(nomeMateria(it.m))}</span></span><span class="row" style="gap:.3rem">${document.fullscreenEnabled ? `<button class="mini" data-action="telaCheiaProva">${document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'}</button>` : ''}<button class="mini" data-action="pausarProva">Pausar e sair</button></span></div>
+    <p class="muted prova-ultimo">${prova.extra ? 'Fora do tempo: não conta na nota.' : avisoFalado(prova) ? 'Último aviso: ' + avisoFalado(prova) + '.' : ''}</p><div id="prova-aviso" role="alert"></div>
+    <div class="card">${htmlBaseQ(q, prova.idx === pr || !(prova.idx && (itemProva(prova.idx - 1).base || [])[0] === (q.base || [])[0]))}
+    <div class="enunciado">${fmtQ(q.enunciado)}</div>${htmlImgQ(q)}
+    <div class="alts">${ordem.map((i, pos) => `<button class="alt${mc === i ? ' alt-marcada' : ''}" data-action="marcarProva" data-i="${i}" aria-pressed="${mc === i}">${fmtQ((q.ce ? '' : 'ABCDE'[pos] + ') ') + q.alt[i])}</button>`).join('')}</div>
+    <button class="mini" data-action="reverProva" aria-pressed="${!!prova.rever[it.q]}">${prova.rever[it.q] ? '★ Marcada para rever' : '☆ Rever depois'}</button>
+    <div class="q-nav"><button data-action="irProva" data-i="${prova.idx - 1}"${prova.idx ? '' : ' disabled'}>← Anterior</button>${prova.idx + 1 < n ? `<button class="${mc !== undefined ? 'primary' : ''}" data-action="irProva" data-i="${prova.idx + 1}">Próxima →</button>` : '<button class="primary" data-action="pedirEntrega">Entregar</button>'}</div></div>
+    <details class="card" id="prova-folha"${prova.folha ? ' open' : ''}><summary>Folha de respostas · ${feitas} de ${n} respondidas</summary><div class="prova-grade">${prova.itens.map((x, i) => `<button class="${prova.esc[x.q] !== undefined ? 'feita' : ''}${prova.rever[x.q] ? ' rever' : ''}${i === prova.idx ? ' atual' : ''}" data-action="irProva" data-i="${i}" aria-label="Questão ${i + 1}${prova.esc[x.q] !== undefined ? ', respondida' : ', em branco'}${prova.rever[x.q] ? ', para rever' : ''}">${i + 1}</button>`).join('')}</div>
+    <p class="muted">Cor cheia: respondida. Borda tracejada: marcada para rever.</p></details>
+    <div class="card" id="prova-entrega">${provaEntregar ? `<p style="margin-top:0">${n - feitas ? `<strong>${pl(n - feitas, 'questão está', 'questões estão')} em branco.</strong> Em branco conta como erro na nota.` : 'Você respondeu todas.'} Depois de entregar, não dá para mudar.</p><div class="row"><button class="primary" data-action="entregarProva">Entregar agora</button><button data-action="cancelarEntrega">Continuar a prova</button></div>`
+      : '<div class="row"><button data-action="pedirEntrega">Entregar a prova</button><button class="link-discreto" data-action="descartarProva">Desistir deste simulado</button></div>'}</div>`;
+  $('prova-folha').addEventListener('toggle', ev => { if (prova) { prova.folha = ev.target.open; guardarProva(); } });
+  mostrarAvisoProva(); tiqueProva(); if (!provaTimer) provaTimer = setInterval(tiqueProva, 1000);
+}
+function marcarProva(el) { const id = prova.itens[prova.idx].q, i = +el.dataset.i; if (prova.esc[id] === i) delete prova.esc[id]; else prova.esc[id] = i; guardarProva(); renderProva(); }
+function irProva(el) { const i = +el.dataset.i; if (!prova || !(i >= 0 && i < prova.itens.length)) return; relogioParar(); prova.idx = i; provaEntregar = false; prova.visto = Date.now(); guardarProva(); renderProva(); window.scrollTo(0, 0); }
+function reverProva() { const id = prova.itens[prova.idx].q; if (prova.rever[id]) delete prova.rever[id]; else prova.rever[id] = 1; guardarProva(); renderProva(); }
+function pedirEntrega() { provaEntregar = true; renderProva(); $('prova-entrega').scrollIntoView({ block: 'center' }); }
+function cancelarEntrega() { provaEntregar = false; renderProva(); }
+let provaDesistir = 0, trocaAberta = false;
+function descartarProva(el) { // dois toques, sem janela do navegador
+  if (Date.now() - provaDesistir > 6000) { provaDesistir = Date.now(); el.textContent = 'Toque de novo para desistir (nada será salvo)'; return; }
+  provaDesistir = 0; relogioParar(); soltarTela(); prova = null; guardarProva(); clearInterval(provaTimer); provaTimer = null; pausaFim();
+}
+function pausaFim() { provaFim = null; provaEntregar = false; mostrarAba(state.config.modo === 'simples' ? 'analise' : 'questoes'); }
+function entregarProva() {
+  if (!lerProva()) return;
+  relogioParar(); soltarTela(); const seg = Math.min(prova.alvo, Math.round(gastoProva())), p = prova, noTempo = prova.escFim || prova.esc, ix = indiceQ(), porM = {}, itens = p.itens.filter(i => ix[i.q]).map(i => Object.assign({}, i, { ok: p.esc[i.q] !== undefined && p.esc[i.q] === ix[i.q].q.r, okT: noTempo[i.q] !== undefined && noTempo[i.q] === ix[i.q].q.r }));
+  const run = { escolhas: p.esc, registrados: {}, enviados: {} }, resp = [];
+  itens.forEach(i => { const m = porM[i.m] || (porM[i.m] = { m: i.m, a: 0, n: 0 }); m.n++; if (i.okT) m.a++;
+    if (p.esc[i.q] !== undefined) { const q = ix[i.q].q; registrarRespostaQ(q, i.ok, { seg: ((p.tempos || {})[i.q] || 0) / 1000, origem: 's' }); resp.push({ q, materiaId: i.m, topicoId: i.tp }); } });
+  const L = Object.values(porM), pt = L.reduce((a, x) => a + x.a * getMateria(x.m).peso, 0), max = L.reduce((a, x) => a + x.n * getMateria(x.m).peso, 0), res = { t: Date.now(), n: itens.length, a: itens.filter(i => i.okT).length, nota: max ? Math.round(pt / max * 1000) / 100 : 0, s: seg, m: L.map(x => [nomeMateria(x.m), x.a, x.n, getMateria(x.m).peso]) };
+  const antes = (state.provas || []).slice(-1)[0];
+  if (!Array.isArray(state.provas)) state.provas = []; state.provas.push(res); state.provas = state.provas.slice(-30);
+  provaFim = { antes: antes ? antes.nota : null, itens, noTempo, esc: p.esc, ordens: p.ordens, res, run, guardou: 0, alvo: p.alvo }; prova = null; provaRascunho = null; provaEntregar = false; guardarProva(); clearInterval(provaTimer); provaTimer = null;
+  if (resp.length) registrarBloco(run, resp, OBS_SIMULADO); else salvar();
+  renderProva(); window.scrollTo(0, 0);
+}
+function renderFimProva() {
+  const rg = regraNota(), f = provaFim, r = f.res, ix = indiceQ(), br = f.itens.filter(i => f.noTempo[i.q] === undefined).length, dep = f.itens.filter(i => i.ok && !i.okT).length, errou = f.itens.some(i => !i.ok && f.esc[i.q] !== undefined), err = f.itens.map((i, k) => [i, k]).filter(x => !x[0].ok), tp = {}; f.itens.forEach(i => { const t = tp[i.tipo] || (tp[i.tipo] = [0, 0]); t[1]++; if (i.okT) t[0]++; });
+  const contas = {}; contasEstudo().forEach(c => { contas[c.tp] = c; }); const naoEst = err.filter(([i]) => contas[i.tp] && !contas[i.tp].teoOk).length;
+  $('prova-tela').innerHTML = `<div class="card"><div class="center"><div class="big">${fmtNota(r.nota)}</div><div>${rg ? 'nota final, calculada como no edital' : 'nota de 0 a 10, com os pesos do edital'}</div>
+      ${rg ? `<p class="prova-min ${r.nota >= rg.min ? 'ok-c' : 'erro-c'}"><strong>${r.nota >= rg.min ? `Acima do mínimo de ${fmtNota(rg.min)}` : `Abaixo do mínimo de ${fmtNota(rg.min)}: faltou ${fmtNota(rg.min - r.nota)}`}</strong></p>` : ''}${f.antes !== null && f.antes !== undefined ? `<p class="muted">${r.nota === f.antes ? 'Igual ao simulado anterior' : `${r.nota > f.antes ? 'Subiu' : 'Caiu'} ${fmtNota(Math.abs(r.nota - f.antes))} em relação ao anterior`} (${fmtNota(f.antes)}).</p>` : ''}<p class="muted">${r.a} de ${r.n} certas${br ? ` · ${br} em branco` : ''} · tempo: ${fmtMin(Math.round(r.s / 60))} de ${fmtMin(Math.round(f.alvo / 60))}</p>${dep ? `<p class="muted">Depois do tempo você acertou mais ${dep}, que não ${dep > 1 ? 'entram' : 'entra'} na nota.</p>` : ''}</div>
+    ${rg ? `<div class="prova-blocos">${rg.blocos.map(([ps, n, w]) => { const l = r.m.filter(x => x[3] === ps), a = l.reduce((z, x) => z + x[1], 0), t = l.reduce((z, x) => z + x[2], 0); return `<div><strong>${t ? fmtNota(a / t * 10) : '—'}</strong><span>${n}<br><span class="muted">${a} de ${t} · peso ${w}</span></span></div>`; }).join('')}</div>` : ''}
+    ${r.m.map(([n, a, t]) => `<div class="linha-barra"><span>${esc(n)} <span class="muted">(${a}/${t})</span></span><div class="bar"><span style="width:${pct(a, t)}%;background:${corPct(pct(a, t))}"></span></div><strong>${pct(a, t)}%</strong></div>`).join('')}
+    <p class="muted">Acertos por origem: ${['banca', 'parecida', 'outra', 'criada'].filter(t => tp[t]).map(t => `${tp[t][0]} de ${tp[t][1]} ${nomeTipoQ(t, bancaProva())}`).join(', ')}.${naoEst ? ` Das que faltaram, ${pl(naoEst, 'é', 'são')} de tópicos que você ainda não estudou.` : ''}</p>
+    <div class="row">${errou ? `<button class="primary" data-action="guardarErrosProva"${f.guardou ? ' disabled' : ''}>${f.guardou ? '✓ Erros guardados para rever' : 'Guardar erros dos tópicos já estudados'}</button>` : ''}<button data-action="pausaFim">Fechar</button></div></div>
+    ${htmlPlanoProva(f)}
+    ${err.length ? `<h3>Correção</h3>${err.map(([i, k]) => { const q = ix[i.q].q, o = f.ordens[i.q] || q.alt.map((_, j) => j), L = j => (q.ce ? '' : 'ABCDE'[o.indexOf(j)] + ') ') + q.alt[j], e = f.esc[i.q];
+      return `<details class="card prova-cor"><summary><strong>${k + 1}.</strong> ${esc(nomeTopico(i.m, i.tp))} <span class="muted">· ${e === undefined ? 'em branco' : 'errada'}</span></summary>${htmlFonteQ(q)}${htmlBaseQ(q, false)}<div class="enunciado">${fmtQ(q.enunciado)}</div>${htmlImgQ(q)}
+      ${e === undefined ? '' : `<div class="alerta erro">Sua resposta: ${fmtQ(L(e))}</div>`}<div class="alerta ok">Certa: ${fmtQ(L(q.r))}</div>${e !== undefined && Array.isArray(q.enganos) && q.enganos[e] ? `<div class="notes-view engano" style="min-height:0"><div class="rotulo">POR QUE ESSA OPÇÃO ENGANA</div>${esc(q.enganos[e])}</div>` : ''}<div class="notes-view" style="min-height:0"><div class="rotulo">RESOLUÇÃO</div>${esc(q.resolucao)}</div>${CITA_LETRAS.test(q.resolucao) && o.some((v, j) => v !== j) ? '<div class="nota-letras">As letras citadas na resolução são as da ordem original da questão.</div>' : ''}</details>`; }).join('')}` : ''}`;
+}
+// Do simulado para o plano: onde a nota mais caiu e quais tópicos atacar primeiro
+function alvosProva(f) {
+  const contas = {}, porT = {}, porM = {}; contasEstudo().forEach(c => { contas[c.tp] = c; });
+  f.itens.forEach(i => { if (i.okT || !contas[i.tp]) return; const w = getMateria(i.m).peso; porT[i.tp] = (porT[i.tp] || 0) + w; porM[i.m] = (porM[i.m] || 0) + w; });
+  const base = tp => { let c = contas[tp]; for (let k = 0; k < 12 && c && !c.teoOk; k++) { const p = (c.pre || []).map(id => contas[id]).find(x => x && !x.teoOk); if (!p) break; c = p; } return c; }; // se depende de outro tópico ainda não estudado, vem o outro antes
+  const out = []; Object.keys(porT).sort((a, b) => porT[b] * porM[contas[b].m] * contas[b].peso - porT[a] * porM[contas[a].m] * contas[a].peso).forEach(tp => { const c = base(tp); if (c && out.length < 3 && !out.includes(c)) out.push(c); });
+  return { out, porM };
+}
+function htmlPlanoProva(f) {
+  const { out, porM } = alvosProva(f); if (!out.length) return '';
+  const max = f.itens.reduce((a, i) => a + getMateria(i.m).peso, 0), l = Object.entries(porM).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  return `<div class="card"><h3 style="margin-top:0">O que isso muda no seu plano</h3>
+    <p>Onde a nota mais caiu: ${l.map(([m, x]) => `<strong>${esc(nomeMateria(m))}</strong> (−${fmtNota(x / max * 10)})`).join(', ')}.</p>
+    <p class="muted">As respostas já entraram: tópico estudado que você errou ganha peso e volta antes para revisão. Para atacar os pontos perdidos, ${f.reforco ? 'estes ganharam prioridade:' : 'dê prioridade a estes:'}</p>
+    <ul class="prova-alvos">${out.map(c => `<li>${esc(nomeTopico(c.m, c.tp))} <span class="muted">· ${esc(nomeMateria(c.m))} · ${c.teoOk ? 'revisar e praticar' : 'começar pela teoria'}</span>${f.reforco ? `<br><strong>${f.quando[c.tp] ? (f.quando[c.tp] === hoje() ? 'Entra hoje' : 'Entra em ' + fmtKey(f.quando[c.tp])) : 'Entra assim que couber'}</strong>` : ''}</li>`).join('')}</ul>
+    <button class="primary" data-action="reforcarProva"${f.reforco ? ' disabled' : ''}>${f.reforco ? '✓ No plano' : 'Priorizar no meu plano'}</button></div>`;
+}
+function reforcarProva() {
+  const f = provaFim; if (!f || f.reforco) return; const ate = addDias(hoje(), regra('focoDias'));
+  const l = alvosProva(f).out; l.forEach(c => darFoco(c.tp, ate));
+  const dias = gerarPlano({}).dias; f.quando = {};
+  l.forEach(c => { const d = dias.find(x => x.blocos.some(b => b.tp === c.tp)); if (d) { f.quando[c.tp] = d.k; if (d.k > ate) state.plano.foco[c.tp] = d.k; } }); // a prioridade vale até o tópico entrar
+  f.reforco = 1; salvar(); renderFimProva(); toast('Prioridade colocada no plano');
+}
+function guardarErrosProva() { // só do que já foi estudado: errar o que nunca viu pede teoria, e não flashcard
+  const f = provaFim, contas = {}; if (!f || f.guardou) return; contasEstudo().forEach(c => { contas[c.tp] = c; }); let n = 0;
+  f.itens.forEach(i => { const x = indiceQ()[i.q]; if (i.ok || f.esc[i.q] === undefined || !x || !(contas[i.tp] && contas[i.tp].teoOk)) return; const q = x.q;
+    const frente = `${rotuloQ(q)}\n${q.enunciado}\n` + q.alt.map((a, j) => letraAlt(q, j) + a).join(q.ce ? ' / ' : '\n'), verso = `Resposta: ${letraAlt(q, q.r)}${q.alt[q.r]}\n${q.resolucao}`;
+    const erro = { id: uid(), ts: Date.now(), materiaId: i.m, topicoId: i.tp, qid: q.id, registroId: f.run.registrados[q.id] || null, oQueErrei: frente, correcao: verso, tipo: TIPOS_FALHA[0], status: 'pendente', cartaoId: null };
+    const c = novoCartao({ frente, verso, materiaId: i.m, topicoId: i.tp, erroId: erro.id }); erro.cartaoId = c.id; state.erros.push(erro); state.cartoes.push(c); n++; });
+  f.guardou = 1; salvar(); atualizarCabecalho(); renderFimProva(); toast(n ? `${pl(n, 'erro guardado', 'erros guardados')} para rever a partir de amanhã` : 'Nenhum erro é de tópico já estudado: comece pela teoria deles', 4500);
+}
 let simTimer = null;
 function atualizarRelogioSimulado() {
   const el = $('sim-relogio');
@@ -6847,8 +7087,13 @@ function agendarRevisao(el) {
   state.plano.agendadas.push({ tp: el.dataset.tid, data });
   salvar(); toast('Revisão agendada para ' + fmtKey(data));
 }
+// Prioridade pedida pela pessoa: vale por alguns dias e tira o tópico da lista "fora por enquanto"
+function darFoco(tp, ate) {
+  const R = RC(); state.plano.foco[tp] = ate || addDias(hoje(), regra('focoDias'));
+  if (R.fora.includes(tp)) { R.fora = R.fora.filter(x => x !== tp); if (!R.trazidos.includes(tp)) R.trazidos.push(tp); }
+}
 function porNoFoco(el) {
-  state.plano.foco[el.dataset.tid] = addDias(hoje(), regra('focoDias'));
+  darFoco(el.dataset.tid);
   salvar(); toast(`Tópico em foco por ${regra('focoDias')} dias: o cronograma já considera`);
   if (abaAtual === 'analise') renderAnalise();
 }
@@ -7069,7 +7314,7 @@ function renderAnalise() {
 function janelaAnalise(el) { state.ui.janelaAnalise = +el.dataset.j; salvar(); renderAnalise(); }
 function focoNaoVistos() {
   const ns = contasEstudo().filter(c => !c.est).sort((a, b) => b.peso - a.peso).slice(0, 3);
-  ns.forEach(c => { state.plano.foco[c.tp] = addDias(hoje(), regra('focoDias')); });
+  ns.forEach(c => darFoco(c.tp));
   salvar(); toast('Os 3 tópicos entram com prioridade no plano'); renderAnalise();
 }
 
@@ -8546,6 +8791,7 @@ function aplicarModo() {
   if (an) an.textContent = simples ? 'Meu progresso' : 'Análise';
   const met = $('p-metricas');
   if (met) { if (simples) $('tab-analise').prepend(met); else $('p-estudar-agora').after(met); }
+  const pc = $('prova-card'); if (pc) { if (simples) { const a = $('p-metricas'); if (a && a.parentNode === $('tab-analise')) a.after(pc); else $('tab-analise').prepend(pc); } else $('aleatorio-card').after(pc); }
   TITULOS.analise = simples ? 'Meu progresso' : 'Análise';
 }
 function escolherModo(el) {
@@ -8586,7 +8832,7 @@ const ACOES = {
   escolherRitmo, alternarAbreC, trazerDeVoltaC, concluirOnboardingC, soCincoC, naoSeiSessao, maisCincoC, comoFoiC, aceitarMetaC, recusarMetaC,
   // Cronograma e Análise
   recalcularHoje, menosTempoHoje, escolherTempoHoje, desfazerImprevisto, maisUmBloco, concluirBloco, comecarBloco, puxarDivida, dispensarDivida,
-  dispensarDividaToda, iniciarSimulado, alternarPlanoTudo, salvarExcecao, removerExcecao, acaoTeoria, acaoPraticar,
+  dispensarDividaToda, iniciarSimulado, iniciarProva, continuarProva, pausarProva, marcarProva, irProva, reverProva, pedirEntrega, cancelarEntrega, entregarProva, descartarProva, pausaFim, guardarErrosProva, ouviAvisoProva, seguirForaDoTempo, telaCheiaProva, reforcarProva, trocarBancaProva, alternarPlanoTudo, salvarExcecao, removerExcecao, acaoTeoria, acaoPraticar,
   agendarRevisao, porNoFoco, acaoSorte, janelaAnalise, focoNaoVistos, salvarConfigPlano, salvarRegras, restaurarRegras,
   escolherTema, subRevisao, abrirTopico, voltarLista,
   // Painel
@@ -8626,6 +8872,7 @@ function ligarEventos() {
     }
   });
 
+  document.addEventListener('change', ev => { if (ev.target.id === 'prova-par') { state.config.provaParecidas = ev.target.checked; provaRascunho = null; salvar(); renderCartaoProva(); } });
   // Questões
   $('q-form').addEventListener('submit', salvarRegistro);
   $('q-total').addEventListener('input', atualizarBotaoErro);
