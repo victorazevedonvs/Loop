@@ -281,6 +281,13 @@
   .nota-q{display:block;margin-top:.8rem}
   .nota-q textarea{width:100%;min-height:70px;margin-top:.3rem;font:inherit;font-size:.95rem}
   /* Cronograma e Análise */
+  .imp{margin:.5rem 0 .7rem;padding:.7rem .8rem;border-radius:8px;background:var(--card2)}
+  .imp p{margin:0 0 .5rem;font-weight:600}
+  .imp-ops{display:flex;flex-wrap:wrap;gap:.4rem}
+  .imp-ops button{min-height:44px;padding:.4rem .8rem;margin:0}
+  .imp-aviso{display:flex;justify-content:space-between;align-items:center;gap:.5rem;color:var(--muted);font-size:.92rem;margin:.2rem 0}
+  .imp-aviso span{flex:1;min-width:0}
+  .imp-aviso button.mini{flex:none;margin:0;border-color:var(--line,currentColor)}
   .agenda-topo{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;color:var(--muted);font-size:.92rem}
   .bloco-plano{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;padding:.65rem 0;border-top:1px solid var(--linha)}
   .bloco-plano:first-of-type{border-top:0}
@@ -1234,7 +1241,7 @@
      "min": 5,
      "max": 50,
      "rotulo": "Questões do simulado curto",
-     "ajuda": "Sorteadas de todas as matérias, na proporção da prova, com cronômetro."
+     "ajuda": "Na proporção da prova, com cronômetro. Antes da reta final, vêm só do que você já estudou (se faltar, o app completa com o resto). Na reta final, vêm do edital inteiro."
     },
     {
      "id": "simuladoACadaDias",
@@ -1681,15 +1688,15 @@ const PRE_PADRAO = {
   'port-c7': ['port-c5'], 'port-c8': ['port-c5'], 'port-c9': ['port-c5'], 'port-c10': ['port-c5'], 'port-c11': ['port-c5'],
   'port-c12': ['port-c5'], 'port-c2': ['port-c11'], 'port-c13': ['port-c7', 'port-c12'],
   // Ética
-  'etica-b2': ['etica-b1'], 'etica-b8': ['etica-b2'], 'nome:Guia de Conduta Ética do Banestes — relacionamentos': ['etica-b8'],
+  'etica-b2': ['etica-b1'], 'etica-b6': ['info-c1'], 'etica-b8': ['etica-b2'], 'nome:Guia de Conduta Ética do Banestes — relacionamentos': ['etica-b8'],
   // Conhecimentos Bancários: o SFN primeiro
   'cb-c2': ['cb-c1'], 'cb-c5': ['cb-c1'], 'cb-c6': ['cb-c1'], 'cb-c15': ['cb-c1'], 'cb-c3': ['cb-c2'], 'cb-c4': ['cb-c2'],
-  'cb-c13': ['cb-c10'], 'cb-c16': ['cb-c3'], 'cb-c17': ['cb-c3'],
+  'cb-c7': ['cb-c2'], 'cb-c13': ['cb-c10'], 'cb-c16': ['cb-c3'], 'cb-c17': ['cb-c3'],
   // Informática
   'info-c2': ['info-c1'], 'info-c3': ['info-c2'], 'info-c5': ['info-c4'], 'info-c6': ['info-c4'], 'info-c7': ['info-c4'],
   'info-c9': ['info-c7'], 'info-c11': ['info-c10'],
   // Vendas
-  'vendas-c2': ['vendas-c1'], 'vendas-c4': ['vendas-c3'], 'vendas-c5': ['vendas-c4'], 'vendas-c7': ['vendas-c5']
+  'vendas-c2': ['vendas-c1'], 'vendas-c4': ['vendas-c3'], 'vendas-c5': ['vendas-c4'], 'vendas-c7': ['vendas-c5'], 'vendas-c8': ['cb-c3']
 };
 /* O mesmo assunto pode ser dividido de jeitos diferentes em cada edital. A questão tem um código só, então a resposta vale
    em todos os concursos; o que muda é em qual tópico ela aparece:
@@ -1746,10 +1753,11 @@ function montarConteudo(pacotes) {
   Object.keys(TEXTOS).forEach(k => delete TEXTOS[k]);
   Object.keys(IMAGENS_TX).forEach(k => delete IMAGENS_TX[k]);
   Object.keys(PRE_PACOTE).forEach(k => delete PRE_PACOTE[k]);
+  const preEd = new Set(); // tópicos cuja dependência já veio do edital
   GUIAS.forEach(g => {
     Object.assign(TEXTOS, g.textos || {}); Object.assign(IMAGENS_TX, g.imagens || {});
     g.topicos.forEach(t => {
-      if (t.banco && Array.isArray(t.pre)) PRE_PACOTE[t.banco] = t.pre.filter(x => typeof x === 'string');
+      if (t.banco && Array.isArray(t.pre) && !(g._comum && preEd.has(t.banco))) { PRE_PACOTE[t.banco] = t.pre.filter(x => typeof x === 'string'); if (!g._comum) preEd.add(t.banco); }
       if (t.banco && t.figuras) FIGURAS[t.banco] = t.figuras;
       if (g._comum && t.banco && t.notas && t.notas.trim()) {
         if (!(TEXTO_BANCO[t.banco] || []).includes(t.notas)) (TEXTO_BANCO[t.banco] = TEXTO_BANCO[t.banco] || []).push(t.notas);
@@ -6253,6 +6261,8 @@ function montarPlano(opc) {
       blocos.push({ tipo: 'revisao', m: c.m, tp: c.tp, min: revMin }); livre -= revMin; nRev++; usar(c.m, revMin);
       contato(c, k); c.estagio++;
     }
+    const cheio = [bT, bQ, nQ, cabeT]; // hoje, com o tempo ajustado e menor do que um bloco: o bloco encolhe em vez de a agenda ficar vazia
+    if (k === h && !PV && state.plano.excecoes[k] !== undefined && livre >= 10 && livre < Math.max(bT, bQ)) { const t = Math.floor(livre / 5) * 5; bT = Math.min(bT, t); bQ = Math.min(bQ, t); nQ = questoesNoBloco(bQ); cabeT = Math.min(cabeT, t); }
     // 4) teoria e questões por prioridade, intercalando matérias
     const porMat = {}, porTop = {};
     let ultimaMat = null, cedo = false;
@@ -6322,6 +6332,7 @@ function montarPlano(opc) {
       }
     }
     blocos.forEach(b => { if (b.tp) tocados.add(b.tp); });
+    [bT, bQ, nQ, cabeT] = cheio;
     if (emC()) ordenarSanduicheC(blocos);
     dias.push({ k, cap: capacidadeDia(k), blocos, livre });
   }
@@ -6450,17 +6461,24 @@ function recalcularHoje(silencioso) {
   if (!silencioso) toast('Plano de hoje recalculado');
   render();
 }
-function menosTempoHoje() {
-  const atual = (capacidadeDia(hoje()) / 60 / (1 - regra('reservaImprevistos') / 100)).toFixed(1).replace('.0', '');
-  const v = prompt('Quantas horas você ainda consegue estudar hoje? (0 = hoje não dá)', atual);
-  if (v === null) return;
-  const n = parseFloat(String(v).replace(',', '.'));
-  if (!(n >= 0 && n <= 16)) return toast('Informe um número de horas entre 0 e 16');
-  const k = hoje(), d = state.plano.dias[k];
-  const usadoH = d ? d.blocos.filter(b => b.feito).reduce((a, b) => a + b.min, 0) / 60 : 0;
-  state.plano.excecoes[k] = Math.round((n + usadoH) * 10) / 10;
-  recalcularHoje(true);
-  toast(n ? 'Hoje ajustado. O que não couber volta para os próximos dias.' : 'Tudo bem: o plano foi redistribuído pelos próximos dias.');
+let impAberto = false;
+function menosTempoHoje() { impAberto = !impAberto; renderAgendaHoje(); if (impAberto) { const b = document.querySelector('#p-plano .imp-ops button'); if (b) b.focus({ preventScroll: true }); } }
+function escolherTempoHoje(el) { // minutos que a pessoa ainda tem, a partir de agora
+  const min = Number(el.dataset.min); if (!(min >= 0 && min <= 960)) return;
+  const k = hoje(), d = state.plano.dias[k], usado = d ? d.blocos.filter(b => b.feito).reduce((a, b) => a + (b.min || 0), 0) : 0;
+  state.plano.excecoes[k] = min + usado ? (min + usado) / 60 / (1 - regra('reservaImprevistos') / 100) : 0; // o tempo dito é o tempo certo: sem descontar a reserva de novo
+  state.plano.imprevisto = { k, min, t: Date.now() }; impAberto = false;
+  recalcularHoje(true); salvar();
+  toast(!min ? 'Tudo bem: o plano foi redistribuído pelos próximos dias.' : partidaPendenteC() ? 'Hoje ajustado. Comece pelas 10 questões; depois delas aparece o resto.' : 'Hoje ajustado. O que não couber volta para os próximos dias.');
+}
+function desfazerImprevisto() {
+  delete state.plano.excecoes[hoje()]; delete state.plano.imprevisto; impAberto = false;
+  recalcularHoje(true); salvar(); toast('Voltou o horário normal de hoje');
+}
+function htmlImprevisto() {
+  const i = state.plano.imprevisto, k = hoje(), vale = i && i.k === k && state.plano.excecoes[k] !== undefined;
+  return (impAberto ? `<div class="imp" id="imp-painel"><p>Quanto tempo você ainda tem para estudar hoje?</p><div class="imp-ops">${[[0, 'Nada hoje'], [15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1h'], [90, '1h30'], [120, '2h'], [180, '3h'], [240, '4h']].map(([m, n]) => `<button data-action="escolherTempoHoje" data-min="${m}">${n}</button>`).join('')}</div></div>` : '')
+    + (vale ? `<div class="imp-aviso"><span>${i.min ? `Imprevisto: mais ${fmtMin(i.min)} hoje, contando das ${new Date(i.t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.` : 'Imprevisto: hoje ficou sem mais estudo.'}</span><button class="mini" data-action="desfazerImprevisto">Desfazer</button></div>` : '');
 }
 function maisUmBloco() {
   const k = hoje(), d = compromissoHoje();
@@ -6576,13 +6594,27 @@ function dispensarDividaToda() {
 }
 
 // ---------- Simulado curto ----------
+// Antes da reta final, o simulado sorteia dos tópicos já estudados, com no máximo 1/4 das questões de um mesmo tópico; o que faltar vem do resto do edital
+function simuladoSoEstudado() { const dp = diasAteProva(); return dp > regra('simuladoFinalDias') && contasEstudo().some(c => c.temBanco && c.visto && !c.novo); }
+function sortearSimulado(pool, n) {
+  n = Math.min(n, pool.length);
+  if (!simuladoSoEstudado()) return sorteioProporcional(pool, n);
+  const est = new Set(contasEstudo().filter(c => c.visto && !c.novo).map(c => c.tp)), max = Math.max(2, Math.ceil(n / 4)), porT = {}, meu = [], resto = [];
+  preferirQ(embaralhar(pool), x => x.q).forEach(x => { if (est.has(x.topicoId) && (porT[x.topicoId] = (porT[x.topicoId] || 0) + 1) <= max) meu.push(x); else resto.push(x); });
+  const out = sorteioProporcional(meu, Math.min(n, meu.length));
+  if (out.length >= n) return out;
+  const novos = resto.filter(x => !est.has(x.topicoId)); // para completar, assunto novo antes de repetir o mesmo tópico
+  const mais = sorteioProporcional(novos, Math.min(n - out.length, novos.length)), tem = new Set(out.concat(mais).map(x => x.q.id));
+  return embaralhar(out.concat(mais, sorteioProporcional(resto.filter(x => !tem.has(x.q.id)), Math.max(0, n - out.length - mais.length))));
+}
+const deOnde = () => !simuladoSoEstudado() ? 'de todas as matérias' : contasEstudo().filter(c => c.temBanco && c.visto && !c.novo).length >= 4 ? 'do que você já estudou' : 'do que você já estudou e do resto do edital';
 function iniciarSimulado() {
   mostrarAba('questoes');
   if (sessaoAl) { toast('Termine ou saia da sessão aleatória aberta'); $('aleatorio-card').scrollIntoView({ block: 'start' }); return; }
   const pool = poolQuestoes(null);
   if (!pool.length) return toast('Não há questões para montar o simulado');
   const n = Math.min(regra('simuladoQuestoes'), pool.length);
-  const itens = sorteioProporcional(pool, n);
+  const itens = sortearSimulado(pool, n);
   sessaoAl = { modo: 'varias', itens, idx: 0, escolhas: {}, enviados: {}, registrados: {}, ordens: {},
                aviso: '', simulado: { inicio: Date.now(), alvoSeg: Math.round(n * tempoAlvoSeg()) } };
   renderAleatorio();
@@ -6607,7 +6639,7 @@ function htmlBloco(b, k, comAcoes) {
   const tb = b.teste ? { nome: 'Teste rápido', ic: 'questoes' } : TIPOS_BLOCO[b.tipo];
   const nome = b.tipo === 'partida' ? `${b.n || 10} questões de todas as matérias, sem nota`
     : b.tipo === 'flash' ? `${pl(b.n, 'flashcard vencido', 'flashcards vencidos')}`
-    : b.tipo === 'simulado' ? `${b.n} questões de todas as matérias, cronometrado`
+    : b.tipo === 'simulado' ? `${b.n} questões ${deOnde()}, cronometrado`
     : b.tipo === 'folga' ? 'Descanso também é parte do plano'
     : b.tipo === 'redacao' ? 'Escrever e corrigir uma redação'
     : b.tipo === 'misto' ? `${nomeMateria(b.m)}: tópicos já vistos, misturados` : nomeTopico(b.m, b.tp);
@@ -6648,8 +6680,8 @@ function renderAgendaHoje() {
     <div class="agenda-topo"><span>${nTot ? `${simples ? '' : `${nFeitos} de ${nTot} feitos · `}${fmtMin(feito)} de ${fmtMin(total)}` : cap ? 'Nada planejado ainda' : 'Dia de folga'}</span>
       <span class="row" style="gap:.3rem">
         <button class="mini" data-action="recalcularHoje" title="Refaz o plano de hoje com os dados atuais">${icone('refazer')}Recalcular</button>
-        <button class="mini" data-action="menosTempoHoje">Imprevisto</button>
-        <button class="mini" data-action="maisUmBloco">+ bloco</button></span></div>
+        <button class="mini" data-action="menosTempoHoje" aria-expanded="${impAberto}">Imprevisto</button>
+        <button class="mini" data-action="maisUmBloco">+ bloco</button></span></div>${htmlImprevisto()}
     ${nTot ? `<div class="bar" style="margin:.3rem 0 .6rem"><span style="width:${pct(feito, total)}%"></span></div>` : ''}
     ${d.blocos.map(b => htmlBloco(b, k, true)).join('') || (state.materias.some(m => m.topicos.length)
       ? '<p class="muted">Sem horas de estudo para hoje. Ajuste em Ajustes → Cronograma ou use “+ bloco”.</p>'
@@ -6725,7 +6757,7 @@ function renderPlano() {
     : '<p class="muted" style="margin:0">Todos os tópicos com algo a fazer aparecem em algum dia do plano.</p>';
   // imprevistos
   const ex = Object.entries(state.plano.excecoes).filter(([k]) => k >= h).sort();
-  $('pl-excecoes').innerHTML = ex.length ? ex.map(([k, v]) => `<div class="linha-sim"><span>${fmtKey(k)} · ${v ? v + ' h' : 'sem estudo'}</span>
+  $('pl-excecoes').innerHTML = ex.length ? ex.map(([k, v]) => `<div class="linha-sim"><span>${fmtKey(k)} · ${v ? fmtMin(k === h ? capacidadeDia(k) : Math.round(v * 60)) : 'sem estudo'}</span>
     <button class="mini" data-action="removerExcecao" data-k="${k}" aria-label="Remover ajuste de ${fmtKey(k)}">${icone('x')}</button></div>`).join('') : '';
   if (!$('pl-exc-data').value) $('pl-exc-data').value = addDias(h, 1);
 }
@@ -6738,7 +6770,7 @@ function salvarExcecao() {
   if (k === hoje()) recalcularHoje(true);
   salvar(); renderPlano(); toast('Dia ajustado: o plano foi recalculado');
 }
-function removerExcecao(el) { delete state.plano.excecoes[el.dataset.k]; salvar(); renderPlano(); }
+function removerExcecao(el) { const k = el.dataset.k; delete state.plano.excecoes[k]; if (k === hoje()) recalcularHoje(true); salvar(); renderPlano(); }
 
 /* ---------- Diagnóstico ---------- */
 const COMANDO_NEG = /\b(INCORRET[AO]S?|EXCETO|NÃO|ERRAD[AO]S?|FALS[AO]S?)\b/;
@@ -7370,7 +7402,7 @@ function montarSessao(soBloco) {
       const pool = poolSemRecentes(b.n || regra('simuladoQuestoes'));
       if (!pool.length) return;
       const n = Math.min(b.n || regra('simuladoQuestoes'), pool.length);
-      const itens = sorteioProporcional(pool, n).map(x => Object.assign({ chave: x.q.id }, x));
+      const itens = sortearSimulado(pool, n).map(x => Object.assign({ chave: x.q.id }, x));
       etapas.push({ tipo: 'simulado', bloco: b.id, run: novoRunner(itens, { inicio: 0, alvoSeg: Math.round(n * tempoAlvoSeg()) }) });
     }
   });
@@ -7620,7 +7652,7 @@ function renderSessao() {
       : et.tipo === 'teoria' ? 'ler as anotações, escrever o que lembra sem olhar e conferir'
       : et.tipo === 'misto' ? `${pl(et.run.itens.length, 'questão', 'questões')} de ${pl(new Set(et.run.itens.map(x => x.topicoId)).size, 'tópico', 'tópicos')} já vistos, misturadas: antes de resolver, identifique o assunto; a que você errar volta mais adiante`
       : et.tipo === 'partida' ? `${pl(et.run.itens.length, 'questão', 'questões')} de todas as matérias, para o app conhecer o seu ponto de partida. Não tem nota: se não souber, aperte “Não sei”, que ajuda mais que chutar`
-      : et.tipo === 'simulado' ? `${pl(et.run.itens.length, 'questão', 'questões')} de todas as matérias, com cronômetro (alvo: ${fmtSeg(et.run.simulado.alvoSeg)})`
+      : et.tipo === 'simulado' ? `${pl(et.run.itens.length, 'questão', 'questões')} ${deOnde()}, com cronômetro (alvo: ${fmtSeg(et.run.simulado.alvoSeg)})`
       : `${pl(et.run.itens.filter(x => !x.ex).length, 'questão', 'questões')} do tópico; a que você errar volta mais adiante`;
     const nMais = et.run ? et.run.itens.filter(x => x.ex).length : 0;
     const por = b ? motivoBloco(b) : motivoBloco({ tipo: et.tipo, tp: et.tp, m: et.m });
@@ -8553,7 +8585,7 @@ const ACOES = {
   sincUsarPasta, sincUsarOutro, sincManterAqui,
   escolherRitmo, alternarAbreC, trazerDeVoltaC, concluirOnboardingC, soCincoC, naoSeiSessao, maisCincoC, comoFoiC, aceitarMetaC, recusarMetaC,
   // Cronograma e Análise
-  recalcularHoje, menosTempoHoje, maisUmBloco, concluirBloco, comecarBloco, puxarDivida, dispensarDivida,
+  recalcularHoje, menosTempoHoje, escolherTempoHoje, desfazerImprevisto, maisUmBloco, concluirBloco, comecarBloco, puxarDivida, dispensarDivida,
   dispensarDividaToda, iniciarSimulado, alternarPlanoTudo, salvarExcecao, removerExcecao, acaoTeoria, acaoPraticar,
   agendarRevisao, porNoFoco, acaoSorte, janelaAnalise, focoNaoVistos, salvarConfigPlano, salvarRegras, restaurarRegras,
   escolherTema, subRevisao, abrirTopico, voltarLista,
