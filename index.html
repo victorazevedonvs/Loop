@@ -190,6 +190,7 @@
   .lista-item{border-top:1px solid var(--borda);padding:.7rem 0;display:flex;gap:.6rem;
               justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
   .lista-item .corpo{flex:1 1 260px;min-width:0;word-wrap:break-word}
+  select.tag-sel{width:auto;max-width:100%;border:1px solid var(--linha,transparent);cursor:pointer;min-height:0;font-family:inherit}
   .tag{display:inline-block;padding:.05rem .55rem;border-radius:999px;font-size:.8rem;background:var(--card2);color:var(--muted);margin-right:.3rem}
   .tag.pendente{color:var(--amarelo);background:rgba(217,169,59,.12)}
   .tag.revisado{color:var(--verde);background:rgba(63,178,127,.12)}
@@ -1470,7 +1471,7 @@
    ]
   },
   {
-   "nome": "Escada de dificuldade e bloco que cresce",
+   "nome": "Escada de dificuldade",
    "itens": [
     {
      "id": "escadaJanela",
@@ -1497,34 +1498,7 @@
      "min": 1,
      "max": 7,
      "rotulo": "Dias diferentes acertando as difíceis",
-     "ajuda": "Para as questões a mais virem de outros tópicos."
-    },
-    {
-     "id": "cresceMax",
-     "valor": 2,
-     "un": "×",
-     "min": 1,
-     "max": 3,
-     "rotulo": "Tamanho máximo do bloco que cresce",
-     "ajuda": "2 = até o dobro de questões no mesmo tempo. 1 desliga."
-    },
-    {
-     "id": "cresceAcerto",
-     "valor": 70,
-     "un": "%",
-     "min": 0,
-     "max": 100,
-     "rotulo": "Acerto mínimo para o bloco crescer",
-     "ajuda": "Nas últimas 20 respostas, sem contar chute. Responder rápido e errar não aumenta o bloco."
-    },
-    {
-     "id": "cresceComentario",
-     "valor": 30,
-     "un": "s",
-     "min": 0,
-     "max": 120,
-     "rotulo": "Tempo para ler o comentário",
-     "ajuda": "Somado ao tempo de cada questão antes de calcular quantas cabem a mais."
+     "ajuda": "Só depois disso o tópico conta como firme também nas difíceis."
     }
    ]
   },
@@ -1614,6 +1588,13 @@
      "ajuda": ""
     },
     {
+     "id": "acao_duvida",
+     "tipo": "texto",
+     "valor": "Você sabe o assunto, mas falta separar os parecidos. Reveja esses erros de {topico}, escreva em uma frase o que separa a certa da que confundiu você e faça {n} questões do tópico.",
+     "rotulo": "Ficou em dúvida entre duas",
+     "ajuda": ""
+    },
+    {
      "id": "acao_interpretacao",
      "tipo": "texto",
      "valor": "Treine leitura de enunciado: {n} questões de {topico}, sublinhando o comando (CORRETA, INCORRETA, EXCETO) antes de ler as alternativas.",
@@ -1639,6 +1620,7 @@
  ],
  "tiposFalha": {
   "conteúdo": "nao_sabia",
+  "dúvida entre duas": "duvida",
   "pegadinha de enunciado": "interpretacao",
   "unidade": "interpretacao",
   "desatenção": "pressa",
@@ -1670,7 +1652,7 @@ const STATUS = [
 ];
 
 // Tipos de falha do caderno de erros
-const TIPOS_FALHA = ['conteúdo', 'pegadinha de enunciado', 'unidade', 'desatenção', 'chute'];
+const TIPOS_FALHA = ['conteúdo', 'dúvida entre duas', 'pegadinha de enunciado', 'unidade', 'desatenção', 'chute'];
 
 // Grupos dos flashcards, só para exibição: o intervalo de cada cartão vem do FSRS (seção 17).
 const CAIXAS = [
@@ -3813,6 +3795,7 @@ function mostrarAba(nome) {
   salvarGuiaPendente();
   relogioParar();
   if (ALIAS[nome]) { if (ALIAS[nome][1]) subRev = ALIAS[nome][1]; nome = ALIAS[nome][0]; }
+  if (nome === 'sessao') retomarTempoSessao(); else if (abaAtual === 'sessao') pararTempoSessao();
   abaAtual = nome;
   if (nome !== 'sessao' && nome !== 'prova' && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
   document.body.classList.toggle('em-sessao', nome === 'sessao' || (nome === 'prova' && !provaFim)); if (nome !== 'prova' && typeof soltarTela === 'function') soltarTela(); if (nome === 'questoes' || nome === 'analise') provaRascunho = null;
@@ -4324,7 +4307,7 @@ function renderErros() {
   $('e-lista').innerHTML = lista.map(e => `
     <div class="lista-item">
       <div class="corpo">
-        <div><span class="tag ${e.status}">${e.status}</span><span class="tag">${esc(e.tipo)}</span><span class="muted">${fmtTs(e.ts)}</span></div>
+        <div><span class="tag ${e.status}">${e.status}</span><select class="tag tag-sel" data-tipo-erro="${e.id}" aria-label="Tipo de falha">${[...new Set([e.tipo, ...TIPOS_FALHA])].map(t => `<option value="${esc(t)}"${t === e.tipo ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select><span class="muted">${fmtTs(e.ts)}</span></div>
         <div style="margin-top:.3rem"><strong>${esc(nomeMateria(e.materiaId))}</strong>${e.topicoId ? ' · ' + esc(nomeTopico(e.materiaId, e.topicoId)) : ''}</div>
         <div><span class="erro-c">✗</span> ${fmtQ(e.oQueErrei)}</div>${imgDoErro(e)}
         <div class="muted"><span class="ok-c">✓</span> ${e.correcao ? esc(e.correcao) : '<em>sem correção escrita</em>'}</div>
@@ -5719,6 +5702,7 @@ function causaDoTipo(tipo) {
 const CAUSAS = {
   nao_sabia:     { nome: 'Não sabia o conteúdo', curto: 'não sabia', precisa: 'teoria' },
   esqueceu:      { nome: 'Esqueceu', curto: 'esqueceu', precisa: 'revisão espaçada' },
+  duvida:        { nome: 'Ficou em dúvida entre duas', curto: 'dúvida entre duas', precisa: 'comparar as alternativas parecidas' },
   interpretacao: { nome: 'Interpretou errado', curto: 'interpretação', precisa: 'treino de enunciado' },
   pressa:        { nome: 'Errou por pressa', curto: 'pressa', precisa: 'simulado cronometrado' },
   sorte:         { nome: 'Acertou com sorte', curto: 'sorte', precisa: 'refazer: falsa sensação de domínio' },
@@ -6039,7 +6023,7 @@ function semCiclosPre(sim, porTp) {
 }
 /* ---------- Escada de dificuldade ----------
    Por tópico, refeita a partir das respostas (nada fica guardado): 0 = base (níveis 1, 2 e sem nível); 1 = domina a base, recebe as difíceis
-   (nível 3); 2 = domina as difíceis, as questões a mais vêm de outros tópicos. O nível nunca aparece na tela. */
+   (nível 3); 2 = domina também as difíceis. O nível nunca aparece na tela. */
 const dificil = q => parseInt(q.nivel, 10) === 3;
 let _esc = null, _escVer = '';
 function escada() {
@@ -6079,13 +6063,6 @@ function novasNaEscada(lista, tp) {
   const st = escada()[tp] || 0, l = preferirQ(lista), b = bancaProva(), k = q => (b && q.banca !== b ? 10 : 0) + (dificil(q) === st > 0 ? 0 : 1);
   return l.map((q, i) => [k(q), i, q]).sort((a, c) => a[0] - c[0] || a[1] - c[1]).map(x => x[2]);
 }
-// Quantas vezes o bloco cresce: tempo previsto por questão ÷ o que você leva (mediana das últimas 20 respostas + a leitura do comentário)
-function fatorRapido() {
-  const u = []; for (let i = state.eventos.length - 1; i >= 0 && u.length < 20; i--) { const e = state.eventos[i]; if (e.k === 'q' && e.s && e.o !== 'p') u.push(e); }
-  if (u.length < 20 || u.filter(e => e.ok && !e.c).length * 100 < regra('cresceAcerto') * u.length) return 1;
-  const med = u.map(e => e.s).sort((a, b) => a - b)[10];
-  return Math.max(1, Math.min(regra('cresceMax'), tempoAlvoSeg() / (med + regra('cresceComentario'))));
-}
 // Fila de um tópico já estudado: vencidas → erradas pendentes → novas → as que você mais esquece
 function filaTopico(t, fora) {
   const mq = memoriaQuestoes(), h = hoje(), rq = id => mq[id] ? fsrsR(diasEntre(mq[id].ultimo, h), mq[id].S) : 1, vista = q => histQ(q.id) && histQ(q.id).vistas;
@@ -6096,25 +6073,54 @@ function filaTopico(t, fora) {
   const resto = qs.filter(q => !venc.includes(q) && !errs.includes(q) && !novas.includes(q)).sort((a, c) => rq(a.id) - rq(c.id));
   return venc.concat(errs, novas, resto);
 }
-// Questões a mais do bloco, para quem resolve rápido: base, difíceis do tópico ou outros tópicos já estudados, conforme a escada
-function comAMais(b, itens) {
-  if (!['questoes', 'misto'].includes(b.tipo) || !itens.length) return itens;
-  const n = Math.floor(itens.length * (fatorRapido() - 1)); if (n < 1) return itens;
-  const fora = new Set(itens.map(x => x.q.id));
-  let mais = [];
-  if (b.tipo === 'misto') mais = questoesParaMisto(Object.assign({}, b, { n: itens.length + n, prog: 0 })).filter(x => !fora.has(x.q.id));
-  else {
-    const t = getTopico(b.m, b.tp), st = escada()[b.tp] || 0;
-    if (st < 2) mais = filaTopico(t, fora).filter(q => !aindaFresca(q.id) && dificil(q) === (st === 1)).map(q => ({ q, materiaId: b.m, topicoId: b.tp }));
-    if (st && mais.length < n) { // difíceis do tópico acabaram, ou já domina: outros tópicos, primeiro os de acerto mais baixo e os mais perto de serem esquecidos
-      const d = state.plano.dias[hoje()], doDia = new Set((d ? d.blocos : []).filter(x => !x.feito && x.tp).map(x => x.tp)), foraC = new Set(emC() ? RC().fora : []);
-      const filas = contasEstudo().filter(c => c.temBanco && c.visto && c.teoOk && c.tp !== b.tp && !doDia.has(c.tp) && !foraC.has(c.tp))
-        .sort((x, y) => (1 - y.pHat + y.risco) - (1 - x.pHat + x.risco)).slice(0, 12).map(c => ({ c, fila: filaTopico(c.t, fora).filter(q => !aindaFresca(q.id)) }));
-      for (let r = 0; mais.length < n && filas.some(f => f.fila.length); r++)
-        filas.forEach(f => { if (mais.length < n && f.fila.length) mais.push({ q: f.fila.shift(), materiaId: f.c.m, topicoId: f.c.tp }); });
-    }
-  }
-  return itens.concat(mais.slice(0, n).map(x => Object.assign({}, x, { chave: x.q.id, ex: 1 })));
+/* ---------- Questões a mais, por escolha ----------
+   O bloco traz só as questões combinadas. O tempo dele corre por dentro, sem aparecer. Se a pessoa termina antes, o fim do bloco
+   oferece mais questões do assunto, uma por vez, até o tempo acabar. A última pode passar do tempo: ela termina com calma. */
+function alvoDoBloco(et) {
+  const b = blocoDaEtapa(et), run = et.run;
+  if (!b || !b.min || run.simulado || run.partida || run.teste || !['questoes', 'misto'].includes(et.tipo)) return 0;
+  const base = run.itens.filter(x => !x.volta && !x.ex).length; // parou no meio e voltou: só a parte que falta
+  return Math.round(b.min * 60000 * Math.min(1, base / Math.max(1, nDoBloco(b))));
+}
+function restaDoBloco(et) { const r = et && et.run; return r && r.t0 && r.alvo ? r.alvo - (Date.now() - r.t0) : 0; }
+// A próxima do assunto: as vencidas, as erradas e as novas do tópico; acabou o tópico, outro já estudado da mesma matéria
+function proximaAMais(et) {
+  const b = blocoDaEtapa(et); if (!b) return null;
+  const ja = new Set(et.run.itens.map(x => x.q.id)), serve = q => !ja.has(q.id) && !aindaFresca(q.id);
+  if (et.tipo === 'misto') return questoesParaMisto(Object.assign({}, b, { n: et.run.itens.length + 10, prog: 0 })).find(x => serve(x.q)) || null;
+  const t = getTopico(b.m, b.tp), q = t && t.banco && filaTopico(t, ja).find(serve);
+  if (q) return { q, materiaId: b.m, topicoId: b.tp };
+  const d = state.plano.dias[hoje()], doDia = new Set((d ? d.blocos : []).filter(x => !x.feito && x.tp).map(x => x.tp)), foraC = new Set(emC() ? RC().fora : []);
+  const cs = contasEstudo().filter(c => c.m === b.m && c.tp !== b.tp && c.temBanco && c.visto && c.teoOk && !doDia.has(c.tp) && !foraC.has(c.tp))
+    .sort((x, y) => (1 - y.pHat + y.risco) - (1 - x.pHat + x.risco));
+  for (const c of cs) { const o = filaTopico(c.t, ja).find(serve); if (o) return { q: o, materiaId: c.m, topicoId: c.tp }; }
+  return null;
+}
+const comoAMais = x => Object.assign({}, x, { chave: x.q.id, ex: 1 });
+function podeMais(et) { return !!(et.run && !et.run.parou && restaDoBloco(et) >= 60000 && proximaAMais(et)); }
+function htmlSobrouTempo(et) {
+  const min = Math.max(1, Math.round(restaDoBloco(et) / 60000)), ja = et.run.itens.some(x => x.ex);
+  return `<div class="alerta" style="margin:1rem 0 .6rem;text-align:left"><span><strong>${ja ? 'Ainda restam' : 'Você terminou antes: restam'} cerca de ${fmtMin(min)} deste bloco.</strong> Quer fazer mais questões ${et.tipo === 'misto' ? 'da matéria' : 'do assunto'} até o tempo acabar?</span></div>
+    <button class="grande" data-action="maisNoTempo" style="width:100%;margin:0 0 .5rem">Fazer mais questões</button>`;
+}
+function maisNoTempo() {
+  const et = etapaAtual(); if (!et || !et.run) return;
+  const x = proximaAMais(et); if (!x) return toast('Não há mais questões deste assunto para hoje.');
+  et.run.mais = true; et.run.itens.push(comoAMais(x)); et.run.idx = et.run.itens.length - 1; et.fim = false;
+  renderSessao(); window.scrollTo(0, 0);
+}
+// Ao avançar nas questões a mais: enquanto houver tempo entra outra; a errada volta depois de umas três
+function seguirAMais(et) {
+  const run = et.run, p = run.itens[run.idx + 1];
+  if (restaDoBloco(et) <= 0) { run.itens = run.itens.filter((x, i) => i <= run.idx || !x.volta || run.escolhas[x.chave] !== undefined); return; }
+  if (p && (!p.volta || run.escolhas[p.chave] !== undefined || run.idx + 1 - run.itens.findIndex(x => x.chave === p.q.id) >= 4)) return;
+  const x = proximaAMais(et); if (x) run.itens.splice(run.idx + 1, 0, comoAMais(x));
+}
+function pararAMais() { // “Parar aqui”: tira o que não foi respondido e fecha o bloco
+  const et = etapaAtual(); if (!et || !et.run) return;
+  const run = et.run; run.parou = true; run.mais = false;
+  run.itens = run.itens.filter(x => run.escolhas[x.chave] !== undefined || (!x.ex && !x.volta)); run.idx = run.itens.length;
+  relogioParar(); fimDoRun(et); renderSessao(); window.scrollTo(0, 0);
 }
 // Questão acertada ontem ou hoje não volta: ela ainda está fresca na memória
 function acertadaHaPouco(id, k) { const r = state.respostasGuia[id]; return !!(r && r.ok && r.ts && diaDe(r.ts) > addDias(k || hoje(), -2)); }
@@ -6548,7 +6554,9 @@ function concluirBloco(el) {
 function comecarBloco(el) {
   const d = state.plano.dias[el.dataset.dia]; if (!d) return;
   const b = d.blocos.find(x => x.id === el.dataset.id); if (!b) return;
-  if (state.config.modo === 'simples' && el.dataset.dia === hoje()) { sg = null; return iniciarSessao({ dataset: { id: b.id } }); }
+  const at = el.dataset.dia === hoje() && etapaAtual();
+  if (at && at.bloco === b.id && !at.intro && !at.fim) return mostrarAba('sessao'); // já estava no meio dele
+  if (el.dataset.dia === hoje() && (state.config.modo === 'simples' || ['questoes', 'revisao', 'misto', 'partida'].includes(b.tipo))) { sg = null; return iniciarSessao({ dataset: { id: b.id } }); }
   if (b.tipo === 'flash') return mostrarAba('flash');
   if (b.tipo === 'simulado') return iniciarSimulado();
   if (b.tipo === 'teoria') return abrirTopicoDe(b.m, b.tp);
@@ -7074,6 +7082,8 @@ function botaoAcao(d) {
     case 'nao_sabia': return `<button class="primary" data-action="acaoTeoria" ${a}>${icone('livro')}Abrir a teoria</button>`;
     case 'esqueceu': return `<button class="primary" data-action="acaoPraticar" ${a}>${icone('play')}Praticar</button>
       <button data-action="agendarRevisao" ${a}>Revisão em 7 dias</button>`;
+    case 'duvida': return `<button class="primary" data-action="acaoDuvidas" ${a}>${icone('refazer')}Rever esses erros</button>
+      <button data-action="acaoPraticar" ${a}>Praticar o tópico</button>`;
     case 'interpretacao': return `<button class="primary" data-action="acaoPraticar" ${a}>${icone('play')}Treinar ${questoesNoBloco()} questões</button>`;
     case 'pressa': return `<button class="primary" data-action="iniciarSimulado">${icone('timer')}Simulado curto</button>`;
     default: return `<button class="primary" data-action="acaoSorte" ${a}>${icone('refazer')}Refazer as chutadas</button>`;
@@ -7081,6 +7091,16 @@ function botaoAcao(d) {
 }
 function acaoTeoria(el) { abrirTopicoDe(el.dataset.mid, el.dataset.tid); }
 function acaoPraticar(el) { planoTopico(el); }
+function acaoDuvidas(el) { // abre o caderno só com as dúvidas entre duas da matéria
+  mostrarAba('erros');
+  $('ef-materia').value = el.dataset.mid; $('ef-tipo').value = 'dúvida entre duas'; $('ef-status').value = '';
+  renderErros(); $('e-lista').scrollIntoView({ block: 'start' });
+}
+// Trocar o tipo de um erro já guardado: o diagnóstico passa a usar o novo
+document.addEventListener('change', ev => {
+  const id = ev.target.dataset && ev.target.dataset.tipoErro, e = id && state.erros.find(x => x.id === id); if (!e) return;
+  e.tipo = ev.target.value; _mapaErros = null; salvar(); renderErros(); toast('Tipo de falha: ' + e.tipo);
+});
 function agendarRevisao(el) {
   const data = addDias(hoje(), 7);
   state.plano.agendadas = state.plano.agendadas.filter(a => !(a.tp === el.dataset.tid && a.data === data));
@@ -7614,7 +7634,7 @@ function renovarEtapa(et) {
   if (!itens.length) return;
   if (['questoes', 'misto', 'revisao'].includes(b.tipo) && b.n && itens.length + (b.prog || 0) < b.n) { b.n = itens.length + (b.prog || 0); if (b.tipo !== 'revisao') b.min = Math.min(b.min, minutosQuestoes(b.n)); }
   const misto = et.run.misto || itens.some(x => x.topicoId !== b.tp);
-  et.run = novoRunner(comAMais(b, itens)); if (misto) et.run.misto = true;
+  et.run = novoRunner(itens); if (misto) et.run.misto = true;
 }
 function novoRunner(itens, simulado) {
   return { itens, idx: 0, escolhas: {}, enviados: {}, registrados: {}, ordens: {}, conf: {}, voltas: {}, simulado: simulado || null };
@@ -7632,11 +7652,11 @@ function montarSessao(soBloco) {
     else if (b.tipo === 'teoria') etapas.push({ tipo: 'teoria', bloco: b.id, m: b.m, tp: b.tp, fase: 'ler' });
     else if (b.tipo === 'questoes' || b.tipo === 'revisao') {
       const itens = questoesParaBloco(b);
-      if (itens.length) etapas.push({ tipo: b.tipo, bloco: b.id, m: b.m, tp: b.tp, run: novoRunner(comAMais(b, itens)) });
+      if (itens.length) etapas.push({ tipo: b.tipo, bloco: b.id, m: b.m, tp: b.tp, run: novoRunner(itens) });
       else etapas.push({ tipo: 'teoria', revisao: b.tipo === 'revisao', bloco: b.id, m: b.m, tp: b.tp, fase: 'ler' });
     } else if (b.tipo === 'misto') {
       const itens = questoesParaMisto(b);
-      if (itens.length) { const run = novoRunner(comAMais(b, itens)); run.misto = true; etapas.push({ tipo: 'misto', bloco: b.id, m: b.m, run }); }
+      if (itens.length) { const run = novoRunner(itens); run.misto = true; etapas.push({ tipo: 'misto', bloco: b.id, m: b.m, run }); }
     } else if (b.tipo === 'partida') { // ponto de partida: 10 questões de todas as matérias, sem nota
       const todas = poolQuestoes(null), ineditas = todas.filter(x => !histQ(x.q.id)), pool = ineditas.length >= (b.n || 10) ? ineditas : todas;
       if (!pool.length) return;
@@ -7670,7 +7690,26 @@ function alternarTelaCheia() {
   if (p && p.then) p.then(() => renderSessao(), () => toast('O navegador não deixou abrir em tela cheia'));
 }
 document.addEventListener('fullscreenchange', () => { if (abaAtual === 'sessao' && sg) renderSessao(); });
-function pausarSessao() { mostrarAba('hoje'); toast('Sessão pausada. “Continuar” retoma de onde parou.'); }
+// Pausa de verdade: fora da tela da sessão nenhum relógio dela anda (teoria, simulado, tempo do bloco e total).
+// Ao voltar, os inícios são empurrados para a frente pelo tempo parado.
+function pararTempoSessao() { if (sg && !sg.paraEm) sg.paraEm = Date.now(); }
+function retomarTempoSessao() {
+  if (!sg || !sg.paraEm) return;
+  const d = Date.now() - sg.paraEm, et = etapaAtual(), r = et && et.run; sg.paraEm = 0; sg.inicio += d;
+  if (et && et.t0) et.t0 += d;
+  if (r && r.t0) r.t0 += d;
+  if (r && r.simulado && r.simulado.inicio && !r.simulado.fim) r.simulado.inicio += d;
+  if (sg.sprintParado) { sg.sprintParado = false; if (state.sprint.status === 'pausado') sprintIniciar(); }
+}
+// Tela apagada ou outro aplicativo na frente: o tempo do bloco de questões também espera
+document.addEventListener('visibilitychange', () => {
+  const et = sg && !sg.paraEm && abaAtual === 'sessao' && etapaAtual(), r = et && et.run; if (!r || !r.t0 || r.simulado) return;
+  if (document.hidden) r.sumiu = Date.now(); else if (r.sumiu) { r.t0 += Date.now() - r.sumiu; r.sumiu = 0; }
+});
+function pausarSessao() {
+  if (sg && state.sprint.status === 'rodando') { sprintPausar(); sg.sprintParado = true; } // o sprint para junto
+  mostrarAba('hoje'); toast('Sessão pausada e tempo parado. “Continuar” retoma de onde parou.');
+}
 function encerrarSessao() { sg = null; mostrarAba('hoje'); }
 function etapaAtual() { return sg && sg.etapas[sg.i]; }
 function blocoDaEtapa(et) { const d = state.plano.dias[sg.dia]; return d && et.bloco && d.blocos.find(b => b.id === et.bloco); }
@@ -7785,7 +7824,7 @@ function teoriaMaisQuestoes() {
 setInterval(() => {
   const el = document.getElementById('sg-crono'), et = sg && sg.etapas && sg.etapas[sg.i];
   if (!el || !et || !et.t0) return;
-  const b = blocoDaEtapa(et), prev = b ? b.min : regra('duracaoBloco'), min = Math.floor((Date.now() - et.t0) / 60000);
+  const b = blocoDaEtapa(et), prev = b ? b.min : regra('duracaoBloco'), min = Math.floor(((sg.paraEm || Date.now()) - et.t0) / 60000);
   el.textContent = `⏱ ${min} de ${prev} min`;
   el.classList.toggle('passou', min > prev);
 }, 1000);
@@ -7836,14 +7875,16 @@ function responderSessao(el) {
 }
 function sessaoProxima() {
   const et = etapaAtual(); if (!et || !et.run) return;
+  if (et.run.mais) seguirAMais(et);
   et.run.idx++;
-  if (et.run.idx >= et.run.itens.length) {
-    const pend = naoRegistradas(et.run, et.run.itens.filter(x => !x.volta));
-    if (pend.length) registrarBloco(et.run, pend, et.run.simulado ? OBS_SIMULADO : '');
-    if (et.run.simulado) et.run.simulado.fim = Date.now();
-    et.fim = true;
-  }
+  if (et.run.idx >= et.run.itens.length) fimDoRun(et);
   renderSessao(); window.scrollTo(0, 0);
+}
+function fimDoRun(et) {
+  const pend = naoRegistradas(et.run, et.run.itens.filter(x => !x.volta));
+  if (pend.length) registrarBloco(et.run, pend, et.run.simulado ? OBS_SIMULADO : '');
+  if (et.run.simulado && !et.run.simulado.fim) et.run.simulado.fim = Date.now();
+  et.fim = true;
 }
 function sessaoAnterior() { const et = etapaAtual(); if (!et || !et.run) return; et.run.idx = Math.max(0, et.run.idx - 1); et.fim = false; renderSessao(); }
 function enviarErroSessao() {
@@ -7899,7 +7940,6 @@ function renderSessao() {
       : et.tipo === 'partida' ? `${pl(et.run.itens.length, 'questão', 'questões')} de todas as matérias, para o app conhecer o seu ponto de partida. Não tem nota: se não souber, aperte “Não sei”, que ajuda mais que chutar`
       : et.tipo === 'simulado' ? `${pl(et.run.itens.length, 'questão', 'questões')} ${deOnde()}, com cronômetro (alvo: ${fmtSeg(et.run.simulado.alvoSeg)})`
       : `${pl(et.run.itens.filter(x => !x.ex).length, 'questão', 'questões')} do tópico; a que você errar volta mais adiante`;
-    const nMais = et.run ? et.run.itens.filter(x => x.ex).length : 0;
     const por = b ? motivoBloco(b) : motivoBloco({ tipo: et.tipo, tp: et.tp, m: et.m });
     el.innerHTML = `
       ${antTxt ? `<p class="muted">${antTxt}</p>` : ''}
@@ -7908,7 +7948,6 @@ function renderSessao() {
         <h2>${esc(et.tipo === 'flash' || et.tipo === 'simulado' || et.tipo === 'partida' ? tituloEtapa(et) : et.tipo === 'misto' ? 'Questões misturadas' : nomeTopico(et.m, et.tp))}</h2>
         ${et.m ? `<div class="muted">${esc(nomeMateria(et.m))}</div>` : ''}
         <p><strong>O que fazer:</strong> ${oque}.</p>
-        ${nMais ? `<p class="muted">${et.tipo === 'misto' ? `Aqui já entram ${pl(nMais, 'questão', 'questões')} a mais` : `E mais ${pl(nMais, 'questão', 'questões')} no mesmo tempo`}: você tem resolvido mais rápido que o previsto.</p>` : ''}
         ${por ? `<details class="sg-por-d"><summary>por quê?</summary><p>${esc(por[0].toUpperCase() + por.slice(1))}.</p></details>` : ''}
         <button class="primary grande" data-action="comecarEtapa" data-enter>${icone('play')}Começar</button>
         <div class="row" style="margin-top:.6rem;justify-content:center"><button class="mini" data-action="pularEtapa">Pular esta etapa</button></div>
@@ -7935,22 +7974,26 @@ function renderSessao() {
       <div class="big" style="color:${corPct(pct(p.a, p.n))}">${p.a}/${p.n}</div><div>certas nesta etapa</div>
       ${voltas.length ? `<p class="muted">Na segunda tentativa: ${vOk} de ${voltas.length}.</p>` : ''}
       ${sim ? `<p class="muted">Tempo: ${fmtSeg(((sim.fim || Date.now()) - sim.inicio) / 1000)} · alvo: ${fmtSeg(sim.alvoSeg)}</p>` : ''}
+      ${podeMais(et) ? htmlSobrouTempo(et) : ''}
       <button class="primary grande" data-action="concluirEtapa" data-enter>${sg.i + 1 < sg.etapas.length ? 'Próxima etapa →' : 'Ver o fechamento'}</button>
       <div class="row" style="margin-top:.6rem;justify-content:center"><button class="mini" data-action="sessaoAnterior">← Voltar às questões</button></div></div>`;
     return;
   }
   const it = run.itens[run.idx], q = it.q;
   if (run.escolhas[it.chave] === undefined) relogioIniciar(run, it.chave); else relogioParar();
-  const p = placarRun(run);
+  if (!run.t0) { run.t0 = Date.now(); run.alvo = alvoDoBloco(et); }
+  const p = placarRun(run), semVolta = run.itens.filter(x => !x.volta && !x.ex).length, resta = Math.ceil(restaDoBloco(et) / 60000);
+  const onde = it.volta ? 'De novo' : it.ex ? `A mais: ${run.itens.slice(0, run.idx + 1).filter(x => x.ex).length}` : `${run.itens.slice(0, run.idx + 1).filter(x => !x.volta && !x.ex).length} de ${semVolta}`;
   el.innerHTML = `<div class="card">
-    <div class="sessao-head"><span>${run.simulado ? '<span class="sim-relogio" id="sim-relogio"></span> · ' : ''}<strong>${run.idx + 1} de ${run.itens.length}</strong>
+    <div class="sessao-head"><span>${run.simulado ? '<span class="sim-relogio" id="sim-relogio"></span> · ' : ''}<strong>${onde}</strong>
       ${run.partida ? '' : `· <span class="ok-c">✓ ${p.a}</span> · <span class="erro-c">✗ ${p.n - p.a}</span>`}</span>
-      <span class="muted">${esc(nomeMateria(it.materiaId))}${run.simulado || ((run.misto || it.topicoId !== et.tp) && run.escolhas[it.chave] !== undefined) ? ' · ' + esc(nomeTopico(it.materiaId, it.topicoId)) : ''}${it.ex ? ' · a mais' : ''}</span></div>
+      <span class="muted">${esc(nomeMateria(it.materiaId))}${run.simulado || ((run.misto || it.topicoId !== et.tp) && run.escolhas[it.chave] !== undefined) ? ' · ' + esc(nomeTopico(it.materiaId, it.topicoId)) : ''}</span></div>
+    ${run.mais ? `<div class="row" style="flex-wrap:nowrap;justify-content:space-between;align-items:center;margin:.2rem 0 .4rem"><span class="muted">${resta > 0 ? `Cerca de ${fmtMin(resta)} até o fim do bloco` : 'O tempo acabou: esta é a última, faça com calma'}</span><button class="mini" style="flex:0 0 auto;width:auto" data-action="pararAMais">Parar aqui</button></div>` : ''}
     ${it.volta ? '<div class="alerta" style="margin:.4rem 0"><span>Esta você errou há pouco. Tente de novo, agora com calma.</span></div>' : ''}
     ${htmlQuestao(q, run.escolhas[it.chave], {
       acaoResponder: 'responderSessao', acaoEnviar: 'enviarErroSessao', acaoProxima: 'sessaoProxima', idTipo: 'sg-tipo',
       acaoAnterior: 'sessaoAnterior', temAnterior: run.idx > 0, conf: confEscolhida(run, it.chave),
-      enviado: !!run.enviados[q.id], temProxima: run.idx + 1 < run.itens.length, ordem: ordemAlternativas(run, q), naoSei: !!run.partida,
+      enviado: !!run.enviados[q.id], temProxima: run.idx + 1 < run.itens.length || (!!run.mais && resta > 0), ordem: ordemAlternativas(run, q), naoSei: !!run.partida,
     })}</div>`;
   if (run.simulado) { sessaoAlSim = run; ligarRelogioSessao(); }
 }
@@ -8536,6 +8579,7 @@ function naoSeiSessao() {
   marcarEstudo(); salvar(); renderSessao();
 }
 function htmlFimBlocoC(et) {
+  const mais = podeMais(et);
   const run = et.run, feitas = run.itens.filter(x => !x.volta && run.escolhas[x.chave] !== undefined);
   const rever = feitas.filter(x => run.escolhas[x.chave] !== x.q.r).length;
   const prox = sg.i + 1 < sg.etapas.length ? sg.etapas[sg.i + 1] : null, bP = prox && blocoDaEtapa(prox);
@@ -8546,8 +8590,9 @@ function htmlFimBlocoC(et) {
     <p class="muted">${pl(feitas.length, 'questão feita', 'questões feitas')}${rever ? ` · ${rever} para rever` : ''}</p>
     <p style="margin:1rem 0 .3rem"><strong>Como foi?</strong></p>
     <div class="comofoi">${[['facil', 'Fácil'], ['ok', 'Ok'], ['arrastado', 'Arrastado']].map(([v, n]) => `<button class="mini${et.comoFoi === v ? ' ativo' : ''}" data-action="comoFoiC" data-v="${v}" aria-pressed="${et.comoFoi === v}">${n}</button>`).join('')}</div>
+    ${mais ? htmlSobrouTempo(et) : ''}
     <button class="primary grande" data-action="concluirEtapa" data-enter>${esc(proxTxt)}</button>
-    ${et.tp || et.tipo === 'misto' ? '<div style="margin-top:.5rem"><button class="link-discreto" data-action="maisCincoC">+5 min neste</button></div>' : ''}
+    ${mais ? '' : et.tp || et.tipo === 'misto' ? '<div style="margin-top:.5rem"><button class="link-discreto" data-action="maisCincoC">+5 min neste</button></div>' : ''}
     <div class="row" style="margin-top:.6rem;justify-content:center"><button class="mini" data-action="sessaoAnterior">← Voltar às questões</button></div></div>`;
 }
 function comoFoiC(el) {
@@ -8824,7 +8869,7 @@ const ACOES = {
   limparMudancas, alternarAgenda, alternarTelaCheia,
   restaurarPonto, procurarAtualizacoes, aplicarAtualizacoes,
   editarPreTopico, cancelarPreTopico, salvarPreTopico, padraoPreTopico,
-  sessaoRevelar, sessaoCartao, responderSessao, sessaoProxima, sessaoAnterior, enviarErroSessao, maisUmBlocoSessao,
+  sessaoRevelar, sessaoCartao, responderSessao, sessaoProxima, sessaoAnterior, enviarErroSessao, maisUmBlocoSessao, maisNoTempo, pararAMais,
   concluirOnboarding, escolherModo, definirConfianca, marcarProblemaQ, desmarcarProblemaQ, exportarProblemasQ,
   escolherPacotes: () => $('pacote-file').click(), removerPacote, adicionarPacotesHoje: () => { mostrarAba('ajustes'); $('pacote-file').click(); },
   conectarDrive, apagarNuvem, ligarBackupAuto, reativarBackupAuto, desligarBackupAuto, salvarBackupAgora, ligarBackupAutoHoje: ligarBackupAuto,
@@ -8832,7 +8877,7 @@ const ACOES = {
   escolherRitmo, alternarAbreC, trazerDeVoltaC, concluirOnboardingC, soCincoC, naoSeiSessao, maisCincoC, comoFoiC, aceitarMetaC, recusarMetaC,
   // Cronograma e Análise
   recalcularHoje, menosTempoHoje, escolherTempoHoje, desfazerImprevisto, maisUmBloco, concluirBloco, comecarBloco, puxarDivida, dispensarDivida,
-  dispensarDividaToda, iniciarSimulado, iniciarProva, continuarProva, pausarProva, marcarProva, irProva, reverProva, pedirEntrega, cancelarEntrega, entregarProva, descartarProva, pausaFim, guardarErrosProva, ouviAvisoProva, seguirForaDoTempo, telaCheiaProva, reforcarProva, trocarBancaProva, alternarPlanoTudo, salvarExcecao, removerExcecao, acaoTeoria, acaoPraticar,
+  dispensarDividaToda, iniciarSimulado, iniciarProva, continuarProva, pausarProva, marcarProva, irProva, reverProva, pedirEntrega, cancelarEntrega, entregarProva, descartarProva, pausaFim, guardarErrosProva, ouviAvisoProva, seguirForaDoTempo, telaCheiaProva, reforcarProva, trocarBancaProva, alternarPlanoTudo, salvarExcecao, removerExcecao, acaoTeoria, acaoPraticar, acaoDuvidas,
   agendarRevisao, porNoFoco, acaoSorte, janelaAnalise, focoNaoVistos, salvarConfigPlano, salvarRegras, restaurarRegras,
   escolherTema, subRevisao, abrirTopico, voltarLista,
   // Painel
