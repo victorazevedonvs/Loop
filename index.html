@@ -1939,7 +1939,7 @@ function fmtResumo(texto, figs) {
       const tx = m ? m[1] : l;
       return por(`<h4 class="r-titulo${/PEGADINHA|ATENÇÃO|CUIDADO|NÃO CONFUNDA/i.test(tx) ? ' r-alerta' : ''}">${inl(tx)}</h4>`, tx);
     }
-    if ((m = l.match(/^[•▪►*–-]\s*(.+)$/)) && !/^-\d/.test(l)) {
+    if ((m = l.match(/^(?:[•▪►–-]|\*(?!\*))\s*(.+)$/)) && !/^-\d/.test(l)) {
       if (!lista || lista.tipo !== 'ul') { fechar(); lista = { tipo: 'ul', itens: [], cru: [] }; }
       lista.itens.push(item(m[1])); lista.cru.push(m[1]); return;
     }
@@ -3752,9 +3752,94 @@ function diasAteProva() { return Math.round((parseKey(state.config.dataProva) - 
 // Fila do dia: cartões com vencimento até hoje. Os revisados há mais tempo vêm primeiro,
 // então um cartão marcado "Errei" vai para o fim da fila.
 function cartoesVencidos() {
-  const h = hoje();
-  return state.cartoes.filter(c => c.vence <= h)
-    .sort((a, b) => (a.ultimaRevisao || 0) - (b.ultimaRevisao || 0) || a.criado - b.criado);
+  const h = hoje(), v = state.cartoes.filter(c => c.vence <= h && !cartaoEspelho(c) && !curtoEspera(c, h));
+  return v.concat(cartoesReserva(h)).sort((a, b) => (a.ultimaRevisao || 0) - (b.ultimaRevisao || 0) || a.criado - b.criado);
+}
+/* ---------- Uma fila só por erro ----------
+   Questão errada volta sozinha nos blocos de questões. O cartão que é cópia dela ("espelho") fica guardado e só entra como reserva,
+   se a questão passar RESERVA_DIAS da hora e não aparecer. No dia a dia entram os cartões curtos (o que separa duas alternativas,
+   uma regra) e os criados à mão. Cartão curto não cai no mesmo dia da questão, para um não entregar a resposta do outro. */
+const RESERVA_DIAS = 7, RESERVA_MAX = 5, CURTO_DIAS = 3;
+let _qidErro = null;
+function qidDoErro(id) { // erros antigos não guardavam o id: acha a questão pelo texto
+  const I = indiceQ(), ver = state.erros.length;
+  if (!_qidErro || _qidErro.ver !== ver || _qidErro.I !== I || _qidErro.est !== state) {
+    tipoCadernoPorQuestao(); const m = {}; state.erros.forEach(e => { const q = e.qid || (_mapaErros.porErro || {})[e.id]; if (q) m[e.id] = q; });
+    _qidErro = { ver, I, est: state, m };
+  }
+  return _qidErro.m[id] || null;
+}
+function questaoDoCartao(c) { const id = c.qid || (c.erroId && qidDoErro(c.erroId)); return id ? indiceQ()[id] || null : null; }
+function cartaoEspelho(c) { // id da questão que já repete no lugar deste cartão, ou null
+  if (c.curto || !c.erroId) return null;
+  const id = qidDoErro(c.erroId); if (!id || state.problemasQ[id]) return null;
+  return indiceQ()[id] || !Object.keys(indiceQ()).length ? id : null; // pacote retirado: o cartão volta a valer
+}
+function curtoEspera(c, k) {
+  if (!c.curto || !c.qid || addDias(c.vence, 5) <= k) return false; // nunca espera mais de 5 dias
+  const r = memoriaQuestoes()[c.qid]; if (!r) return false;
+  return r.ultimo >= addDias(k, -1) || (r.prox <= k && r.prox > addDias(k, -3));
+}
+function cartoesReserva(k) {
+  const mq = memoriaQuestoes(), ini = parseKey(k).getTime(), l = [];
+  state.cartoes.forEach(c => {
+    if (c.vence > k) return; const id = cartaoEspelho(c); if (!id || dominada(id)) return;
+    const p = mq[id] ? mq[id].prox : c.vence; if (addDias(p, RESERVA_DIAS) <= k) l.push([p, c]);
+  });
+  if (!l.length) return [];
+  const esp = new Set(state.cartoes.filter(c => (c.ultimaRevisao || 0) >= ini && cartaoEspelho(c)).map(c => c.id));
+  return l.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0).slice(0, Math.max(0, RESERVA_MAX - esp.size)).map(x => x[1]);
+}
+// Pedaços da resolução: "Regra: …", "Macete: …"
+function parteResolucao(q, nome) { const m = String(q.resolucao || '').match(new RegExp('(?:^|\\n)' + nome + ':\\s*([\\s\\S]*?)(?=\\n\\s*\\n|$)')); return m ? m[1].trim() : ''; }
+function enunciadoCurto(q) { // o fim do enunciado é onde está o que se pede
+  const t = String(q.enunciado).trim(); if (t.length <= 320) return t;
+  const f = t.slice(-320), i = f.search(/[.!?:]\s+\S/); return '… ' + (i >= 0 && i < 200 ? f.slice(i + 1).trim() : f.slice(f.indexOf(' ') + 1));
+}
+function textoCartaoCurto(q, tipo, marcada) {
+  const regra = parteResolucao(q, 'Regra') || String(q.resolucao || '').split(/\n\s*\n/)[0], mac = parteResolucao(q, 'Macete'), fim = `Regra: ${regra}${mac ? '\n\nMacete: ' + mac : ''}`;
+  if (tipo === 'dúvida entre duas' && marcada >= 0 && marcada !== q.r && q.alt[marcada] !== undefined) {
+    const par = [q.alt[q.r], q.alt[marcada]].sort((a, b) => String(a).localeCompare(String(b))), eng = Array.isArray(q.enganos) && q.enganos[marcada];
+    if (q.alt.length === 2) return { frente: `${par.join(' ou ')}? E por quê?\n\n${enunciadoCurto(q)}`, verso: `${q.alt[q.r]}\n\n${eng ? 'O que engana: ' + eng + '\n\n' : ''}${fim}` };
+    return { frente: `O que separa estas duas? Qual responde, e por quê?\n\n${enunciadoCurto(q)}\n\n• ${par[0]}\n• ${par[1]}`,
+      verso: `Certa: ${q.alt[q.r]}\n\n${eng ? 'A outra engana: ' + eng + '\n\n' : ''}${fim}` };
+  }
+  return { frente: `Qual é a regra cobrada aqui? Diga com as suas palavras.\n\n${enunciadoCurto(q)}`, verso: `${fim}\n\nResposta da questão: ${q.alt[q.r]}` };
+}
+function criarCartaoCurto(e, q) {
+  if (e.curtoId && state.cartoes.some(c => c.id === e.curtoId)) return null;
+  const c = novoCartao(Object.assign(textoCartaoCurto(q, e.tipo, e.marcada === undefined ? -1 : e.marcada), { materiaId: e.materiaId, topicoId: e.topicoId, erroId: e.id }));
+  c.curto = 1; c.qid = q.id; c.vence = addDias(hoje(), CURTO_DIAS); e.curtoId = c.id; state.cartoes.push(c); return c;
+}
+// Guarda o erro de uma questão no caderno (usado por todas as telas de questões)
+function guardarErroQ({ q, m, tp, registroId, tipo, marcada, curto }) {
+  const frente = `${rotuloQ(q)}\n${q.enunciado}\n` + q.alt.map((a, i) => letraAlt(q, i) + a).join(q.ce ? ' / ' : '\n');
+  const verso = `Resposta: ${letraAlt(q, q.r)}${q.alt[q.r]}\n${q.resolucao}`;
+  const erro = { id: uid(), ts: Date.now(), materiaId: m, topicoId: tp, qid: q.id, registroId: registroId || null, oQueErrei: frente, correcao: verso, tipo, status: 'pendente', cartaoId: null };
+  if (marcada >= 0) erro.marcada = marcada;
+  const c = novoCartao({ frente, verso, materiaId: m, topicoId: tp, erroId: erro.id }); erro.cartaoId = c.id;
+  state.erros.push(erro); state.cartoes.push(c);
+  if (curto || (tipo === 'dúvida entre duas' && marcada >= 0)) criarCartaoCurto(erro, q);
+  return erro;
+}
+function escolhaFalha(idTipo) { const t = $(idTipo), c = $(idTipo + '-curto'); return { tipo: t ? t.value : TIPOS_FALHA[0], curto: !!(t && t.value === 'conteúdo' && c && c.checked) }; }
+function avisoErroGuardado(e) { toast(e.curtoId ? `Guardado. A questão volta sozinha, e o cartão curto em ${CURTO_DIAS} dias` : 'Guardado. A questão volta sozinha na revisão'); }
+function htmlFalhaExtra(id, tipo) {
+  return tipo === 'conteúdo' ? `<label style="margin:.6rem 0;display:flex;flex-direction:row;gap:.5rem;align-items:center"><input type="checkbox" id="${id}-curto" style="width:auto;flex:0 0 auto;margin:0"> <span>Criar também um cartão curto com a regra</span></label>`
+    : `<p class="muted" style="margin:.5rem 0">${tipo === 'dúvida entre duas' ? 'Cria um cartão curto comparando as duas.' : 'A questão volta sozinha na revisão. Não precisa de cartão.'}</p>`;
+}
+document.addEventListener('change', ev => { const t = ev.target; if (t.dataset && t.dataset.falha !== undefined && $(t.id + '-extra')) $(t.id + '-extra').innerHTML = htmlFalhaExtra(t.id, t.value); });
+function cartaoCurtoDoErro(el) {
+  const e = state.erros.find(x => x.id === el.dataset.id), x = e && indiceQ()[qidDoErro(e.id)]; if (!x) return;
+  if (criarCartaoCurto(e, x.q)) { salvar(); renderErros(); toast(`Cartão curto criado para daqui a ${CURTO_DIAS} dias`); }
+}
+// De qual questão o cartão veio, com a questão inteira para abrir ali mesmo (só depois da resposta)
+function htmlOrigemCartao(c) {
+  const x = questaoDoCartao(c); if (!x) return '';
+  const q = x.q, nota = state.notasQ[q.id];
+  return `${nota ? `<p class="muted" style="margin:.6rem 0 0"><strong>Sua anotação:</strong> ${esc(nota)}</p>` : ''}
+    ${c.curto ? `<details style="margin:.6rem 0"><summary>Ver a questão: ${esc(rotuloQ(q))}</summary>${htmlBaseQ(q, false)}<div style="white-space:pre-wrap;margin:.5rem 0">${fmtQ(q.enunciado)}</div>${htmlImgQ(q)}
+      ${q.alt.map((a, i) => `<div${i === q.r ? ' class="ok-c"' : ''}>${esc(letraAlt(q, i))}${fmtQ(a)}${i === q.r ? ' ✓' : ''}</div>`).join('')}</details>` : ''}`;
 }
 
 function blocosSemana() {
@@ -4315,6 +4400,7 @@ function renderErros() {
       <div class="acoes">
         <button class="mini" data-action="alternarStatusErro" data-id="${e.id}">${e.status === 'pendente' ? 'Marcar revisado' : 'Marcar pendente'}</button>
         <button class="mini" data-action="editarCorrecao" data-id="${e.id}">${icone('lapis')} Correção</button>
+        ${qidDoErro(e.id) && indiceQ()[qidDoErro(e.id)] && !(e.curtoId && state.cartoes.some(c => c.id === e.curtoId)) ? `<button class="mini" data-action="cartaoCurtoDoErro" data-id="${e.id}">${icone('cards')} Cartão curto</button>` : ''}
         <button class="mini perigo" data-action="removerErro" data-id="${e.id}" title="Apagar erro e flashcard">${icone('x')}</button>
       </div>
     </div>`).join('') || '<p class="muted">Nenhum erro com esses filtros.</p>';
@@ -4364,7 +4450,7 @@ function removerErro(el) {
   const e = state.erros.find(x => x.id === el.dataset.id); if (!e) return;
   if (!confirm('Apagar este erro e o flashcard ligado a ele?')) return;
   state.erros = state.erros.filter(x => x.id !== e.id);
-  state.cartoes = state.cartoes.filter(c => c.id !== e.cartaoId);
+  state.cartoes = state.cartoes.filter(c => c.id !== e.cartaoId && c.id !== e.curtoId);
   salvar(); renderErros(); atualizarCabecalho();
 }
 
@@ -4386,16 +4472,16 @@ let revelado = false;
 
 function renderFlash() {
   const venc = cartoesVencidos();
-  const total = state.cartoes.length;
-  const porCaixa = [0, 0, 0]; state.cartoes.forEach(c => porCaixa[c.caixa]++);
+  const guardados = state.cartoes.filter(c => cartaoEspelho(c)).length, total = state.cartoes.length - guardados;
+  const porCaixa = [0, 0, 0]; state.cartoes.forEach(c => { if (!cartaoEspelho(c)) porCaixa[c.caixa]++; });
 
   $('f-contador').innerHTML = `
     <div class="contador"><span class="big">${venc.length}</span><span>vencidos hoje / ${total} no total</span></div>
-    <div class="muted">${CAIXAS.map((cx, i) => `${cx.nome}: ${porCaixa[i]}`).join(' · ')}</div>`;
+    <div class="muted">${CAIXAS.map((cx, i) => `${cx.nome}: ${porCaixa[i]}`).join(' · ')}</div>${guardados ? `<p class="muted" style="margin:.4rem 0 0">${pl(guardados, 'cartão guardado', 'cartões guardados')} como reserva: a questão ${guardados > 1 ? 'deles' : 'dele'} já volta sozinha nos blocos de questões.</p>` : ''}`;
 
   if (!venc.length) {
     cartaoAtual = null; revelado = false;
-    const futuros = state.cartoes.map(c => c.vence).filter(v => v > hoje()).sort();
+    const futuros = state.cartoes.filter(c => !cartaoEspelho(c)).map(c => c.vence).filter(v => v > hoje()).sort();
     $('f-revisao').innerHTML = total
       ? `<div class="alerta ok" style="margin-top:1rem">Fila do dia concluída.${futuros.length ? ' Próximo vencimento: ' + fmtKey(futuros[0]) + '.' : ''}</div>`
       : '<p class="muted" style="margin-top:1rem">Nenhum cartão ainda. Registre um erro na aba Questões ou crie um cartão manual abaixo.</p>';
@@ -4407,7 +4493,7 @@ function renderFlash() {
     $('f-revisao').innerHTML = `
       <div class="muted" style="margin-top:1rem">${esc(nomeMateria(c.materiaId))}${c.topicoId ? ' · ' + esc(nomeTopico(c.materiaId, c.topicoId)) : ''}
         · ${CAIXAS[c.caixa].nome}${c.erroId ? ' · do caderno de erros' : ''}</div>
-      <div class="flashcard"><div class="rotulo">FRENTE</div>${fmtQ(c.frente)}${imgDoErro(state.erros.find(e => e.id === c.erroId))}${revelado ? `<div class="verso"><div class="rotulo">VERSO</div>${fmtQ(c.verso)}</div>` : ''}</div>
+      <div class="flashcard"><div class="rotulo">FRENTE</div>${fmtQ(c.frente)}${c.curto ? '' : imgDoErro(state.erros.find(e => e.id === c.erroId))}${revelado ? `<div class="verso"><div class="rotulo">VERSO</div>${fmtQ(c.verso)}${htmlOrigemCartao(c)}</div>` : ''}</div>
       ${revelado ? `
         <div class="resp">
           <button class="btn-errei" data-action="responder" data-resp="errei">Errei<small>volta amanhã</small></button>
@@ -4433,7 +4519,7 @@ function renderFlash() {
     <div class="lista-item">
       <div class="corpo">
         <div>${esc(cortar(c.frente, 100))}</div>
-        <div class="muted">${esc(nomeMateria(c.materiaId))} · ${CAIXAS[c.caixa].nome} · vence ${fmtKey(c.vence)} · ${c.erroId ? 'do caderno de erros' : 'manual'}</div>
+        <div class="muted">${esc(nomeMateria(c.materiaId))} · ${CAIXAS[c.caixa].nome} · vence ${fmtKey(c.vence)} · ${c.curto ? 'cartão curto' : c.erroId ? (cartaoEspelho(c) ? 'reserva: a questão já volta sozinha' : 'do caderno de erros') : 'manual'}</div>
       </div>
       <button class="mini perigo" data-action="removerCartao" data-id="${c.id}" title="Apagar cartão">${icone('x')}</button>
     </div>`).join('') || '<p class="muted">Nenhum cartão.</p>';
@@ -4979,10 +5065,10 @@ function htmlQuestao(q, marcada, o) {
   if (respondida) {
     const ok = marcada === q.r;
     const envio = ok ? '' : o.enviado
-      ? (emC() ? '<p class="muted">✓ Guardado para rever (vira flashcard para amanhã).</p>' : '<p class="muted">✓ Enviado ao caderno de erros (vira flashcard para amanhã).</p>')
+      ? `<p class="muted">✓ ${emC() ? 'Guardado para rever' : 'No caderno de erros'}: a questão volta sozinha na revisão.</p>`
       : `<div class="row" style="margin-top:.8rem">
-           <label>Tipo de falha <select id="${o.idTipo}">${TIPOS_FALHA.map(t => `<option value="${t}">${t}</option>`).join('')}</select></label>
-           <button data-action="${o.acaoEnviar}">${emC() ? 'Guardar para rever' : 'Enviar ao caderno de erros'}</button></div>`;
+           <label>Tipo de falha <select id="${o.idTipo}" data-falha>${TIPOS_FALHA.map(t => `<option value="${t}">${t}</option>`).join('')}</select></label>
+           <button data-action="${o.acaoEnviar}">${emC() ? 'Guardar para rever' : 'Enviar ao caderno de erros'}</button></div><div id="${o.idTipo}-extra">${htmlFalhaExtra(o.idTipo, TIPOS_FALHA[0])}</div>`;
     depois = `
       <div class="alerta ${ok ? 'ok' : 'erro'}" style="margin:1rem 0 .6rem"><strong>${ok ? 'Correto' : 'Resposta certa: ' + fmtQ(letraPos(ordem.indexOf(q.r)) + q.alt[q.r])}</strong></div>
       ${mostrarOrig ? '<div class="nota-letras">As letras citadas na resolução são as da ordem original (veja “era …” nas alternativas).</div>' : ''}
@@ -5057,17 +5143,10 @@ function puladasGuia() {
 function enviarErroGuia() {
   const q = questoesPratica()[pratica.idx]; if (!q || pratica.enviados[q.id]) return;
   const mid = pratica.materiaId, tid = pratica.topico;
-  const frente = `${rotuloQ(q)}\n${q.enunciado}\n` + q.alt.map((a, i) => letraAlt(q, i) + a).join(q.ce ? ' / ' : '\n');
-  const verso = `Resposta: ${letraAlt(q, q.r)}${q.alt[q.r]}\n${q.resolucao}`;
-  const erro = { id: uid(), ts: Date.now(), materiaId: mid, topicoId: tid, qid: q.id, registroId: pratica.registrados[q.id] || null,
-                 oQueErrei: frente, correcao: verso, tipo: $('gp-tipo') ? $('gp-tipo').value : TIPOS_FALHA[0],
-                 status: 'pendente', cartaoId: null };
-  const cartao = novoCartao({ frente, verso, materiaId: mid, topicoId: tid, erroId: erro.id });
-  erro.cartaoId = cartao.id;
-  state.erros.push(erro); state.cartoes.push(cartao);
+  const erro = guardarErroQ({ q, m: mid, tp: tid, registroId: pratica.registrados[q.id], marcada: pratica.escolhas[q.id], ...escolhaFalha('gp-tipo') });
   pratica.enviados[q.id] = erro.id;
   salvar(); atualizarCabecalho(); renderPratica();
-  toast('Erro salvo → flashcard para revisar amanhã');
+  avisoErroGuardado(erro);
 }
 
 function renderResumoPratica(qs) {
@@ -5533,17 +5612,10 @@ function puladasAleatorio() {
 function enviarErroAleatorio() {
   const it = sessaoAl.itens[sessaoAl.idx]; if (!it || sessaoAl.enviados[it.q.id]) return;
   const q = it.q;
-  const frente = `${rotuloQ(q)}\n${q.enunciado}\n` + q.alt.map((a, i) => letraAlt(q, i) + a).join(q.ce ? ' / ' : '\n');
-  const verso = `Resposta: ${letraAlt(q, q.r)}${q.alt[q.r]}\n${q.resolucao}`;
-  const erro = { id: uid(), ts: Date.now(), materiaId: it.materiaId, topicoId: it.topicoId, qid: q.id,
-                 registroId: sessaoAl.registrados[q.id] || null, oQueErrei: frente, correcao: verso,
-                 tipo: $('al-tipo') ? $('al-tipo').value : TIPOS_FALHA[0], status: 'pendente', cartaoId: null };
-  const cartao = novoCartao({ frente, verso, materiaId: it.materiaId, topicoId: it.topicoId, erroId: erro.id });
-  erro.cartaoId = cartao.id;
-  state.erros.push(erro); state.cartoes.push(cartao);
+  const erro = guardarErroQ({ q, m: it.materiaId, tp: it.topicoId, registroId: sessaoAl.registrados[q.id], marcada: sessaoAl.escolhas[q.id], ...escolhaFalha('al-tipo') });
   sessaoAl.enviados[q.id] = erro.id;
   salvar(); atualizarCabecalho(); renderAleatorio();
-  toast('Erro salvo → flashcard para revisar amanhã');
+  avisoErroGuardado(erro);
 }
 
 function renderResumoAleatorio() {
@@ -6210,7 +6282,8 @@ function montarPlano(opc) {
     return out;
   };
   const cardsPorDia = {};
-  state.cartoes.forEach(c => { const k = c.vence < h ? h : c.vence; cardsPorDia[k] = (cardsPorDia[k] || 0) + 1; });
+  const vencHoje = cartoesVencidos(), idsHoje = new Set(vencHoje.map(c => c.id)); if (vencHoje.length) cardsPorDia[h] = vencHoje.length;
+  state.cartoes.forEach(c => { if (idsHoje.has(c.id) || cartaoEspelho(c)) return; const k = c.vence <= h ? addDias(h, 1) : c.vence; cardsPorDia[k] = (cardsPorDia[k] || 0) + 1; });
   const temQuestoes = poolQuestoes(null).length > 0;
   let ultSim = ultimoSimulado() || state.plano.inicio || null;
   const agendadas = {};
@@ -6863,9 +6936,7 @@ function reforcarProva() {
 function guardarErrosProva() { // só do que já foi estudado: errar o que nunca viu pede teoria, e não flashcard
   const f = provaFim, contas = {}; if (!f || f.guardou) return; contasEstudo().forEach(c => { contas[c.tp] = c; }); let n = 0;
   f.itens.forEach(i => { const x = indiceQ()[i.q]; if (i.ok || f.esc[i.q] === undefined || !x || !(contas[i.tp] && contas[i.tp].teoOk)) return; const q = x.q;
-    const frente = `${rotuloQ(q)}\n${q.enunciado}\n` + q.alt.map((a, j) => letraAlt(q, j) + a).join(q.ce ? ' / ' : '\n'), verso = `Resposta: ${letraAlt(q, q.r)}${q.alt[q.r]}\n${q.resolucao}`;
-    const erro = { id: uid(), ts: Date.now(), materiaId: i.m, topicoId: i.tp, qid: q.id, registroId: f.run.registrados[q.id] || null, oQueErrei: frente, correcao: verso, tipo: TIPOS_FALHA[0], status: 'pendente', cartaoId: null };
-    const c = novoCartao({ frente, verso, materiaId: i.m, topicoId: i.tp, erroId: erro.id }); erro.cartaoId = c.id; state.erros.push(erro); state.cartoes.push(c); n++; });
+    guardarErroQ({ q, m: i.m, tp: i.tp, registroId: f.run.registrados[q.id], tipo: TIPOS_FALHA[0], marcada: f.esc[i.q] }); n++; });
   f.guardou = 1; salvar(); atualizarCabecalho(); renderFimProva(); toast(n ? `${pl(n, 'erro guardado', 'erros guardados')} para rever a partir de amanhã` : 'Nenhum erro é de tópico já estudado: comece pela teoria deles', 4500);
 }
 let simTimer = null;
@@ -7025,7 +7096,7 @@ const COMANDO_NEG = /\b(INCORRET[AO]S?|EXCETO|NÃO|ERRAD[AO]S?|FALS[AO]S?)\b/;
 let _mapaErros = null;
 function tipoCadernoPorQuestao() { // idQuestão → tipo de falha marcado no caderno
   if (_mapaErros && _mapaErros.n === state.erros.length) return _mapaErros.m;
-  const m = {}, porRot = {};
+  const m = {}, porRot = {}, porErro = {};
   Object.values(indiceQ()).forEach(x => { const r = rotuloQ(x.q); (porRot[r] = porRot[r] || []).push(x.q); });
   state.erros.forEach(e => {
     let id = e.qid;
@@ -7034,9 +7105,9 @@ function tipoCadernoPorQuestao() { // idQuestão → tipo de falha marcado no ca
       const q = (porRot[rot] || []).find(q => e.oQueErrei.startsWith(rot + '\n' + q.enunciado));
       if (q) id = q.id;
     }
-    if (id) m[id] = e.tipo;
+    if (id) { m[id] = e.tipo; porErro[e.id] = id; }
   });
-  _mapaErros = { n: state.erros.length, m };
+  _mapaErros = { n: state.erros.length, m, porErro };
   return m;
 }
 function causaDoEvento(e, tipos, alvo) {
@@ -7099,7 +7170,9 @@ function acaoDuvidas(el) { // abre o caderno só com as dúvidas entre duas da m
 // Trocar o tipo de um erro já guardado: o diagnóstico passa a usar o novo
 document.addEventListener('change', ev => {
   const id = ev.target.dataset && ev.target.dataset.tipoErro, e = id && state.erros.find(x => x.id === id); if (!e) return;
-  e.tipo = ev.target.value; _mapaErros = null; salvar(); renderErros(); toast('Tipo de falha: ' + e.tipo);
+  e.tipo = ev.target.value; _mapaErros = null;
+  const x = indiceQ()[qidDoErro(e.id)]; if (e.tipo === 'dúvida entre duas' && e.marcada >= 0 && x) criarCartaoCurto(e, x.q);
+  salvar(); renderErros(); toast('Tipo de falha: ' + e.tipo);
 });
 function agendarRevisao(el) {
   const data = addDias(hoje(), 7);
@@ -7890,17 +7963,10 @@ function sessaoAnterior() { const et = etapaAtual(); if (!et || !et.run) return;
 function enviarErroSessao() {
   const et = etapaAtual(), it = itemAtual(); if (!it || et.run.enviados[it.q.id]) return;
   const q = it.q;
-  const frente = `${rotuloQ(q)}\n${q.enunciado}\n` + q.alt.map((a, i) => letraAlt(q, i) + a).join(q.ce ? ' / ' : '\n');
-  const verso = `Resposta: ${letraAlt(q, q.r)}${q.alt[q.r]}\n${q.resolucao}`;
-  const erro = { id: uid(), ts: Date.now(), materiaId: it.materiaId, topicoId: it.topicoId, qid: q.id,
-                 registroId: et.run.registrados[q.id] || null, oQueErrei: frente, correcao: verso,
-                 tipo: $('sg-tipo') ? $('sg-tipo').value : TIPOS_FALHA[0], status: 'pendente', cartaoId: null };
-  const cartao = novoCartao({ frente, verso, materiaId: it.materiaId, topicoId: it.topicoId, erroId: erro.id });
-  erro.cartaoId = cartao.id;
-  state.erros.push(erro); state.cartoes.push(cartao);
+  const erro = guardarErroQ({ q, m: it.materiaId, tp: it.topicoId, registroId: et.run.registrados[q.id], marcada: et.run.escolhas[it.chave], ...escolhaFalha('sg-tipo') });
   et.run.enviados[q.id] = erro.id;
   salvar(); atualizarCabecalho(); renderSessao();
-  toast('Erro salvo → flashcard para revisar amanhã');
+  avisoErroGuardado(erro);
 }
 function placarRun(run) {
   let a = 0, n = 0;
@@ -8018,8 +8084,8 @@ function htmlFlashSessao(et) {
   return `<div class="card">
     <div class="sessao-head"><strong>Cartão ${et.feitos + 1} de ${Math.min(et.n, et.feitos + venc.length)}</strong>
       <span class="muted">${esc(nomeMateria(c.materiaId))}${c.topicoId ? ' · ' + esc(nomeTopico(c.materiaId, c.topicoId)) : ''}</span></div>
-    <div class="flashcard"><div class="rotulo">FRENTE</div>${fmtQ(c.frente)}${imgDoErro(state.erros.find(e => e.id === c.erroId))}
-      ${sg.revelada ? `<div class="verso"><div class="rotulo">VERSO</div>${fmtQ(c.verso)}</div>` : ''}</div>
+    <div class="flashcard"><div class="rotulo">FRENTE</div>${fmtQ(c.frente)}${c.curto ? '' : imgDoErro(state.erros.find(e => e.id === c.erroId))}
+      ${sg.revelada ? `<div class="verso"><div class="rotulo">VERSO</div>${fmtQ(c.verso)}${htmlOrigemCartao(c)}</div>` : ''}</div>
     ${sg.revelada ? `<p class="muted center" style="margin:.6rem 0 .2rem">Você lembrou?</p><div class="resp">
         <button class="btn-errei" data-action="sessaoCartao" data-resp="errei">Não lembrei<small>volta amanhã</small></button>
         <button class="btn-acertei" data-action="sessaoCartao" data-resp="acertei">Lembrei<small>espaça mais</small></button>
@@ -8877,7 +8943,7 @@ const ACOES = {
   escolherRitmo, alternarAbreC, trazerDeVoltaC, concluirOnboardingC, soCincoC, naoSeiSessao, maisCincoC, comoFoiC, aceitarMetaC, recusarMetaC,
   // Cronograma e Análise
   recalcularHoje, menosTempoHoje, escolherTempoHoje, desfazerImprevisto, maisUmBloco, concluirBloco, comecarBloco, puxarDivida, dispensarDivida,
-  dispensarDividaToda, iniciarSimulado, iniciarProva, continuarProva, pausarProva, marcarProva, irProva, reverProva, pedirEntrega, cancelarEntrega, entregarProva, descartarProva, pausaFim, guardarErrosProva, ouviAvisoProva, seguirForaDoTempo, telaCheiaProva, reforcarProva, trocarBancaProva, alternarPlanoTudo, salvarExcecao, removerExcecao, acaoTeoria, acaoPraticar, acaoDuvidas,
+  dispensarDividaToda, iniciarSimulado, iniciarProva, continuarProva, pausarProva, marcarProva, irProva, reverProva, pedirEntrega, cancelarEntrega, entregarProva, descartarProva, pausaFim, guardarErrosProva, ouviAvisoProva, seguirForaDoTempo, telaCheiaProva, reforcarProva, trocarBancaProva, alternarPlanoTudo, salvarExcecao, removerExcecao, acaoTeoria, acaoPraticar, acaoDuvidas, cartaoCurtoDoErro,
   agendarRevisao, porNoFoco, acaoSorte, janelaAnalise, focoNaoVistos, salvarConfigPlano, salvarRegras, restaurarRegras,
   escolherTema, subRevisao, abrirTopico, voltarLista,
   // Painel
