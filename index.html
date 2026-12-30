@@ -1052,7 +1052,7 @@
       <p class="muted" style="margin-top:0">Horas que você consegue estudar em cada dia da semana (0 = folga).</p>
       <div class="horas-semana" id="cfg-horas"></div>
       <div class="row" style="margin-top:.6rem">
-        <label>Bloco de teoria (min) <input type="number" id="cfg-bteoria" min="15" max="120" inputmode="numeric"></label>
+        <label title="Ponto de partida: depois de 3 teorias medidas na matéria, o app usa o seu tempo">Teoria: tempo inicial (min) <input type="number" id="cfg-bteoria" min="15" max="120" inputmode="numeric"></label>
         <label>Bloco de questões (min) <input type="number" id="cfg-bquestoes" min="10" max="120" inputmode="numeric"></label>
         <label>Duração da prova (min) <input type="number" id="cfg-duracao" min="10" max="600" inputmode="numeric"></label>
         <label>Reserva para o gabarito (min) <input type="number" id="cfg-reserva" min="0" max="120" inputmode="numeric"></label>
@@ -1121,7 +1121,7 @@
      "min": 15,
      "max": 120,
      "rotulo": "Duração de um bloco de teoria",
-     "ajuda": "Ler o material costuma levar mais tempo que resolver questões."
+     "ajuda": "É só o ponto de partida. Depois de 3 teorias feitas pelo “Estudar agora” na mesma matéria, o app usa o seu tempo nela."
     },
     {
      "id": "duracaoQuestoes",
@@ -5816,7 +5816,7 @@ function compactarEventos(limite = MAX_EVENTOS) {
   const tpPorId = {}; state.materias.forEach(m => m.topicos.forEach(t => { tpPorId[t.id] = t; }));
   Object.entries(porTp).forEach(([tp, evs]) => {
     const ant = mb.tp[tp], r = memoriaTopico(evs, 0, ant, minContato(tpPorId[tp]));
-    if (r.ultimo) mb.tp[tp] = { S: r.S, D: r.D, u: r.ultimo, e: r.estagio, teo: ((ant || {}).teo || 0) + evs.filter(e => e.k === 'teo').length };
+    if (r.ultimo) mb.tp[tp] = { S: r.S, D: r.D, u: r.ultimo, e: r.estagio, teo: ((ant || {}).teo || 0) + evs.filter(e => e.k === 'teo' && !e.pt).length };
   });
   Object.entries(porQ).forEach(([id, dias]) => {
     const r = evoluirQuestao(dias, mb.q[id] ? { m: { S: mb.q[id].S, D: mb.q[id].D }, d: mb.q[id].u } : null);
@@ -6042,13 +6042,14 @@ function contasEstudo() {
       const ev = evs[t.id] || [];
       const mb = state.memBase.tp[t.id];
       const mem = memoriaTopico(ev, ultimaLegado, mb, minContato(t));
-      const teoFeita = ev.filter(e => e.k === 'teo').length + (mb && mb.teo || 0);
+      const teoFeita = ev.filter(e => e.k === 'teo' && !e.pt).length + (mb && mb.teo || 0), lidas = andamentoTeoria(t.id).partes;
       const pHat = (taxaRecente(ev, st, meia, agora) * st.resp + prior * 0.5) / (st.resp + prior || 1);
       const visto = t.status > 0 || st.resp > 0 || teoFeita > 0;
-      const teoriaFalta = t.status >= 2 || t.teoDispensada ? 0 : Math.max(0, teoriaNecessaria(t) - teoFeita - (t.status === 1 && !teoFeita ? 1 : 0)); // "estudando" marcado à mão conta como uma teoria
+      const teoriaFalta = t.status >= 2 || t.teoDispensada ? 0 : Math.max(0, teoriaNecessaria(t) - teoFeita - (t.status === 1 && !teoFeita && !lidas ? 1 : 0)); // "estudando" marcado à mão conta como uma teoria
       // teoOk: a teoria já foi feita, dispensada no teste rápido ou marcada por você (é o que cumpre um pré-requisito).
       // novo: só apareceu em questões soltas (ponto de partida, simulado). Continua sendo tópico novo: sem revisão até ter teoria.
-      const teoOk = teoFeita > 0 || teoriaFalta === 0 || t.status > 0, novo = visto && !teoOk && st.resp < regra('minRespostas');
+      const meio = lidas > 0 && teoriaFalta > 0; // já leu uma parte da teoria e falta outra
+      const teoOk = !meio && (teoFeita > 0 || teoriaFalta === 0 || t.status > 0), novo = visto && !teoOk && st.resp < regra('minRespostas');
       if (novo) { mem.ultimo = null; mem.prox = null; }
       const peso = valorMateria(m) / totalValor * fatorInc(t) / somaInc;
       const lacuna = !visto || novo ? 1 : Math.max(lacMin, 1 - pHat);
@@ -6057,7 +6058,7 @@ function contasEstudo() {
       const foco = state.plano.foco[t.id] && state.plano.foco[t.id] >= h;
       const bonus = (divida[t.id] ? regra('bonusDivida') : 1) * (foco ? regra('bonusFoco') : 1);
       const est = teoriaNecessaria(t) ? teoriaFalta === 0 : st.resp >= regra('minRespostas') || t.status > 0; // teoria feita (sem teoria nas Regras: tópico já treinado)
-      contas.push({ m: m.id, tp: t.id, t, materia: m, peso, pHat, resp: st.resp, acertos: st.acertos, visto, novo, teoOk, est, lacuna, risco, pre: preM[t.id], comMapa, ordem,
+      contas.push({ m: m.id, tp: t.id, t, materia: m, peso, pHat, resp: st.resp, acertos: st.acertos, visto, novo, meio, teoOk, est, lacuna, risco, pre: preM[t.id], comMapa, ordem,
         S: mem.S, D: mem.D, prox: mem.prox, estagio: mem.estagio, ultimo: mem.ultimo, diasSem, teoriaFalta, temBanco: qs.length > 0,
         naoVistas, naoDominadas, nq: qs.length, divida: divida[t.id] || 0, foco: !!foco, bonus,
         prio: peso * lacuna * Math.max(risco, 0.05) * bonus });
@@ -6229,6 +6230,7 @@ function montarPlano(opc) {
   const todas = contasEstudo(), contas = foraC ? todas.filter(c => !foraC.has(c.tp)) : todas;
   const sim = contas.map(c => Object.assign({}, c));
   const h = hoje(), prova = provaPlano(), fim = addDias(prova, -1);
+  sim.forEach(c => { if (!c.meio) return; c._and = Object.assign({}, andamentoTeoria(c.tp)); if (!opc.apenasExtra && c._and.dia === h) c._semTempo = h; }); // a outra parte fica para outro dia
   let bT = regra('duracaoBloco'), bQ = regra('duracaoQuestoes'), nQ = questoesNoBloco(bQ), revMin = regra('revisaoMin');
   const ganho = regra('ganhoPorBloco') / 100, lacMin = regra('lacunaMin');
   const red = state.config.redacao || { dias: [], min: 0 };
@@ -6255,7 +6257,7 @@ function montarPlano(opc) {
     ponte.forEach(id => { porTp[id].pre = []; });
   }
   // o tópico novo só entra depois do dia em que a teoria do pré-requisito foi feita: nem a ordem do dia nem uma etapa pulada trocam os dois
-  const esperando = (c, k) => fPre < 1 && !estudado(c) && c.pre.some(id => porTp[id] && !porTp[id].teoOk && !(porTp[id]._teoDia < k));
+  const esperando = (c, k) => fPre < 1 && !estudado(c) && !c.meio && c.pre.some(id => porTp[id] && !porTp[id].teoOk && !(porTp[id]._teoDia < k));
   const dependentes = {}; sim.forEach(c => c.pre.forEach(p => { (dependentes[p] = dependentes[p] || []).push(c); }));
   const prioBase = (c, k) => c.peso * c.lacuna * Math.max(riscoEm(c, k), 0.05) * c.bonus * equil(c.m);
   const prioDia = k => {
@@ -6296,7 +6298,7 @@ function montarPlano(opc) {
   const teoPrev = {}, flashPrev = PV ? flashPrevisto() : 0; // só na previsão: teorias já previstas por matéria e tempo de flashcards que ainda vão surgir
   // teoria lida nos últimos 10 dias e ainda sem questões: elas vêm antes de outra teoria
   if (regra('questoesAposTeoria')) {
-    const lida = {}, resp = {}; state.eventos.forEach(e => { if (!e.tp) return; if (e.k === 'teo' && !e.rv && diaDe(e.t) >= addDias(h, -10)) lida[e.tp] = e.t; else if (e.k === 'q' && lida[e.tp]) resp[e.tp] = (resp[e.tp] || 0) + 1; });
+    const lida = {}, resp = {}; state.eventos.forEach(e => { if (!e.tp) return; if (e.k === 'teo' && !e.rv && !e.pt && diaDe(e.t) >= addDias(h, -10)) lida[e.tp] = e.t; else if (e.k === 'q' && lida[e.tp]) resp[e.tp] = (resp[e.tp] || 0) + 1; });
     // até 3 teorias podem esperar (6 quando a teoria não cabe até a prova); a revisão do tópico também traz questões. Passou disso, as mais antigas vêm primeiro
     const espera = sim.filter(c => lida[c.tp] && c.temBanco && !(resp[c.tp] >= 3)).sort((a, b) => lida[a.tp] - lida[b.tp]);
     espera.slice(0, Math.max(0, espera.length - (poucoTempo(contas, prova) ? 6 : 3))).forEach(c => { c._pendQ = true; });
@@ -6323,7 +6325,7 @@ function montarPlano(opc) {
   // blocos mistos: parte do tempo de questões de cada matéria vai para questões misturadas dos tópicos já vistos
   const fMisto = regra('fracaoMisto') / 100, minTopM = regra('minTopicosMisto');
   const qMinM = {}, mistoMinM = {}, mistoDia = {};
-  const vistosDaMateria = m => sim.filter(x => x.m === m && x.temBanco && ((x.visto && !x.novo) || x._teoSim > 0));
+  const vistosDaMateria = m => sim.filter(x => x.m === m && x.temBanco && !x.meio && ((x.visto && !x.novo) || x._teoSim > 0));
   const querMisto = (c, k) => {
     if (!(fMisto > 0) || c._pendQ || mistoDia[c.m] === k) return false;
     const vs = vistosDaMateria(c.m);
@@ -6358,7 +6360,7 @@ function montarPlano(opc) {
     }
     // 3) revisões espaçadas vencidas (e as agendadas pela Análise)
     const ag = agendadas[k] || [];
-    const vencidas = opc.apenasExtra ? [] : sim.filter(c => (c.ultimo && c.ultimo < k && c.prox <= k) || (ag.includes(c.tp) && !(c.ultimo >= k)))
+    const vencidas = opc.apenasExtra ? [] : sim.filter(c => !c.meio && (c.ultimo && c.ultimo < k && c.prox <= k) || (ag.includes(c.tp) && !(c.ultimo >= k)))
       .sort((a, b) => b.peso * riscoEm(b, k) - a.peso * riscoEm(a, k));
     const velha = vencidas.reduce((a, c) => c.prox && (!a || c.prox < a.prox) ? c : a, null);
     if (velha && diasEntre(velha.prox, k) >= 7) vencidas.unshift(vencidas.splice(vencidas.indexOf(velha), 1)[0]);
@@ -6385,13 +6387,18 @@ function montarPlano(opc) {
       // nota mínima por matéria no edital: a matéria que está abaixo do piso de tempo passa na frente
       if (piso && minTot >= 60) { const dv = cand.find(x => (minMat[x.m] || 0) / minTot < piso * fatiaM[x.m]); if (dv) c = dv; }
       const pendQ = cand.find(x => x._pendQ); // questões que ficaram devendo depois de uma teoria
+      const pendT = cand.find(x => x.meio); // a parte que falta de uma teoria já começada
       if (pendQ) c = pendQ;
+      else if (pendT) c = pendT;
       else if (c.m === ultimaMat) { const alt = cand.find(x => x.m !== ultimaMat && x._p >= c._p * 0.5); if (alt) c = alt; }
       // teoria primeiro; depois, teoria e questões do mesmo tópico se alternam
-      let tipo = !c._pendQ && c.teoriaFalta > 0 && (!c.temBanco || !c._teoSim || (c._qSim || 0) >= c._teoSim) ? 'teoria' : c.temBanco ? 'questoes' : 'teoria';
-      const bTc = tipo === 'teoria' ? Math.min(PV ? minTeoriaPrevista(c, bQ, teoPrev[c.m] || 0) : minTeoriaConta(c, bQ), cabeT) : bT; // tempo da teoria desta matéria (ou do teste rápido)
+      let tipo = c.meio || !c._pendQ && c.teoriaFalta > 0 && (!c.temBanco || !c._teoSim || (c._qSim || 0) >= c._teoSim) ? 'teoria' : c.temBanco ? 'questoes' : 'teoria';
+      let pT = tipo === 'teoria' ? blocoTeoria(c, bQ, cabeT, PV ? teoPrev[c.m] || 0 : 0) : null; // tempo da teoria deste tópico (ou do teste rápido)
+      // primeiro bloco do dia, e a teoria (já medida) não cabe no que sobrou depois dos flashcards e das revisões: vai a parte que cabe
+      if (pT && livre < pT.min && !ultimaMat && livre >= 30 && !testeRapidoConta(c) && minutosTeoria(c.m, c.tp) !== null) pT = blocoTeoria(c, bQ, Math.floor(livre / 5) * 5, 0);
+      const bTc = pT ? pT.min : bT;
       if (tipo === 'teoria' && livre < bTc && c.temBanco && !c._teoSim && c.teoriaFalta > 0) { c._semTempo = k; continue; } // teoria nova não cabe no resto do dia
-      if (tipo === 'teoria' && livre < bTc) { if (c.temBanco && livre >= bQ) tipo = 'questoes'; else { c._semTempo = k; continue; } }
+      if (tipo === 'teoria' && livre < bTc) { if (c.temBanco && !c.meio && livre >= bQ) tipo = 'questoes'; else { c._semTempo = k; continue; } }
       // banco pequeno: o bloco pede só o que o tópico tem (e fica mais curto); no mesmo dia, não repete o banco inteiro
       // e só as que não foram acertadas ontem ou hoje
       const livresQ = c.nq ? questoesLivres(c, k, cedo) : nQ, curto = tipo === 'questoes' && livre < bQ && livre >= 15, nBloco = tipo === 'questoes' ? Math.min(curto ? questoesNoBloco(Math.floor(livre / 5) * 5) : nQ, livresQ) : 0;
@@ -6412,11 +6419,14 @@ function montarPlano(opc) {
       const teste = tipo === 'teoria' && testeRapidoConta(c);
       if (tipo === 'questoes') { c._qDia = k; qMinM[c.m] = (qMinM[c.m] || 0) + bloco; }
       if (nBloco || teste) (c._gasto = c._gasto || {})[k] = (c._gasto[k] || 0) + (nBloco || 5);
-      if (tipo === 'teoria' && !c._teoDia) c._teoDia = k;
+      if (tipo === 'teoria' && !c._teoDia && !(pT.parte < pT.de)) c._teoDia = k;
       if (PV && tipo === 'teoria') teoPrev[c.m] = (teoPrev[c.m] || 0) + 1;
-      if (tipo === 'teoria') c._teoSim = (c._teoSim || 0) + 1; else c._qSim = (c._qSim || 0) + 1;
-      c._pendQ = tipo === 'teoria' && c.temBanco && regra('questoesAposTeoria') ? true : false;
-      blocos.push(Object.assign({ tipo, m: c.m, tp: c.tp, min: bloco, n: nBloco, prio: c._p }, teste ? { teste: 1 } : {}));
+      const naoAcaba = tipo === 'teoria' && pT.parte < pT.de; // falta outra parte: o tópico segue como teoria, sem questões ainda
+      if (naoAcaba) { const a = c._and || (c._and = Object.assign({}, andamentoTeoria(c.tp))); a.seg += bloco * 60; a.partes++; c.meio = true; c._semTempo = k; }
+      else if (tipo === 'teoria') { c._teoSim = (c._teoSim || 0) + 1; c.meio = false; c._and = { seg: 0, partes: 0 }; } else c._qSim = (c._qSim || 0) + 1;
+      c._pendQ = tipo === 'teoria' && !naoAcaba && c.temBanco && regra('questoesAposTeoria') ? true : false;
+      blocos.push(Object.assign({ tipo, m: c.m, tp: c.tp, min: bloco, n: nBloco, prio: c._p }, teste ? { teste: 1 } : {}, tipo === 'teoria' && pT.parte ? { parte: pT.parte, de: pT.de } : {}));
+      if (naoAcaba) { contato(c, k); c.prox = null; c.bonus = 1; porMat[c.m] = (porMat[c.m] || 0) + 1; ultimaMat = c.m; livre -= bloco; usar(c.m, bloco); tocados.add(c.tp); if (opc.apenasExtra) break; continue; }
       if (tipo === 'teoria') { c.teoriaFalta--; c.lacuna = Math.max(lacMin, c.lacuna * (1 - ganho / 2)); }
       else c.lacuna = Math.max(lacMin, c.lacuna * (1 - ganho));
       contato(c, k); c.bonus = 1;
@@ -6427,7 +6437,7 @@ function montarPlano(opc) {
     }
     // 5) sobra do dia que não comporta um bloco inteiro: questões de um tópico já estudado
     if (!opc.apenasExtra && livre >= 15) {
-      const serve = ced => sim.filter(c => c.temBanco && c.ultimo && (porTop[c.tp] || 0) < regra('maxBlocosTopicoDia') && !(c.nq <= nQ && c._qDia === k) && questoesLivres(c, k, ced) >= Math.min(3, c.nq));
+      const serve = ced => sim.filter(c => c.temBanco && c.ultimo && !c.meio && (porTop[c.tp] || 0) < regra('maxBlocosTopicoDia') && !(c.nq <= nQ && c._qDia === k) && questoesLivres(c, k, ced) >= Math.min(3, c.nq));
       let extra = serve(false), ced = false; if (!extra.length) { extra = serve(true); ced = true; }
       if (extra.length) {
         invalidar();
@@ -6590,10 +6600,11 @@ function htmlImprevisto() {
 }
 function maisUmBloco() {
   const k = hoje(), d = compromissoHoje();
-  const usado = d.blocos.reduce((a, b) => a + b.min, 0);
-  state.plano.excecoes[k] = Math.max(state.plano.excecoes[k] || 0, (usado + Math.max(regra('duracaoBloco'), regra('duracaoQuestoes'))) / 60 / (1 - regra('reservaImprevistos') / 100) + 0.01);
+  const usado = d.blocos.reduce((a, b) => a + b.min, 0), antes = state.plano.excecoes[k], horasCom = min => (usado + min) / 60 / (1 - regra('reservaImprevistos') / 100) + 0.01;
+  state.plano.excecoes[k] = Math.max(antes || 0, horasCom(Math.max(tetoTeoria(), regra('duracaoQuestoes'))));
   const g = gerarPlano({ dias: 1, usadoHoje: usado, apenasExtra: true }).dias[0];
   const novo = g && g.blocos.find(b => b.tipo === 'teoria' || b.tipo === 'questoes' || b.tipo === 'misto');
+  state.plano.excecoes[k] = Math.max(antes || 0, horasCom(novo ? novo.min : Math.max(regra('duracaoBloco'), regra('duracaoQuestoes'))));
   if (!novo) return toast('Nada mais a acrescentar hoje');
   d.blocos.push(Object.assign({ id: uid(), feito: false, extra: true }, novo));
   salvar(); render(); toast('Bloco extra adicionado');
@@ -6618,7 +6629,7 @@ function concluirBloco(el) {
   if (b.feito && b.tipo === 'redacao') addEvento({ k: 'red', t: Date.now(), min: b.min, bl: b.id });
   if (!b.feito && ['teoria', 'revisao', 'redacao'].includes(b.tipo)) state.eventos = state.eventos.filter(e => e.bl !== b.id); // “Desfazer” tira o registro
   if (b.feito && b.tipo === 'teoria') {
-    addEvento({ k: 'teo', t: Date.now(), m: b.m, tp: b.tp, bl: b.id });
+    addEvento(Object.assign({ k: 'teo', t: Date.now(), m: b.m, tp: b.tp, bl: b.id }, b.parte < b.de ? { pt: 1, mn: b.min, fr: trechoDoBloco(b).fr } : {}));
     const t = getTopico(b.m, b.tp); if (t && t.status === 0) t.status = 1;
   }
   if (b.feito) marcarEstudo();
@@ -6974,7 +6985,7 @@ function htmlBloco(b, k, comAcoes) {
   const cls = (b.feito ? ' feito' : '') + (b.feito && RISCO.ate[b.id] ? ' riscando' : '') + (b.feito && RISCO.apagar.has(b.id) ? ' apagando' : '') + (desfaz ? ' desfazivel' : '');
   return `<div class="bloco-plano${cls}"${desfaz ? ` data-action="concluirBloco" data-dia="${k}" data-id="${b.id}" title="Clique para desfazer"` : ''}>
     <span class="marca tb-${b.tipo}" aria-hidden="true">${b.feito ? '✓' : icone(tb.ic)}</span>
-    <div class="bp-corpo" title="${esc(comAcoes && !b.feito ? motivoBloco(b) : '')}"><div class="bp-tit"><span class="bp-tipo">${tb.nome}${b.min ? ' · ' + fmtMin(b.min) : ''}${prog}${b.daDivida ? ' · da dívida' : ''}${b.extra ? ' · extra' : ''}</span>
+    <div class="bp-corpo" title="${esc(comAcoes && !b.feito ? motivoBloco(b) : '')}"><div class="bp-tit"><span class="bp-tipo">${tb.nome}${b.min ? ' · ' + fmtMin(b.min) : ''}${rotuloParte(b)}${prog}${b.daDivida ? ' · da dívida' : ''}${b.extra ? ' · extra' : ''}</span>
       <strong><span class="bp-nome">${esc(nome)}</span></strong></div>${sub ? `<div class="muted">${esc(sub)}</div>` : ''}${(() => {
         const por = emC() && comAcoes && !b.feito ? motivoBloco(b) : '';
         return por ? `<details class="bp-por"><summary>por quê?</summary>Entrou porque ${esc(por)}.</details>` : ''; })()}</div>
@@ -7238,29 +7249,18 @@ function retencaoDe(evs) {
 }
 function mediana(v) { if (!v.length) return null; const s = v.slice().sort((a, b) => a - b), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; }
 
-// Tempo real dos blocos de teoria (medido no "Estudar agora"), por matéria, nos últimos 90 dias
+// Tempo da teoria por matéria: o medido no "Estudar agora" (últimos 90 dias) e o que o plano reserva
 function renderTempoTeoria() {
   const el = $('an-teoria'); if (!el) return;
-  const desde = Date.now() - 90 * 86400000, prev = regra('duracaoBloco');
-  const evs = state.eventos.filter(e => e.k === 'teo' && e.s && !e.parcial && e.t >= desde);
-  if (!evs.length) { el.innerHTML = '<p class="muted">Ainda sem medições. O tempo é medido quando você faz a teoria pelo “Estudar agora”.</p>'; return; }
-  const med = a => { const x = a.slice().sort((p, q) => p - q), i = x.length >> 1; return x.length % 2 ? x[i] : (x[i - 1] + x[i]) / 2; };
-  const por = {}; evs.forEach(e => (por[e.m] = por[e.m] || []).push(e.s / 60));
-  const linhas = Object.entries(por).map(([m, a]) => `<tr><td>${esc(nomeMateria(m))}</td><td class="num">${a.length}</td><td class="num">${Math.round(med(a))} min</td></tr>`).join('');
-  const geral = Math.round(med(evs.map(e => e.s / 60)));
-  let sug = '';
-  if (evs.length >= 3) {
-    const alvo = Math.min(REGRA_ITENS.duracaoBloco.max, Math.max(REGRA_ITENS.duracaoBloco.min, Math.round(geral / 5) * 5));
-    if (geral >= prev * 1.3 || geral <= prev * 0.7) sug = `<p>Você costuma levar <strong>${geral} min</strong> num bloco de teoria, e o plano reserva ${prev} min.
-      <button class="mini" data-action="ajustarTempoTeoria" data-min="${alvo}">Usar ${alvo} min no plano</button></p>`;
-  }
-  el.innerHTML = `${sug}<table class="tabela"><thead><tr><th>Matéria</th><th class="num">Blocos medidos</th><th class="num">Tempo típico</th></tr></thead><tbody>${linhas}</tbody></table>
-    <p class="muted" style="margin-top:.4rem">Previsto no plano: ${prev} min por bloco de teoria (Ajustes → Cronograma).</p>`;
-}
-function ajustarTempoTeoria(el) {
-  const v = +el.dataset.min; if (!v) return;
-  if (v === valorBaseRegra('duracaoBloco')) delete state.regras.duracaoBloco; else state.regras.duracaoBloco = v;
-  recalcularHoje(true); salvar(); renderAnalise(); toast(`Bloco de teoria agora com ${v} min`);
+  const med = medidasTeoria(), r5 = x => Math.max(10, Math.round(x / 5) * 5), base = regra('duracaoBloco'), teto = tetoTeoria();
+  const ms = state.materias.filter(m => (med[m.id] || []).length);
+  if (!ms.length) { el.innerHTML = `<p class="muted">Ainda sem medições. O tempo é medido quando você faz a teoria pelo “Estudar agora”. Até lá, o plano reserva ${fmtMin(base)} por teoria.</p>`; return; }
+  const linhas = ms.map(m => {
+    const v = med[m.id], tp = m.topicos.map(t => minutosTeoria(m.id, t.id)).filter(x => x !== null).map(r5), a = Math.min(...tp), z = Math.max(...tp), falta = 3 - v.length;
+    return `<tr><td>${esc(m.nome)}<br><span class="muted">${pl(v.length, 'teoria medida', 'teorias medidas')}${falta > 0 ? ` · ${falta > 1 ? 'faltam' : 'falta'} ${falta}` : ''}</span></td><td class="num">${Math.round(medianaRecente(v.map(x => x.min)))} min</td><td class="num">${falta > 0 ? `${base} min` : a === z ? `${a} min` : `${a} a ${z} min`}</td></tr>`;
+  }).join('');
+  el.innerHTML = `<table class="tabela"><thead><tr><th>Matéria</th><th class="num">Seu tempo</th><th class="num">No plano</th></tr></thead><tbody>${linhas}</tbody></table>
+    <p class="muted" style="margin-top:.4rem">O plano se ajusta sozinho depois de 3 teorias na matéria: tópico com texto maior ganha mais tempo. Teoria acima de ${fmtMin(teto)}, ou maior do que o seu dia, é dividida em partes.</p>`;
 }
 function renderAnalise() {
   if (state.config.modo === 'simples') renderMetricas();
@@ -7636,6 +7636,7 @@ function motivoBloco(b) {
   if (b.tipo === 'redacao') return 'o tempo semanal que você reservou para a redação';
   if (b.tipo === 'misto') return 'misturar os tópicos já vistos treina reconhecer o tipo de questão antes de resolver, como na prova';
   const c = contasPorTopico()[b.tp]; if (!c) return '';
+  if (b.tipo === 'teoria' && b.parte > 1) return 'você já leu o começo desta teoria: falta a parte seguinte';
   const media = 1 / Math.max(1, Object.keys(contasPorTopico()).length);
   const p = [];
   if (b.daDivida) p.push('ficou para trás num dia anterior');
@@ -7770,11 +7771,23 @@ function retomarTempoSessao() {
   if (!sg || !sg.paraEm) return;
   const d = Date.now() - sg.paraEm, et = etapaAtual(), r = et && et.run; sg.paraEm = 0; sg.inicio += d;
   if (et && et.t0) et.t0 += d;
+  _tiqueT = Date.now();
   if (r && r.t0) r.t0 += d;
   if (r && r.simulado && r.simulado.inicio && !r.simulado.fim) r.simulado.inicio += d;
   if (sg.sprintParado) { sg.sprintParado = false; if (state.sprint.status === 'pausado') sprintIniciar(); }
 }
 // Tela apagada ou outro aplicativo na frente: o tempo do bloco de questões também espera
+// Na teoria, só a ausência de mais de 10 min é descontada, e só se o texto está no app (sem texto, você estuda pelo seu material)
+const AUSENCIA_TEORIA = 600000; let _tiqueT = Date.now();
+function lendoTeoria() { const et = sg && !sg.paraEm && abaAtual === 'sessao' && etapaAtual(); return et && et.tipo === 'teoria' && et.t0 && ['ler', 'lembrar', 'conferir'].includes(et.fase) && tamanhoTexto(et.m, et.tp) ? et : null; }
+function descontarAusencia(et, d) { if (d <= AUSENCIA_TEORIA) return; et.t0 += d; toast(`Tela parada por ${Math.round(d / 60000)} min: esse tempo não conta como leitura.`); }
+document.addEventListener('visibilitychange', () => {
+  const et = lendoTeoria(); if (!et) return;
+  if (document.hidden) et.sumiu = Date.now(); else if (et.sumiu) { const d = Date.now() - et.sumiu; et.sumiu = 0; _tiqueT = Date.now(); descontarAusencia(et, d); }
+});
+setInterval(() => { // computador que dormiu com a tela aberta
+  const et = lendoTeoria(), agora = Date.now(); if (et && !et.sumiu && !document.hidden) descontarAusencia(et, agora - Math.max(_tiqueT, et.t0)); _tiqueT = agora;
+}, 1000);
 document.addEventListener('visibilitychange', () => {
   const et = sg && !sg.paraEm && abaAtual === 'sessao' && etapaAtual(), r = et && et.run; if (!r || !r.t0 || r.simulado) return;
   if (document.hidden) r.sumiu = Date.now(); else if (r.sumiu) { r.t0 += Date.now() - r.sumiu; r.sumiu = 0; }
@@ -7840,19 +7853,20 @@ function teoriaAvaliar(el) {
   const et = etapaAtual(); if (!et) return;
   const rc = +el.dataset.rc;
   et.rc = rc;
-  registrarTeoria(et, { rc });
+  const b = blocoDaEtapa(et);
+  registrarTeoria(et, Object.assign({ rc }, b && b.parte < b.de ? { pt: 1, fr: (et.trecho || trechoDoBloco(b)).fr } : {}));
   // compara o tempo real com o previsto (só blocos de teoria; revisão é curta)
-  const b = blocoDaEtapa(et), prev = b ? b.min : regra('duracaoBloco'), real = et.seg / 60;
+  const prev = b ? b.min : regra('duracaoBloco'), real = et.seg / 60;
   if (!et.revisao && et.seg) {
-    if (real > prev + 10) { et.fase = 'passou'; et.dif = Math.round(real - prev); renderSessao(); return; }
-    if (real < prev - 10) { et.fase = 'sobrou'; et.dif = Math.round(prev - real); renderSessao(); return; }
+    if (real >= prev + 10) { et.fase = 'passou'; et.dif = Math.round(real - prev); renderSessao(); return; }
+    if (real <= prev - 10) { et.fase = 'sobrou'; et.dif = Math.round(prev - real); renderSessao(); return; }
   }
   concluirEtapa();
 }
 // Tempo da teoria: do primeiro "Ler" até avaliar (fica no registro como s, em segundos)
 function registrarTeoria(et, extra) {
   et.seg = et.t0 ? Math.min(4 * 3600, Math.round((Date.now() - et.t0) / 1000)) : 0;
-  addEvento(Object.assign({ k: 'teo', t: Date.now(), m: et.m, tp: et.tp }, et.seg ? { s: et.seg } : {}, et.revisao ? { rv: 1 } : {}, extra || {}));
+  addEvento(Object.assign({ k: 'teo', t: Date.now(), m: et.m, tp: et.tp }, et.seg ? { s: et.seg } : {}, et.revisao ? { rv: 1 } : { n: tamanhoTexto(et.m, et.tp) }, extra || {}));
   const t = getTopico(et.m, et.tp); if (t && t.status === 0) t.status = 1;
   marcarEstudo();
 }
@@ -8010,7 +8024,7 @@ function renderSessao() {
     el.innerHTML = `
       ${antTxt ? `<p class="muted">${antTxt}</p>` : ''}
       <div class="card sg-intro">
-        <div class="bp-tipo">${et.teste ? 'Teste rápido' : et.tipo === 'flash' ? 'Aquecimento' : TIPOS_BLOCO[et.tipo] ? TIPOS_BLOCO[et.tipo].nome : 'Teoria'}${b && b.min ? ' · cerca de ' + fmtMin(b.min) : ''}</div>
+        <div class="bp-tipo">${et.teste ? 'Teste rápido' : et.tipo === 'flash' ? 'Aquecimento' : TIPOS_BLOCO[et.tipo] ? TIPOS_BLOCO[et.tipo].nome : 'Teoria'}${b && b.min ? ' · cerca de ' + fmtMin(b.min) : ''}${rotuloParte(b)}</div>
         <h2>${esc(et.tipo === 'flash' || et.tipo === 'simulado' || et.tipo === 'partida' ? tituloEtapa(et) : et.tipo === 'misto' ? 'Questões misturadas' : nomeTopico(et.m, et.tp))}</h2>
         ${et.m ? `<div class="muted">${esc(nomeMateria(et.m))}</div>` : ''}
         <p><strong>O que fazer:</strong> ${oque}.</p>
@@ -8094,24 +8108,76 @@ function htmlFlashSessao(et) {
     <div class="dica-teclado">Atalhos: Enter mostra a resposta · 1 não lembrei · 2 lembrei · 3 fácil</div></div>`;
 }
 /* ---------- Teoria que se ajusta ----------
-   Tempo: o bloco de teoria de cada matéria tem o tempo que você costuma levar nela (mediana das últimas medições
-   completas, nos últimos 90 dias, com 3 ou mais), arredondado para 5 min e dentro do limite do degrau. Se você mudou
-   o tempo em Regras, vale o seu.
+   Tempo: com 3 ou mais teorias medidas na matéria (últimos 90 dias, até 10, as mais novas pesam mais), o app calcula o
+   tempo de cada tópico pelo seu ritmo e pelo tamanho do texto. Antes disso, vale o tempo das Regras, que é só o ponto de partida.
+   Teoria maior do que cabe no dia (ou do que o teto do degrau) é dividida em partes, em dias diferentes.
    Teste rápido: matéria com 70% ou mais no ponto de partida → o tópico novo começa por 5 questões. Na tela da teoria,
    "Já sei este assunto" faz o mesmo. 4 de 5 → a teoria sai do plano (t.teoDispensada); menos → a teoria entra. */
-let _teoM = null, _teoMVer = '';
-function duracaoTeoriaM(m) {
-  const base = regra('duracaoBloco');
-  if (state.regras && state.regras.duracaoBloco !== undefined) return base;
-  const ver = state.eventos.length + '|' + nivelTempo() + '|' + base;
-  if (_teoMVer !== ver) {
-    _teoM = {}; _teoMVer = ver;
-    const desde = Date.now() - 90 * 864e5, por = {};
-    state.eventos.forEach(e => { if (e.k === 'teo' && e.s && !e.parcial && !e.rv && !e.tst && e.t >= desde && e.m) (por[e.m] = por[e.m] || []).push(e.s / 60); });
-    const teto = NIVEIS[nivelTempo()].teo;
-    Object.entries(por).forEach(([id, v]) => { if (v.length >= 3) _teoM[id] = Math.max(10, Math.min(teto, Math.round(mediana(v) / 5) * 5)); });
+let _teoM = null, _teoMVer = '', _teoA = null, _teoAVer = '';
+const teoIncompleta = e => !!(e.parcial || e.pt); // parou no meio, ou uma parte que não é a última
+function tamanhoTexto(m, tp) { const t = getTopico(m, tp); return t ? resumoTexto(t).trim().length : 0; }
+// Por matéria: [{min, n}] das teorias completas, da mais nova para a mais velha. As partes de um tópico somam.
+function medidasTeoria() {
+  const ult = state.eventos[state.eventos.length - 1], ver = state.eventos.length + '|' + (ult ? ult.t : 0) + '|' + hoje();
+  if (_teoMVer === ver) return _teoM;
+  _teoM = {}; _teoMVer = ver;
+  const desde = Date.now() - 90 * 864e5, soma = {};
+  state.eventos.forEach(e => {
+    if (e.k !== 'teo' || e.rv || !e.tp) return;
+    const x = soma[e.tp] || { s: 0, falta: false };
+    if (teoIncompleta(e)) { soma[e.tp] = { s: x.s + (e.s || 0), falta: x.falta || !e.s }; return; }
+    delete soma[e.tp];
+    const seg = x.s + (e.s || 0);
+    if (!e.s || e.tst || x.falta || seg < 120 || e.t < desde || !e.m) return;
+    (_teoM[e.m] = _teoM[e.m] || []).push({ min: seg / 60, n: e.n || tamanhoTexto(e.m, e.tp) });
+  });
+  Object.keys(_teoM).forEach(m => { _teoM[m] = _teoM[m].slice(-10).reverse(); });
+  return _teoM;
+}
+// O valor do meio, com as medições mais novas pesando mais
+function medianaRecente(v) {
+  const l = v.map((x, i) => [x, Math.pow(0.8, i)]).sort((a, b) => a[0] - b[0]), meio = l.reduce((a, x) => a + x[1], 0) / 2; let ac = 0;
+  for (const x of l) { ac += x[1]; if (ac >= meio) return x[0]; }
+  return l.length ? l[l.length - 1][0] : null;
+}
+// Minutos que a teoria do tópico deve levar: seu tempo na matéria, corrigido pelo tamanho do texto (null = ainda sem 3 medições)
+function minutosTeoria(m, tp) {
+  const v = medidasTeoria()[m]; if (!v || v.length < 3) return null;
+  const n = tamanhoTexto(m, tp);
+  return Math.max(10, Math.min(240, medianaRecente(v.map(x => x.min * (n && x.n ? 0.3 + 0.7 * Math.max(0.4, Math.min(2.5, n / x.n)) : 1)))));
+}
+// O que já foi lido de uma teoria que ainda não terminou: {seg, partes, fr: até que ponto do texto, dia}
+function andamentoTeoria(tp) {
+  const ult = state.eventos[state.eventos.length - 1], ver = state.eventos.length + '|' + (ult ? ult.t : 0);
+  if (_teoAVer !== ver) {
+    _teoA = {}; _teoAVer = ver;
+    state.eventos.forEach(e => {
+      if (e.k !== 'teo' || e.rv || !e.tp) return;
+      if (!teoIncompleta(e)) { delete _teoA[e.tp]; return; }
+      const a = _teoA[e.tp] || (_teoA[e.tp] = { seg: 0, partes: 0, fr: 0, dia: '' });
+      a.seg += e.s || (e.mn || 0) * 60; if (e.pt) { a.partes++; a.fr = e.fr || a.fr; a.dia = diaDe(e.t); }
+    });
   }
-  return _teoM[m] || base;
+  return _teoA[tp] || { seg: 0, partes: 0, fr: 0, dia: '' };
+}
+function tetoTeoria() { return Math.max(NIVEIS[nivelTempo()].teo, regra('duracaoBloco')); }
+// O próximo bloco de teoria do tópico, em até `lim` minutos: {min} ou {min, parte, de}
+function planoTeoria(m, tp, lim, and) {
+  const a = and || andamentoTeoria(tp), est = minutosTeoria(m, tp), max = Math.max(10, Math.min(tetoTeoria(), lim));
+  if (est === null) return Object.assign({ min: Math.min(regra('duracaoBloco'), lim) }, a.partes ? { parte: a.partes + 1, de: a.partes + 1 } : {});
+  const falta = Math.max(15, est - a.seg / 60), n = falta > max * 1.15 ? Math.min(4, Math.ceil(falta / max)) : 1;
+  const min = Math.max(10, Math.min(Math.floor(max / 5) * 5 || 10, Math.round(falta / n / 5) * 5));
+  return Object.assign({ min }, a.partes + n > 1 ? { parte: a.partes + 1, de: a.partes + n } : {});
+}
+// Trecho do texto para uma parte: começa onde a anterior parou e termina no título mais próximo da divisão
+function trechoTeoria(texto, fr, restam) {
+  const L = texto.length, pos = [0]; let p = 0;
+  texto.split('\n').forEach(l => { const x = l.trim(); if (p && x && (/^#{1,3}\s+/.test(x) || ehTituloTxt(x))) pos.push(p); p += l.length + 1; });
+  pos.push(L);
+  const perto = (alvo, min, max) => pos.filter(x => x > min && x < max).reduce((b, x) => b === null || Math.abs(x - alvo) < Math.abs(b - alvo) ? x : b, null);
+  const ini = fr > 0 ? perto(fr * L, -1, L) || 0 : 0;
+  const fim = restam > 1 ? perto(ini + (L - ini) / restam, ini, L) || L : L;
+  return { ini, fim, fr: L ? fim / L : 1 };
 }
 let _forte = null, _forteVer = '';
 function materiaForteC(m) { // 70% ou mais no ponto de partida, com 3 respostas ou mais na matéria
@@ -8122,12 +8188,14 @@ function materiaForteC(m) { // 70% ou mais no ponto de partida, com 3 respostas 
   }
   return !!_forte[m];
 }
-function testeRapidoConta(c) { return c.teoriaFalta > 0 && (!c.visto || c.novo) && !c._teoSim && (c.nq || 0) >= 5 && !(c.t && c.t.testeFalhou) && materiaForteC(c.m); }
-function minTeoriaConta(c, bQ) { return testeRapidoConta(c) ? Math.min(bQ, minutosQuestoes(5)) : duracaoTeoriaM(c.m); }
-// Na previsão: matéria ainda sem tempo medido usa o tamanho do texto (ler com calma + lembrar + conferir), que é para onde o bloco converge
-function minTeoriaPrevista(c, bQ, jaPrevistas) { // as 3 primeiras de cada matéria ainda vão com o tempo cheio (é o que o app espera para medir)
-  const m = minTeoriaConta(c, bQ); if (jaPrevistas < 3 || (state.regras || {}).duracaoBloco !== undefined || duracaoTeoriaM(c.m) !== regra('duracaoBloco')) return m;
-  const n = resumoTexto(c.t).length; return n ? Math.min(m, Math.max(10, Math.ceil((n / 900 + 6) / 5) * 5)) : m;
+function testeRapidoConta(c) { return c.teoriaFalta > 0 && (!c.visto || c.novo) && !c._teoSim && (c.nq || 0) >= 5 && !c.meio && !(c.t && c.t.testeFalhou) && materiaForteC(c.m); }
+// O bloco de teoria de um tópico no plano. Na previsão, matéria ainda sem 3 medições usa o tamanho do texto (ler com calma +
+// lembrar + conferir) depois das 3 primeiras teorias, que vão com o tempo cheio: é o que o app espera para medir.
+function blocoTeoria(c, bQ, lim, jaPrevistas) {
+  if (testeRapidoConta(c)) return { min: Math.min(bQ, minutosQuestoes(5), lim) };
+  const p = planoTeoria(c.m, c.tp, lim, c._and);
+  if (!(jaPrevistas >= 3) || (state.regras || {}).duracaoBloco !== undefined || minutosTeoria(c.m, c.tp) !== null) return p;
+  const n = resumoTexto(c.t).length; return n ? Object.assign(p, { min: Math.min(p.min, Math.max(10, Math.ceil((n / 900 + 6) / 5) * 5)) }) : p;
 }
 function questoesTeste(m, tp) { // até 5 questões do tópico, as nunca vistas primeiro
   const t = getTopico(m, tp); if (!t || !t.banco) return [];
@@ -8170,27 +8238,33 @@ function concluirTeste(el) {
   Object.assign(et, { tipo: 'teoria', teste: false, run: null, fase: 'ler', erradas, intro: false, fim: false });
   salvar(); renderSessao(); window.scrollTo(0, 0);
 }
+function rotuloParte(b) { return b && b.tipo === 'teoria' && b.de > 1 ? ` · parte ${b.parte} de ${b.de}` : ''; }
+function trechoDoBloco(b) { const t = getTopico(b.m, b.tp); return trechoTeoria(t ? resumoTexto(t) : '', andamentoTeoria(b.tp).fr, b.de - b.parte + 1); }
+function teoriaTextoTodo() { const et = etapaAtual(); if (!et) return; et.inteiro = !et.inteiro; renderSessao(); }
 function htmlTeoriaSessao(et) {
   const t = getTopico(et.m, et.tp);
   if (!t) { setTimeout(concluirEtapa, 0); return ''; }
   if (!et.t0) et.t0 = Date.now();
   const b = blocoDaEtapa(et), prev = b ? b.min : regra('duracaoBloco');
+  const emPartes = b && b.de > 1, naoAcaba = emPartes && b.parte < b.de;
+  if (emPartes && !et.trecho) et.trecho = trechoDoBloco(b);
   const crono = `<span class="sg-crono" id="sg-crono">⏱ ${Math.floor((Date.now() - et.t0) / 60000)} de ${prev} min</span>`;
   if (et.fase === 'passou') return `<div class="card">
-      <div class="bp-tipo">Teoria concluída</div><h3>${esc(t.nome)}</h3>
+      <div class="bp-tipo">${emPartes ? `Parte ${b.parte} de ${b.de} concluída` : 'Teoria concluída'}</div><h3>${esc(t.nome)}</h3>
       <p>Você levou cerca de <strong>${et.dif} min a mais</strong> que o previsto (${prev} min).</p>
       <p class="muted">Ajustar tira esse tempo do resto de hoje: os blocos de menor prioridade vão para os próximos dias, sem virar dívida.</p>
       <div class="row"><button class="primary" data-action="teoriaAjustarDia" data-enter>Ajustar o resto de hoje</button>
         <button data-action="teoriaSeguir">Não, tenho tempo</button></div></div>`;
   if (et.fase === 'sobrou') {
-    const temQ = tamanhoTopico(et.m, et.tp) && !compromissoHoje().blocos.some(x => x.tipo === 'questoes' && x.tp === et.tp && !x.feito);
+    const temQ = !naoAcaba && tamanhoTopico(et.m, et.tp) && !compromissoHoje().blocos.some(x => x.tipo === 'questoes' && x.tp === et.tp && !x.feito);
     return `<div class="card">
-      <div class="bp-tipo">Teoria concluída</div><h3>${esc(t.nome)}</h3>
+      <div class="bp-tipo">${emPartes ? `Parte ${b.parte} de ${b.de} concluída` : 'Teoria concluída'}</div><h3>${esc(t.nome)}</h3>
       <p>Sobraram cerca de <strong>${et.dif} min</strong> do previsto.</p>
       <div class="row"><button class="primary" data-action="teoriaSeguir" data-enter>Adiantar o próximo bloco</button>
         ${temQ ? `<button data-action="teoriaMaisQuestoes">Questões deste tópico (${et.dif} min)</button>` : ''}</div></div>`;
   }
-  const material = resumoTemTexto(t) ? `<div class="resumo sg-notas">${htmlResumo(t)}</div>`
+  const avisoParte = emPartes ? `<p class="muted">Teoria longa, dividida em ${b.de} partes. ${et.inteiro ? 'Este é o texto todo.' : naoAcaba ? 'Este é o trecho de hoje; o resto vem em outro dia.' : 'Este é o último trecho.'} <button class="link-discreto" style="display:inline;width:auto;margin:0;padding:.2rem 0;min-height:0" data-action="teoriaTextoTodo">${et.inteiro ? 'Ver só o trecho' : 'Ver o texto todo'}</button></p>` : '';
+  const material = resumoTemTexto(t) ? `${avisoParte}<div class="resumo sg-notas">${emPartes && !et.inteiro ? fmtResumo(resumoTexto(t).slice(et.trecho.ini, et.trecho.fim), naoAcaba ? [] : FIGURAS[t.banco] || []) : htmlResumo(t)}</div>`
     : `<p class="muted">Este tópico ainda não tem anotações no app. Estude pelo seu material (apostila, PDF, videoaula)${t.link ? `, por exemplo <a href="${esc(t.link)}" target="_blank" rel="noopener">o link salvo</a>` : ''}, e volte aqui quando terminar.</p>`;
   if (et.fase === 'ler') return `<div class="card">
       <div class="bp-tipo">Passo 1 de 3 · Ler ${crono}</div><h3>${esc(t.nome)}</h3>
@@ -8286,7 +8360,7 @@ const NIVEIS = [null,
   { min: 45, bloco: 20, teo: 25, res: 0, revMax: 2, simDias: 30, simQ: 15, uteis: true, corte: true },
   { min: 60, bloco: 25, teo: 35, res: 0, revMax: 3, simDias: 21, simQ: 20, uteis: true, corte: false },
   { min: 90, bloco: 30, teo: 45, res: 5, revMax: 3, simDias: 14, simQ: 30, uteis: false, corte: false },
-  { min: null, bloco: null, teo: 60, uteis: false, corte: false }];
+  { min: null, bloco: null, teo: 90, uteis: false, corte: false }];
 function nivelR() { return RC().nivel; }
 // Quem já usava o app: B (ou sem ritmo, já configurado) → degrau 5; C → o degrau da meta que tinha.
 function migrarNivel(R) {
@@ -8930,7 +9004,7 @@ const ACOES = {
   irAba,
   // Estudar agora, confiança e modo
   iniciarSessao, pausarSessao, encerrarSessao, comecarEtapa, pularEtapa, concluirEtapa, teoriaAvancar, teoriaAvaliar,
-  teoriaContinuarDepois, teoriaAjustarDia, teoriaSeguir, teoriaMaisQuestoes, ajustarTempoTeoria,
+  teoriaContinuarDepois, teoriaAjustarDia, teoriaSeguir, teoriaMaisQuestoes, teoriaTextoTodo,
   editarResumo, concluirEdicaoResumo, restaurarResumo,
   limparMudancas, alternarAgenda, alternarTelaCheia,
   restaurarPonto, procurarAtualizacoes, aplicarAtualizacoes,
@@ -9066,7 +9140,7 @@ function resumoOutro(chave, d) {
   (Array.isArray(d.eventos) ? d.eventos : []).forEach(e => {
     if (!e || !e.t) return;
     if (e.k === 'q' && e.q) ev.push({ k: 'q', q: e.q, t: e.t, ok: e.ok, c: e.c, cf: e.cf });
-    if (e.tp && tpBanco[e.tp] && (e.k === 'q' || e.k === 'f' || e.k === 'teo')) tev.push({ b: tpBanco[e.tp], k: e.k, t: e.t, q: e.q, ok: e.ok, c: e.c, cf: e.cf, r: e.r, rc: e.rc, s: e.s });
+    if (e.tp && tpBanco[e.tp] && (e.k === 'q' || e.k === 'f' || (e.k === 'teo' && !e.pt))) tev.push({ b: tpBanco[e.tp], k: e.k, t: e.t, q: e.q, ok: e.ok, c: e.c, cf: e.cf, r: e.r, rc: e.rc, s: e.s });
   });
   return { chave, ev, tev, hist: d.historicoQ || {}, base: (d.memBase && d.memBase.q) || {}, prob: d.problemasQ || {} };
 }
