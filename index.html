@@ -342,6 +342,15 @@
   .diag-causa,.diag-acao{margin:.35rem 0}
   .diag-acao{color:var(--muted)}
   .tag.forte{background:var(--azul);color:#fff}
+  .an-card h3{margin-bottom:.2rem} .an-dica{margin:0 0 .3rem}
+  .an-l{border-top:1px solid var(--linha)} .an-dica + div > .an-l:first-child, h3 + .an-l, .an-dentro > .an-l:first-child{border-top:0}
+  .an-l > summary{cursor:pointer;display:flex;align-items:center;gap:.7rem;padding:.65rem 0;min-height:44px;list-style:none}
+  .an-l > summary::-webkit-details-marker{display:none}
+  .an-l > summary::after{content:'';flex:0 0 auto;width:.5rem;height:.5rem;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 .25rem .2rem 0;transition:transform .15s}
+  .an-l[open] > summary::after{transform:rotate(-135deg);margin-bottom:-.2rem}
+  .an-n{flex:1 1 auto;min-width:0} .an-n small{display:block;color:var(--muted);font-size:.85rem;margin-top:.05rem} .an-n small.ruim{color:var(--vermelho)} .an-n small.bom{color:var(--verde)}
+  .an-v{font-family:var(--serif);font-size:1.3rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .an-d{padding:0 0 .9rem} .an-d > p{margin:0 0 .5rem} .an-1{padding:.3rem 0 .9rem} .an-1 p{margin:.15rem 0 .7rem}
   .mat-an{border-top:1px solid var(--linha);padding:.5rem 0}
   .mat-an summary{cursor:pointer;display:flex;flex-direction:column;gap:.1rem}
   .tabela-wrap{overflow-x:auto;margin-top:.5rem}
@@ -518,6 +527,7 @@
   .ob-rotina input{display:inline-block;width:auto;margin:0;accent-color:var(--primaria)}
   .teste-erradas{border:1px solid var(--borda);border-radius:10px;padding:.6rem .8rem;margin:.6rem 0 1rem}
   .teste-erradas li{margin:.25rem 0}
+  .teste-erradas summary{cursor:pointer;padding:.25rem 0} .ante-q{white-space:pre-line;border-top:1px solid var(--borda);margin-top:.6rem;padding-top:.6rem;overflow-wrap:anywhere} .ante-q ul{margin:.4rem 0;padding-left:1.1rem}
   .ritmo-op{width:58px;height:58px;min-height:0;border-radius:50%;font-size:1.35rem;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0;border:0;flex:0 0 auto}
   .ritmo-op.a{background:#2f6fd6;color:#fff} .ritmo-op.b{background:#1d8f5a;color:#fff} .ritmo-op.c{background:#f2c230;color:#3a2a00}
   .ritmo-op.ativo{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--texto)}
@@ -745,15 +755,18 @@
       <button data-action="janelaAnalise" data-j="30">30 dias</button>
       <button data-action="janelaAnalise" data-j="90">90 dias</button>
     </div>
-    <div class="indicadores" id="an-indicadores"></div>
-    <div id="an-sorte"></div>
-    <div class="card"><h3>Diagnóstico e ação</h3>
-      <p class="muted" style="margin-top:0">Tópicos que mais custam pontos (peso × erros), com a causa mais provável e o que fazer. Causas: não sabia → teoria; esqueceu → revisão; interpretou errado → treino de enunciado; pressa → simulado cronometrado; sorte → refazer.</p>
-      <div id="an-diagnostico"></div></div>
-    <div class="card so-completo"><h3>Por matéria e tópico</h3><div id="an-materias"></div></div>
-    <div class="card so-completo"><h3>Tempo de teoria</h3><div id="an-teoria"></div></div>
-    <div class="card"><h3>Mapa de estudo e de erros</h3><div id="an-calor"></div></div>
-    <p class="muted">Velocidade, retenção e o diagnóstico usam as respostas dadas no app a partir desta versão. Questões lançadas à mão contam só na linha da matéria.</p>
+    <div class="card an-card"><h3>Como você está</h3>
+      <p class="muted an-dica">Toque em uma linha para ver os detalhes.</p>
+      <div id="an-indicadores"></div></div>
+    <div class="card an-card" id="an-acoes"><h3>Treine primeiro</h3><div id="an-diagnostico"></div></div>
+    <div class="card an-card" id="an-mais"><h3>Mais detalhes</h3>
+      <details class="an-l so-completo"><summary><span class="an-n">Por matéria e tópico</span></summary><div class="an-d" id="an-materias"></div></details>
+      <details class="an-l so-completo"><summary><span class="an-n">Tempo de teoria</span></summary><div class="an-d" id="an-teoria"></div></details>
+      <details class="an-l"><summary><span class="an-n">Dias de estudo e de erros</span></summary><div class="an-d" id="an-calor"></div></details>
+      <details class="an-l"><summary><span class="an-n">Como ler estes números</span></summary><div class="an-d muted">
+        <p><strong>Treine primeiro:</strong> os tópicos que mais custam pontos (peso na prova × erros nos últimos 90 dias), com a causa mais provável.</p>
+        <p><strong>O que fazer em cada causa:</strong> não sabia → teoria; esqueceu → revisão; interpretou errado → treino de enunciado; pressa → simulado cronometrado; sorte → refazer.</p>
+        <p>Tempo por questão, revisões e causas usam as respostas dadas no app. Questões lançadas à mão contam só na linha da matéria.</p></div></details></div>
   </section>
 
   <!-- ==================== ESTUDAR (Módulos 2 e 4: edital + guias) ==================== -->
@@ -1053,6 +1066,7 @@
       <div class="horas-semana" id="cfg-horas"></div>
       <div class="row" style="margin-top:.6rem">
         <label title="Ponto de partida: depois de 3 teorias medidas na matéria, o app usa o seu tempo">Teoria: tempo inicial (min) <input type="number" id="cfg-bteoria" min="15" max="120" inputmode="numeric"></label>
+        <label title="No palpite, sem nota: para ver os termos antes de ler. 0 desliga">Questões antes da teoria (0 a 10) <input type="number" id="cfg-antes" min="0" max="10" inputmode="numeric"></label>
         <label>Bloco de questões (min) <input type="number" id="cfg-bquestoes" min="10" max="120" inputmode="numeric"></label>
         <label>Duração da prova (min) <input type="number" id="cfg-duracao" min="10" max="600" inputmode="numeric"></label>
         <label>Reserva para o gabarito (min) <input type="number" id="cfg-reserva" min="0" max="120" inputmode="numeric"></label>
@@ -1190,6 +1204,15 @@
      "max": 1,
      "rotulo": "Depois de um bloco de teoria, um bloco de questões do mesmo tópico",
      "ajuda": "No mesmo dia, se couber; senão, no dia seguinte, antes de tópicos novos. Fixa o conteúdo e já mede a lacuna."
+    },
+    {
+     "id": "questoesAntes",
+     "valor": 5,
+     "un": "questões",
+     "min": 0,
+     "max": 10,
+     "rotulo": "Questões no palpite antes de uma teoria nova",
+     "ajuda": "Servem para ver os termos e como a banca cobra. Não valem nota nem entram na revisão, e o gabarito não aparece na hora. Elas voltam valendo no primeiro bloco de questões do tópico. 0 desliga."
     },
     {
      "id": "fracaoMisto",
@@ -5069,7 +5092,9 @@ function htmlQuestao(q, marcada, o) {
       : `<div class="row" style="margin-top:.8rem">
            <label>Tipo de falha <select id="${o.idTipo}" data-falha>${TIPOS_FALHA.map(t => `<option value="${t}">${t}</option>`).join('')}</select></label>
            <button data-action="${o.acaoEnviar}">${emC() ? 'Guardar para rever' : 'Enviar ao caderno de erros'}</button></div><div id="${o.idTipo}-extra">${htmlFalhaExtra(o.idTipo, TIPOS_FALHA[0])}</div>`;
+    const pal = o.palpite, palTxt = pal === undefined ? '' : pal < 0 ? 'Antes da teoria, você não fazia ideia.' : `Antes da teoria, seu palpite foi ${q.ce ? '' : 'ABCDE'[ordem.indexOf(pal)] + ', '}${pal === q.r ? 'que está certo' : 'que está errado'}.`;
     depois = `
+      ${palTxt ? `<p class="muted" style="margin:.6rem 0 0">${palTxt}</p>` : ''}
       <div class="alerta ${ok ? 'ok' : 'erro'}" style="margin:1rem 0 .6rem"><strong>${ok ? 'Correto' : 'Resposta certa: ' + fmtQ(letraPos(ordem.indexOf(q.r)) + q.alt[q.r])}</strong></div>
       ${mostrarOrig ? '<div class="nota-letras">As letras citadas na resolução são as da ordem original (veja “era …” nas alternativas).</div>' : ''}
       ${!ok && marcada >= 0 && Array.isArray(q.enganos) && q.enganos[marcada] ? `<div class="notes-view engano" style="min-height:0"><div class="rotulo">POR QUE ESSA OPÇÃO ENGANA</div>${esc(q.enganos[marcada])}</div>` : ''}
@@ -5723,6 +5748,7 @@ function atalhosTeclado(ev) {
     const et = etapaAtual();
     if (et && !et.intro && et.run && !et.fim && et.run.idx < et.run.itens.length) caixa = '#sessao-corpo';
     else {
+      if (et && !et.intro && et.fase === 'antes') { const n = '12345'.includes(k) ? '12345'.indexOf(k) : 'abcde'.indexOf(k); if (n >= 0 && k.length === 1) clicar(`#sessao-corpo .alts button:nth-child(${n + 1})`); return; }
       if (k === 'enter' || (k === ' ' && et && et.tipo === 'flash')) { clicar('#sessao-corpo [data-enter]'); return; }
       const r = { '1': 'errei', '2': 'acertei', '3': 'facil' }[k];
       if (r && et && et.tipo === 'flash') clicar(`#sessao-corpo [data-resp="${r}"]`);
@@ -6142,7 +6168,7 @@ function filaTopico(t, fora) {
   const qs = questoesDoBanco(t.banco).filter(q => !acertadaHaPouco(q.id) && !(fora && fora.has(q.id)));
   const venc = qs.filter(q => vista(q) && mq[q.id] && mq[q.id].prox <= h).sort((a, c) => rq(a.id) - rq(c.id));
   const errs = qs.filter(q => !venc.includes(q) && histQ(q.id) && histQ(q.id).erros > 0 && !dominada(q.id));
-  const novas = novasNaEscada(embaralhar(qs.filter(q => !vista(q))), t.id);
+  const novas = antesPrimeiro(novasNaEscada(embaralhar(qs.filter(q => !vista(q))), t.id), t);
   const resto = qs.filter(q => !venc.includes(q) && !errs.includes(q) && !novas.includes(q)).sort((a, c) => rq(a.id) - rq(c.id));
   return venc.concat(errs, novas, resto);
 }
@@ -6422,10 +6448,10 @@ function montarPlano(opc) {
       if (tipo === 'teoria' && !c._teoDia && !(pT.parte < pT.de)) c._teoDia = k;
       if (PV && tipo === 'teoria') teoPrev[c.m] = (teoPrev[c.m] || 0) + 1;
       const naoAcaba = tipo === 'teoria' && pT.parte < pT.de; // falta outra parte: o tópico segue como teoria, sem questões ainda
-      if (naoAcaba) { const a = c._and || (c._and = Object.assign({}, andamentoTeoria(c.tp))); a.seg += bloco * 60; a.partes++; c.meio = true; c._semTempo = k; }
+      if (naoAcaba) { const a = c._and || (c._and = Object.assign({}, andamentoTeoria(c.tp))); a.seg += (bloco - (pT.pre || 0)) * 60; a.partes++; c.meio = true; c._semTempo = k; }
       else if (tipo === 'teoria') { c._teoSim = (c._teoSim || 0) + 1; c.meio = false; c._and = { seg: 0, partes: 0 }; } else c._qSim = (c._qSim || 0) + 1;
       c._pendQ = tipo === 'teoria' && !naoAcaba && c.temBanco && regra('questoesAposTeoria') ? true : false;
-      blocos.push(Object.assign({ tipo, m: c.m, tp: c.tp, min: bloco, n: nBloco, prio: c._p }, teste ? { teste: 1 } : {}, tipo === 'teoria' && pT.parte ? { parte: pT.parte, de: pT.de } : {}));
+      blocos.push(Object.assign({ tipo, m: c.m, tp: c.tp, min: bloco, n: nBloco, prio: c._p }, teste ? { teste: 1 } : {}, tipo === 'teoria' && pT.parte ? { parte: pT.parte, de: pT.de } : {}, tipo === 'teoria' && pT.pre ? { pre: pT.pre } : {}));
       if (naoAcaba) { contato(c, k); c.prox = null; c.bonus = 1; porMat[c.m] = (porMat[c.m] || 0) + 1; ultimaMat = c.m; livre -= bloco; usar(c.m, bloco); tocados.add(c.tp); if (opc.apenasExtra) break; continue; }
       if (tipo === 'teoria') { c.teoriaFalta--; c.lacuna = Math.max(lacMin, c.lacuna * (1 - ganho / 2)); }
       else c.lacuna = Math.max(lacMin, c.lacuna * (1 - ganho));
@@ -6629,7 +6655,7 @@ function concluirBloco(el) {
   if (b.feito && b.tipo === 'redacao') addEvento({ k: 'red', t: Date.now(), min: b.min, bl: b.id });
   if (!b.feito && ['teoria', 'revisao', 'redacao'].includes(b.tipo)) state.eventos = state.eventos.filter(e => e.bl !== b.id); // “Desfazer” tira o registro
   if (b.feito && b.tipo === 'teoria') {
-    addEvento(Object.assign({ k: 'teo', t: Date.now(), m: b.m, tp: b.tp, bl: b.id }, b.parte < b.de ? { pt: 1, mn: b.min, fr: trechoDoBloco(b).fr } : {}));
+    addEvento(Object.assign({ k: 'teo', t: Date.now(), m: b.m, tp: b.tp, bl: b.id }, b.parte < b.de ? { pt: 1, mn: minTeoriaDoBloco(b), fr: trechoDoBloco(b).fr } : {}));
     const t = getTopico(b.m, b.tp); if (t && t.status === 0) t.status = 1;
   }
   if (b.feito) marcarEstudo();
@@ -7262,6 +7288,9 @@ function renderTempoTeoria() {
   el.innerHTML = `<table class="tabela"><thead><tr><th>Matéria</th><th class="num">Seu tempo</th><th class="num">No plano</th></tr></thead><tbody>${linhas}</tbody></table>
     <p class="muted" style="margin-top:.4rem">O plano se ajusta sozinho depois de 3 teorias na matéria: tópico com texto maior ganha mais tempo. Teoria acima de ${fmtMin(teto)}, ou maior do que o seu dia, é dividida em partes.</p>`;
 }
+// O que você abriu na Análise continua aberto quando a tela é redesenhada (trocar o período, pôr no foco)
+const _anAb = new Set();
+document.addEventListener('toggle', ev => { const d = ev.target, k = d && d.dataset && d.dataset.k; if (k && d.isConnected && d.closest('#tab-analise')) { if (d.open) _anAb.add(k); else _anAb.delete(k); } }, true);
 function renderAnalise() {
   if (state.config.modo === 'simples') renderMetricas();
   fecharDiasPassados();
@@ -7281,7 +7310,7 @@ function renderAnalise() {
   const pv = state.ui.previsao, metaCob = Math.min(1, passou / totalD) * (pv && pv.fora ? pv.p : 1); // o que não cabe até a prova não entra na meta
   const naoVistos = contas.filter(c => !c.est).sort((a, b) => b.peso - a.peso);
   const atrasoCob = cob < metaCob - 0.05;
-  cards.push({ id: 'cobertura', titulo: 'Edital estudado', val: pctTxt(cob), sub: `teoria feita, pelo peso na prova · meta para hoje: ${pctTxt(metaCob)}`,
+  cards.push({ id: 'cobertura', st: atrasoCob ? ['abaixo da meta', 1] : naoVistos.length ? ['no ritmo', 0] : ['completo', 0], titulo: 'Edital estudado', val: pctTxt(cob), sub: `teoria feita, pelo peso na prova · meta para hoje: ${pctTxt(metaCob)}`,
     msg: naoVistos.length ? (atrasoCob ? `Abaixo da meta. ${pl(naoVistos.length, 'tópico ainda sem a teoria', 'tópicos ainda sem a teoria')}; os de maior peso: ${naoVistos.slice(0, 3).map(c => esc(c.t.nome)).join('; ')}.`
                                        : `No ritmo. ${naoVistos.length === 1 ? 'Falta a teoria de 1 tópico' : `Falta a teoria de ${naoVistos.length} tópicos`}.`) : 'A teoria de todo o edital está feita.',
     acao: atrasoCob && naoVistos.length ? `<button data-action="focoNaoVistos">Pôr os 3 no foco do plano</button>` : '' });
@@ -7294,7 +7323,7 @@ function renderAnalise() {
   const calTxt = ['certeza', 'acho', 'chute'].filter(k => cal[k].n).map(k => `${CONF[k].nome.toLowerCase()}: ${pct(cal[k].a, cal[k].n)}% (${cal[k].n})`).join(' · ');
   const calMsg = cal.certeza.n >= minN && cal.certeza.a / cal.certeza.n < 0.8
     ? ` Quando você tem certeza, ainda erra ${100 - pct(cal.certeza.a, cal.certeza.n)}%: leia o comando até o fim antes de marcar.` : '';
-  cards.push({ id: 'dominio', titulo: 'Domínio', val: pctTxt(dm.pond), sub: `acerto ponderado pelo peso no edital · bruto ${pctTxt(dm.bruto)}${dm.n ? ` (faixa provável ${pctTxt(lo)}–${pctTxt(hi)})` : ''} ${seta(dm.pond, dmA.pond, dm.n, false, dmA.n)}`,
+  cards.push({ id: 'dominio', st: dm.n < minN ? ['poucos dados'] : fracos.length ? [pl(fracos.length, 'tópico fraco', 'tópicos fracos'), 1] : ['nenhum tópico fraco', 0], titulo: 'Acerto nas questões', val: pctTxt(dm.pond), sub: `acerto ponderado pelo peso no edital · bruto ${pctTxt(dm.bruto)}${dm.n ? ` (faixa provável ${pctTxt(lo)}–${pctTxt(hi)})` : ''} ${seta(dm.pond, dmA.pond, dm.n, false, dmA.n)}`,
     extra: poucos(dm.n),
     msg: dm.bruto !== null && dm.pond !== null && dm.bruto - dm.pond > 0.05 ? 'O bruto está acima do ponderado: você acerta mais nos tópicos que valem menos.' :
          (fracos.length ? `Mais fraco pelo peso: ${esc(fracos[0].t.nome)} (${pctTxt(fracos[0].pHat)}).` : 'Sem tópico abaixo do limite com dados suficientes.')
@@ -7305,7 +7334,7 @@ function renderAnalise() {
   const rt = retencaoDe(ev), rtA = retencaoDe(evAnt);
   const vencCards = cartoesVencidos().length;
   const vencTop = contas.filter(c => c.ultimo && c.prox <= hoje()).length;
-  cards.push({ id: 'retencao', titulo: 'Retenção', val: pctTxt(rt.geral), sub: `questões já vistas ${pctTxt(rt.q)} (${rt.nq}) · flashcards ${pctTxt(rt.f)} (${rt.nf}) ${seta(rt.geral, rtA.geral, rt.n, false, rtA.n)}`,
+  cards.push({ id: 'retencao', st: vencCards + vencTop ? [pl(vencCards + vencTop, 'vencida', 'vencidas'), 1] : ['em dia', 0], titulo: 'Revisões', val: pctTxt(rt.geral), sub: `questões já vistas ${pctTxt(rt.q)} (${rt.nq}) · flashcards ${pctTxt(rt.f)} (${rt.nf}) ${seta(rt.geral, rtA.geral, rt.n, false, rtA.n)}`,
     extra: poucos(rt.n),
     msg: vencCards || vencTop ? `Revisões vencidas: ${pl(vencCards, 'flashcard', 'flashcards')} e ${pl(vencTop, 'tópico', 'tópicos')} no prazo de revisão.` : 'Nenhuma revisão vencida.',
     acao: vencCards ? `<button data-action="irAba" data-tab="flash">Revisar flashcards</button>` : erradasPendentes().length ? `<button data-action="planoErradas">Refazer erradas</button>` : '' });
@@ -7316,7 +7345,7 @@ function renderAnalise() {
   const lentas = tq.filter(e => e.s > alvo * regra('lentoFracao') / 100).length;
   const pressa = tq.filter(e => !e.ok && e.s < alvo * regra('pressaFracao') / 100).length;
   const simT = tq.filter(e => e.o === 's'), medSim = mediana(simT.map(e => e.s));
-  cards.push({ id: 'velocidade', titulo: 'Velocidade', val: med === null ? '—' : fmtSeg(med), sub: `mediana por questão · tempo-alvo da prova: ${fmtSeg(alvo)}${medSim !== null ? ` · em simulado: ${fmtSeg(medSim)}` : ''}${med !== null && medA !== null && tq.length >= minN && tqA.length >= minN ? ` · período anterior: ${fmtSeg(medA)}` : ''}`,
+  cards.push({ id: 'velocidade', st: tq.length < minN ? ['poucos dados'] : med > alvo ? ['acima do tempo da prova', 1] : pressa >= 3 ? ['erros por pressa', 1] : ['dentro do tempo', 0], titulo: 'Tempo por questão', val: med === null ? '—' : fmtSeg(med), sub: `mediana por questão · tempo-alvo da prova: ${fmtSeg(alvo)}${medSim !== null ? ` · em simulado: ${fmtSeg(medSim)}` : ''}${med !== null && medA !== null && tq.length >= minN && tqA.length >= minN ? ` · período anterior: ${fmtSeg(medA)}` : ''}`,
     extra: poucos(tq.length),
     msg: med === null ? 'O tempo passa a ser medido nas questões resolvidas a partir desta versão.' :
          med > alvo ? `Acima do tempo-alvo; ${pct(lentas, tq.length)}% das questões passaram de ${fmtSeg(alvo * regra('lentoFracao') / 100)}.` :
@@ -7334,7 +7363,9 @@ function renderAnalise() {
     if (!desvio || Math.abs(d) > Math.abs(desvio.d)) desvio = { m, d, esf, nota };
   });
   const pouco = qJ.length >= minN * 3 ? state.materias.map(m => ({ m, esf: (porMat[m.id] || 0) / qJ.length, nota: fatiaNota(m) / 100 })).filter(x => x.nota >= 0.05 && x.esf < x.nota * 0.3).sort((a, b) => b.nota - a.nota)[0] : null;
-  cards.push({ id: 'consistencia', titulo: 'Consistência', val: ad.p === null ? `${diasEst}/${J}` : pctTxt(ad.p),
+  const sorte = state.eventos.filter(e => e.k === 'q' && e.ok && e.c && e.t > Date.now() - 90 * 86400000).length;
+  const poucoPlano = ad.p !== null && ad.p < 0.7, torto = desvio && qJ.length >= minN && Math.abs(desvio.d) > 0.15;
+  cards.push({ id: 'consistencia', st: poucoPlano ? ['cumpre pouco do plano', 1] : torto || pouco ? ['uma matéria ficou de lado', 1] : ad.p === null && qJ.length < minN ? ['poucos dados'] : ['equilibrada', 0], titulo: 'Constância', val: ad.p === null ? `${diasEst}/${J}` : pctTxt(ad.p),
     sub: ad.p === null ? `dias estudados nos últimos ${J}` : `aderência ao plano (${ad.dias} dias) · ${diasEst} de ${J} dias estudados`,
     extra: '',
     msg: ad.p !== null && ad.p < 0.7 ? 'Você cumpre menos de 70% do plano. Planejar menos e cumprir vale mais.' :
@@ -7343,25 +7374,23 @@ function renderAnalise() {
          'Esforço distribuído de acordo com a nota.',
     acao: ad.p !== null && ad.p < 0.7 ? `<button data-action="irAba" data-tab="ajustes">Ajustar horas</button>` : '' });
 
-  $('an-indicadores').innerHTML = cards.map(c => `<div class="ind" id="ind-${c.id}">
-    <div class="m-lbl">${c.titulo}</div><div class="m-val">${c.val} ${c.extra || ''}</div><div class="m-sub">${c.sub}</div>
-    <p class="ind-msg">${c.msg}</p>${c.acao ? `<div class="row">${c.acao}</div>` : ''}</div>`).join('');
+  const aberta = k => _anAb.has(k) ? ' open' : '';
+  $('an-indicadores').innerHTML = cards.map(c => `<details class="an-l" data-k="${c.id}" id="ind-${c.id}"${aberta(c.id)}><summary><span class="an-n">${c.titulo}<small class="${c.st[1] === 1 ? 'ruim' : c.st[1] === 0 ? 'bom' : ''}">${c.st[0]}</small></span><strong class="an-v">${c.val}</strong></summary>
+    <div class="an-d"><p>${c.msg}</p><p class="muted">${c.sub}${c.extra ? ' · ' + c.extra : ''}</p>${c.acao ? `<div class="row">${c.acao}</div>` : ''}
+      ${c.id === 'dominio' && sorte ? `<p style="margin-top:.8rem"><strong>${pl(sorte, 'acerto foi', 'acertos foram')} no chute</strong> nos últimos 90 dias. Contam no histórico, mas não como domínio.</p><div class="row"><button data-action="acaoSorte">Refazer essas</button></div>` : ''}</div></details>`).join('');
 
   // Diagnóstico acionável
   const dg = diagnosticar().slice(0, 6);
-  $('an-diagnostico').innerHTML = dg.length ? dg.map(d => {
-    const chips = Object.entries(d.x.causas).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="tag">${CAUSAS[k].curto} ${n}</span>`).join('');
-    return `<div class="diag">
-      <div class="diag-top"><div><strong>${esc(d.c.t.nome)}</strong> <span class="muted">· ${esc(d.c.materia.nome)} · ${(d.c.peso * 100).toFixed(1)}% da nota</span></div>
-        <span class="tag ${d.confianca === 'padrão' ? 'forte' : ''}">${d.confianca}</span></div>
-      <div class="muted">${pct(d.x.a, d.x.n)}% de acerto em ${d.x.n} resp. (90 dias)${d.x.n < regra('minRespostas') ? ' · poucos dados' : ''} · ${chips}</div>
-      <p class="diag-causa"><strong>${CAUSAS[d.causa].nome}</strong> → precisa de ${CAUSAS[d.causa].precisa}.</p>
-      <p class="diag-acao">${esc(textoAcao(d.causa, d.c, questoesNoBloco()))}</p>
-      <div class="row">${botaoAcao(d)}<button class="mini" data-action="porNoFoco" data-tid="${d.c.tp}">${d.c.foco ? '✓ em foco' : 'Pôr no foco do plano'}</button></div></div>`;
-  }).join('') : `<p class="muted" style="margin:0">Ainda não há erros suficientes para diagnosticar (mínimo de ${regra('minErrosTopico')} erros por tópico nos últimos 90 dias). Resolva questões pelo app: cada resposta entra aqui.</p>`;
-  const sorte = state.eventos.filter(e => e.k === 'q' && e.ok && e.c && e.t > Date.now() - 90 * 86400000).length;
-  $('an-sorte').innerHTML = sorte ? `<div class="alerta"><span><strong>Falsa sensação de domínio:</strong> ${pl(sorte, 'acerto foi', 'acertos foram')} no chute nos últimos 90 dias. Eles contam como acerto no histórico, mas não como domínio.</span>
-    <button data-action="acaoSorte">Refazer</button></div>` : '';
+  const diagTxt = d => `${pct(d.x.a, d.x.n)}% de acerto · ${CAUSAS[d.causa].nome.toLowerCase()}`;
+  const diagDet = d => { const chips = Object.entries(d.x.causas).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${CAUSAS[k].curto} (${n})`).join(', ');
+    return `<p>${esc(textoAcao(d.causa, d.c, questoesNoBloco()))}</p>
+      <p class="muted">${esc(d.c.materia.nome)} · ${(d.c.peso * 100).toFixed(1).replace('.', ',')}% da nota · ${pl(d.x.n, 'resposta', 'respostas')} em 90 dias${d.x.n < regra('minRespostas') ? ' (poucos dados)' : ''}<br>Erros por causa: ${chips}</p>`; };
+  const diagBot = d => `<div class="row">${botaoAcao(d)}<button class="mini" data-action="porNoFoco" data-tid="${d.c.tp}">${d.c.foco ? '✓ em foco' : 'Pôr no foco do plano'}</button></div>`;
+  const diagLin = d => `<details class="an-l" data-k="d${d.c.tp}"${aberta('d' + d.c.tp)}><summary><span class="an-n">${esc(d.c.t.nome)}<small>${diagTxt(d)}</small></span></summary><div class="an-d">${diagDet(d)}${diagBot(d)}</div></details>`;
+  $('an-diagnostico').innerHTML = dg.length ? `<div class="an-1"><strong>${esc(dg[0].c.t.nome)}</strong><p class="muted">${diagTxt(dg[0])}</p>${botaoAcao(dg[0]).replace('<button class="primary"', '<button class="primary grande"')}</div>
+      <details class="an-l" data-k="porque"${aberta('porque')}><summary><span class="an-n">Por que este?</span></summary><div class="an-d">${diagDet(dg[0])}<div class="row"><button class="mini" data-action="porNoFoco" data-tid="${dg[0].c.tp}">${dg[0].c.foco ? '✓ em foco' : 'Pôr no foco do plano'}</button></div></div></details>
+      ${dg.length > 1 ? `<details class="an-l" data-k="outros"${aberta('outros')}><summary><span class="an-n">${dg.length === 2 ? 'Mais 1 tópico' : `Mais ${dg.length - 1} tópicos`}</span></summary><div class="an-d an-dentro">${dg.slice(1).map(diagLin).join('')}</div></details>` : ''}`
+    : `<p class="muted" style="margin:0">Ainda não há erros suficientes para dizer (mínimo de ${regra('minErrosTopico')} erros por tópico nos últimos 90 dias). Cada questão feita no app entra aqui.</p>`;
 
   // Por matéria
   const edM = editalEstudado(contas).m;
@@ -7376,8 +7405,9 @@ function renderAnalise() {
     const linhas = cs.slice().sort((a, b) => b.prio - a.prio).map(c => `<tr><td>${esc(c.t.nome)}</td><td>${(c.peso * 100).toFixed(1)}%</td>
       <td>${c.resp ? pctTxt(c.pHat) + ` <span class="muted">(${c.resp})</span>` : '—'}</td><td>${c.ultimo ? pctTxt(c.risco) : 'não visto'}</td>
       <td>${c.ultimo ? (c.prox <= hoje() ? '<span class="erro-c">vencida</span>' : 'em ' + diasEntre(hoje(), c.prox) + 'd') : '—'}</td></tr>`).join('');
-    return `<details class="mat-an"><summary><strong>${esc(m.nome)}</strong>
-      <span class="muted">${fatiaNota(m)}% da nota · edital estudado ${pctTxt(cobM)} · acerto ${qs.length ? pct(am, qs.length) + '%' : '—'} (${qs.length}) · retenção ${pctTxt(rm.geral)}${manQ ? ` · lançadas à mão: ${pct(manA, manQ)}% (${manQ})` : ''}</span></summary>
+    return `<details class="mat-an" data-k="m${m.id}"${aberta('m' + m.id)}><summary><strong>${esc(m.nome)}</strong>
+      <span class="muted">${fatiaNota(m)}% da nota · ${qs.length ? pct(am, qs.length) + '% de acerto' : 'sem questões no período'}</span></summary>
+      <p class="muted">Edital estudado ${pctTxt(cobM)} · ${pl(qs.length, 'questão', 'questões')} no período · lembrou nas revisões ${pctTxt(rm.geral)}${manQ ? ` · lançadas à mão: ${pct(manA, manQ)}% (${manQ})` : ''}</p>
       <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Tópico (por prioridade)</th><th>Peso</th><th>Acerto estimado (pesa o recente)</th><th>Risco de esquecer</th><th>Revisão</th></tr></thead><tbody>${linhas}</tbody></table></div></details>`;
   }).join('');
 
@@ -7422,7 +7452,7 @@ function renderAjustesPlano() {
   $('cfg-duracao').value = state.config.duracaoProvaMin;
   $('cfg-reserva').value = state.config.reservaGabaritoMin;
   $('cfg-avisar').checked = !!state.config.avisarMudancas;
-  $('cfg-bteoria').value = regra('duracaoBloco'); $('cfg-bquestoes').value = regra('duracaoQuestoes');
+  $('cfg-bteoria').value = regra('duracaoBloco'); $('cfg-antes').value = regra('questoesAntes'); $('cfg-bquestoes').value = regra('duracaoQuestoes');
   const red = state.config.redacao;
   $('cfg-red-dias').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(i => `<label class="opc"><input type="checkbox" id="cfg-red${i}"${red.dias.includes(i) ? ' checked' : ''}> ${DIAS_SEMANA[i]}</label>`).join('');
   $('cfg-red-min').value = red.min;
@@ -7459,13 +7489,15 @@ function salvarConfigPlano() {
   const res = parseInt($('cfg-reserva').value, 10) || 0;
   if (res < 0 || res > 120 || dur - res < 10) return toast('Reserva para o gabarito: entre 0 e 120 minutos, e menor que a duração da prova');
   const bt = parseInt($('cfg-bteoria').value, 10), bq = parseInt($('cfg-bquestoes').value, 10);
+  const qa = parseInt($('cfg-antes').value, 10);
+  if (!(qa >= 0 && qa <= 10)) return toast('Questões antes da teoria: entre 0 e 10');
   const iT = REGRA_ITENS.duracaoBloco, iQ = REGRA_ITENS.duracaoQuestoes;
   if (!(bt >= iT.min && bt <= iT.max)) return toast(`Bloco de teoria: entre ${iT.min} e ${iT.max} minutos`);
   if (!(bq >= iQ.min && bq <= iQ.max)) return toast(`Bloco de questões: entre ${iQ.min} e ${iQ.max} minutos`);
   const rmin = parseInt($('cfg-red-min').value, 10) || 0;
   if (rmin < 0 || rmin > 300) return toast('Redação: entre 0 e 300 minutos');
   state.config.horasSemana = hs; state.config.duracaoProvaMin = dur; state.config.reservaGabaritoMin = res; state.config.avisarMudancas = $('cfg-avisar').checked;
-  [['duracaoBloco', bt], ['duracaoQuestoes', bq]].forEach(([id, v]) => { if (v === valorBaseRegra(id)) delete state.regras[id]; else state.regras[id] = v; });
+  [['duracaoBloco', bt], ['duracaoQuestoes', bq], ['questoesAntes', qa]].forEach(([id, v]) => { if (v === valorBaseRegra(id)) delete state.regras[id]; else state.regras[id] = v; });
   state.config.redacao = { dias: [0, 1, 2, 3, 4, 5, 6].filter(i => $('cfg-red' + i).checked), min: rmin };
   recalcularHoje(true);
   salvar(); renderAjustesPlano(); toast('Cronograma atualizado: os próximos dias já foram recalculados');
@@ -7674,7 +7706,7 @@ function questoesParaBloco(b) {
   } else {
     // vencidas (a chance de lembrar caiu até o alvo) primeiro, até metade do bloco; depois as novas; depois o resto
     const n = Math.max(1, nDoBloco(b) - (b.prog || 0));
-    const novas = novasNaEscada(embaralhar(qs.filter(q => !hist(q.id) || !hist(q.id).vistas)), b.tp);
+    const novas = antesPrimeiro(novasNaEscada(embaralhar(qs.filter(q => !hist(q.id) || !hist(q.id).vistas)), b.tp), t);
     const vencidas = qs.filter(q => hist(q.id) && hist(q.id).vistas && mq[q.id] && mq[q.id].prox <= h).sort((a, c) => rq(a.id) - rq(c.id));
     const resto = qs.filter(q => !novas.includes(q) && !vencidas.includes(q)).sort((a, c) => rq(a.id) - rq(c.id));
     const nV = Math.min(vencidas.length, Math.ceil(n / 2));
@@ -7829,7 +7861,7 @@ function concluirEtapa() {
 function comecarEtapa() {
   const et = etapaAtual(); if (!et) return;
   et.intro = false;
-  renovarEtapa(et);
+  renovarEtapa(et); prepararAntes(et);
   if (et.run && et.run.simulado && !et.run.simulado.inicio) et.run.simulado.inicio = Date.now();
   renderSessao();
 }
@@ -7856,7 +7888,7 @@ function teoriaAvaliar(el) {
   const b = blocoDaEtapa(et);
   registrarTeoria(et, Object.assign({ rc }, b && b.parte < b.de ? { pt: 1, fr: (et.trecho || trechoDoBloco(b)).fr } : {}));
   // compara o tempo real com o previsto (só blocos de teoria; revisão é curta)
-  const prev = b ? b.min : regra('duracaoBloco'), real = et.seg / 60;
+  const prev = minTeoriaDoBloco(b), real = et.seg / 60;
   if (!et.revisao && et.seg) {
     if (real >= prev + 10) { et.fase = 'passou'; et.dif = Math.round(real - prev); renderSessao(); return; }
     if (real <= prev - 10) { et.fase = 'sobrou'; et.dif = Math.round(prev - real); renderSessao(); return; }
@@ -7911,7 +7943,7 @@ function teoriaMaisQuestoes() {
 setInterval(() => {
   const el = document.getElementById('sg-crono'), et = sg && sg.etapas && sg.etapas[sg.i];
   if (!el || !et || !et.t0) return;
-  const b = blocoDaEtapa(et), prev = b ? b.min : regra('duracaoBloco'), min = Math.floor(((sg.paraEm || Date.now()) - et.t0) / 60000);
+  const b = blocoDaEtapa(et), prev = minTeoriaDoBloco(b), min = Math.floor(((sg.paraEm || Date.now()) - et.t0) / 60000);
   el.textContent = `⏱ ${min} de ${prev} min`;
   el.classList.toggle('passou', min > prev);
 }, 1000);
@@ -7944,6 +7976,7 @@ function responderSessao(el) {
   const et = etapaAtual(), it = itemAtual(); if (!it || et.run.escolhas[it.chave] !== undefined) return;
   const run = et.run, i = +el.dataset.i, ok = i === it.q.r;
   if (!exigirConfianca(run, it.chave)) return;
+  if (!histQ(it.q.id) && !it.volta) { const pal = palpiteDe(it.q.id); if (pal !== undefined) (run.palpite = run.palpite || {})[it.q.id] = pal; }
   run.escolhas[it.chave] = i;
   const meta = { seg: segundosGastos(run, it.chave), conf: confDe(run, it.chave), origem: it.ex ? 'e' : run.simulado ? 's' : run.partida ? 'p' : run.misto ? 'x' : 'g' };
   if (it.volta) { // segunda tentativa logo depois: conta como treino, não como domínio
@@ -8015,6 +8048,7 @@ function renderSessao() {
       : ant.tipo === 'flash' ? `Etapa anterior: ${ant.ok} de ${ant.feitos} cartões lembrados.` : 'Etapa anterior concluída.') : '';
     const oque = et.teste ? `${pl(et.run.itens.length, 'questão', 'questões')} do tópico. Acertando ${Math.min(4, et.run.itens.length)}, a teoria sai do plano; senão, ela vem em seguida`
       : et.tipo === 'flash' ? `${pl(Math.min(et.n, cartoesVencidos().length), 'cartão', 'cartões')} para lembrar`
+      : et.tipo === 'teoria' && !et.revisao && !(b && b.parte > 1) && !andamentoTeoria(et.tp).seg && questoesAntes(getTopico(et.m, et.tp)).length ? `ver ${questoesAntes(getTopico(et.m, et.tp)).length} questões no palpite, ler as anotações, escrever o que lembra sem olhar e conferir`
       : et.tipo === 'teoria' ? 'ler as anotações, escrever o que lembra sem olhar e conferir'
       : et.tipo === 'misto' ? `${pl(et.run.itens.length, 'questão', 'questões')} de ${pl(new Set(et.run.itens.map(x => x.topicoId)).size, 'tópico', 'tópicos')} já vistos, misturadas: antes de resolver, identifique o assunto; a que você errar volta mais adiante`
       : et.tipo === 'partida' ? `${pl(et.run.itens.length, 'questão', 'questões')} de todas as matérias, para o app conhecer o seu ponto de partida. Não tem nota: se não souber, aperte “Não sei”, que ajuda mais que chutar`
@@ -8053,6 +8087,7 @@ function renderSessao() {
     el.innerHTML = `<div class="card center">
       <div class="big" style="color:${corPct(pct(p.a, p.n))}">${p.a}/${p.n}</div><div>certas nesta etapa</div>
       ${voltas.length ? `<p class="muted">Na segunda tentativa: ${vOk} de ${voltas.length}.</p>` : ''}
+      ${htmlAntesDepois(run)}
       ${sim ? `<p class="muted">Tempo: ${fmtSeg(((sim.fim || Date.now()) - sim.inicio) / 1000)} · alvo: ${fmtSeg(sim.alvoSeg)}</p>` : ''}
       ${podeMais(et) ? htmlSobrouTempo(et) : ''}
       <button class="primary grande" data-action="concluirEtapa" data-enter>${sg.i + 1 < sg.etapas.length ? 'Próxima etapa →' : 'Ver o fechamento'}</button>
@@ -8073,7 +8108,7 @@ function renderSessao() {
     ${htmlQuestao(q, run.escolhas[it.chave], {
       acaoResponder: 'responderSessao', acaoEnviar: 'enviarErroSessao', acaoProxima: 'sessaoProxima', idTipo: 'sg-tipo',
       acaoAnterior: 'sessaoAnterior', temAnterior: run.idx > 0, conf: confEscolhida(run, it.chave),
-      enviado: !!run.enviados[q.id], temProxima: run.idx + 1 < run.itens.length || (!!run.mais && resta > 0), ordem: ordemAlternativas(run, q), naoSei: !!run.partida,
+      palpite: it.volta ? undefined : (run.palpite || {})[q.id], enviado: !!run.enviados[q.id], temProxima: run.idx + 1 < run.itens.length || (!!run.mais && resta > 0), ordem: ordemAlternativas(run, q), naoSei: !!run.partida,
     })}</div>`;
   if (run.simulado) { sessaoAlSim = run; ligarRelogioSessao(); }
 }
@@ -8179,6 +8214,80 @@ function trechoTeoria(texto, fr, restam) {
   const fim = restam > 1 ? perto(ini + (L - ini) / restam, ini, L) || L : L;
   return { ini, fim, fr: L ? fim / L : 1 };
 }
+/* Questões antes da teoria: no palpite, para ver os termos e como a banca cobra. Não viram resposta: nada de nota, revisão ou
+   domínio. O palpite fica em t.antes = {d: dia, m: {id da questão: alternativa, ou -1 para "não faço ideia"}}. As mesmas
+   questões abrem o primeiro bloco de questões do tópico, aí valendo, e mostram o que você tinha marcado. */
+function questoesAntes(t) {
+  const n = regra('questoesAntes'); if (!n || !t || !t.banco || t.antes) return [];
+  const qs = questoesDoBanco(t.banco).filter(q => !histQ(q.id)); if (qs.length < 3) return [];
+  const b = bancaU(bancaProva()), par = new Set(bancasParecidas().map(bancaU));
+  const classe = q => { const u = bancaU(q.banca); return !u || u === 'TREINO' ? 3 : b && u === b ? 0 : par.has(u) ? 1 : 2; };
+  const termos = q => new Set((normTxt(q.enunciado + ' ' + q.alt.join(' ')).match(/[a-z]{6,}/g) || []));
+  const l = embaralhar(qs).map(q => ({ q, c: classe(q), d: nivelQ(q) === 3, t: termos(q) })), out = [], ja = new Set();
+  const maxD = Math.floor(n * 0.4), maxR = Math.ceil(n * 0.6); // no máximo 2 difíceis em 5; das reais, até 3 em 5, para sobrar lugar a outros termos
+  const nota = x => { let novo = 0; x.t.forEach(w => { if (!ja.has(w)) novo++; }); return (x.t.size ? novo / x.t.size : 0) * 2 + Math.min(1, novo / 30) - x.c * 0.6; };
+  for (let volta = 0; volta < 3 && out.length < n; volta++) // 1ª volta com os dois limites, 2ª só com o das difíceis, 3ª completa
+    while (out.length < n) {
+      const c = l.filter(x => !out.includes(x) && (volta > 1 || !(x.d && out.filter(y => y.d).length >= maxD)) && (volta || !(x.c < 3 && out.filter(y => y.c < 3).length >= maxR)));
+      if (!c.length) break;
+      const m = c.map(x => [nota(x), x]).reduce((a, x) => x[0] > a[0] ? x : a)[1]; out.push(m); m.t.forEach(w => ja.add(w));
+    }
+  return out.sort((a, x) => a.d - x.d).map(x => x.q);
+}
+// Minutos reservados no bloco de teoria: cerca de 1 por questão, só na primeira vez do tópico
+function minutosAntes(c) {
+  if (c._teoSim || c.meio || (c.t && c.t.antes) || !c.t || !c.t.banco) return 0;
+  if (c._nAntes === undefined) { const n = regra('questoesAntes'), q = n ? questoesDoBanco(c.t.banco).filter(x => !histQ(x.id)).length : 0; c._nAntes = q < 3 ? 0 : Math.min(n, q); }
+  return Math.ceil(c._nAntes / 5) * 5;
+}
+function minTeoriaDoBloco(b) { return b ? b.min - (b.pre || 0) : regra('duracaoBloco'); } // sem as questões do começo
+function palpiteDe(qid) { for (const m of state.materias) for (const t of m.topicos) if (t.antes && t.antes.m && t.antes.m[qid] !== undefined) return t.antes.m[qid]; }
+function antesPrimeiro(lista, t) { // as do palpite, ainda não respondidas valendo, abrem a fila
+  if (!t || !t.antes || !t.antes.m) return lista;
+  const e = q => t.antes.m[q.id] !== undefined && !histQ(q.id); return lista.filter(e).concat(lista.filter(q => !e(q)));
+}
+function prepararAntes(et) {
+  if (et.tipo !== 'teoria' || et.revisao || et.erradas || et.antes || et.t0 || et.fase !== 'ler') return;
+  const b = blocoDaEtapa(et), t = getTopico(et.m, et.tp); if (!t || (b && b.parte > 1) || andamentoTeoria(et.tp).seg) return;
+  const qs = questoesAntes(t); if (!qs.length) return;
+  et.fase = 'antes'; et.antes = { ids: qs.map(q => q.id), i: 0, m: {}, ordens: {} };
+}
+function anteMarcar(el) {
+  const et = etapaAtual(); if (!et || et.fase !== 'antes') return;
+  const a = et.antes; a.m[a.ids[a.i]] = +el.dataset.i; a.i++;
+  if (a.i >= a.ids.length) return anteFim();
+  renderSessao(); window.scrollTo(0, 0);
+}
+function anteFim() { // terminou ou pulou: começa a leitura, e só agora o relógio da teoria anda
+  const et = etapaAtual(); if (!et || et.fase !== 'antes') return;
+  const t = getTopico(et.m, et.tp), m = et.antes.m;
+  if (t && Object.keys(m).length) { t.antes = { d: hoje(), m }; marcarEstudo(); salvar(); }
+  et.fase = 'ler'; et.t0 = 0; renderSessao(); window.scrollTo(0, 0);
+}
+function htmlAntes(et, t) {
+  const a = et.antes, q = questoesDoBanco(t.banco).find(x => x.id === a.ids[a.i]); if (!q) { setTimeout(anteFim, 0); return ''; }
+  const ordem = ordemAlternativas(a, q);
+  return `<div class="card">
+      <div class="bp-tipo">Antes de ler · ${a.i + 1} de ${a.ids.length}</div><h3>${esc(t.nome)}</h3>
+      <p class="muted">${a.i ? 'No palpite. Repare nos termos que você não conhece.' : 'Marque no palpite: não vale nota, e o gabarito não aparece agora. É só para ver os termos e como a banca cobra, e depois ler a teoria procurando isso.'}</p>
+      <h4 class="q-titulo">${esc(rotuloQ(q))}</h4>${htmlFonteQ(q)}${htmlBaseQ(q)}
+      <div class="enunciado">${fmtQ(q.enunciado)}</div>${htmlImgQ(q)}
+      <div class="alts">${ordem.map((i, pos) => `<button class="alt" data-action="anteMarcar" data-i="${i}">${fmtQ((q.ce ? '' : 'ABCDE'[pos] + ') ') + q.alt[i])}</button>`).join('')}</div>
+      <button class="grande" style="margin-top:.7rem" data-action="anteMarcar" data-i="-1">Não faço ideia</button>
+      <button class="link-discreto" data-action="anteFim">Ir direto para a teoria</button></div>`;
+}
+// Na leitura: as questões vistas antes, para procurar a resposta no texto. Sem gabarito enquanto não forem respondidas valendo
+function htmlVistasAntes(t) {
+  if (!t.antes || !t.antes.m || !t.banco) return '';
+  const qs = questoesDoBanco(t.banco).filter(q => t.antes.m[q.id] !== undefined && !histQ(q.id)); if (!qs.length) return '';
+  return `<details class="teste-erradas"><summary><strong>Procure no texto a resposta ${qs.length === 1 ? 'desta questão' : `destas ${qs.length} questões`}</strong></summary>
+      ${qs.map((q, n) => `<div class="ante-q"><strong>${n + 1}.</strong> ${htmlBaseQ(q)}${fmtQ(q.enunciado)}${htmlImgQ(q)}<ul>${q.alt.map((x, i) => `<li>${fmtQ(x)}${t.antes.m[q.id] === i ? ' <span class="tag">seu palpite</span>' : ''}</li>`).join('')}</ul></div>`).join('')}</details>`;
+}
+// No fim do bloco de questões: o palpite de antes contra a resposta de agora
+function htmlAntesDepois(run) {
+  const l = run.itens.filter(x => !x.volta && run.escolhas[x.chave] !== undefined && run.palpite && run.palpite[x.q.id] !== undefined); if (l.length < 2) return '';
+  return `<p class="muted">Nas ${l.length} questões vistas antes da teoria: você acertou <strong>${l.filter(x => run.palpite[x.q.id] === x.q.r).length}</strong> no palpite e <strong>${l.filter(x => run.escolhas[x.chave] === x.q.r).length}</strong> agora.</p>`;
+}
 let _forte = null, _forteVer = '';
 function materiaForteC(m) { // 70% ou mais no ponto de partida, com 3 respostas ou mais na matéria
   if (_forteVer !== String(state.eventos.length)) {
@@ -8193,6 +8302,10 @@ function testeRapidoConta(c) { return c.teoriaFalta > 0 && (!c.visto || c.novo) 
 // lembrar + conferir) depois das 3 primeiras teorias, que vão com o tempo cheio: é o que o app espera para medir.
 function blocoTeoria(c, bQ, lim, jaPrevistas) {
   if (testeRapidoConta(c)) return { min: Math.min(bQ, minutosQuestoes(5), lim) };
+  const pre = minutosAntes(c); if (!pre || lim - pre < 15) return blocoLeitura(c, lim, jaPrevistas);
+  const p = blocoLeitura(c, lim - pre, jaPrevistas); p.min += pre; p.pre = pre; return p;
+}
+function blocoLeitura(c, lim, jaPrevistas) {
   const p = planoTeoria(c.m, c.tp, lim, c._and);
   if (!(jaPrevistas >= 3) || (state.regras || {}).duracaoBloco !== undefined || minutosTeoria(c.m, c.tp) !== null) return p;
   const n = resumoTexto(c.t).length; return n ? Object.assign(p, { min: Math.min(p.min, Math.max(10, Math.ceil((n / 900 + 6) / 5) * 5)) }) : p;
@@ -8244,8 +8357,9 @@ function teoriaTextoTodo() { const et = etapaAtual(); if (!et) return; et.inteir
 function htmlTeoriaSessao(et) {
   const t = getTopico(et.m, et.tp);
   if (!t) { setTimeout(concluirEtapa, 0); return ''; }
+  if (et.fase === 'antes') return htmlAntes(et, t);
   if (!et.t0) et.t0 = Date.now();
-  const b = blocoDaEtapa(et), prev = b ? b.min : regra('duracaoBloco');
+  const b = blocoDaEtapa(et), prev = minTeoriaDoBloco(b);
   const emPartes = b && b.de > 1, naoAcaba = emPartes && b.parte < b.de;
   if (emPartes && !et.trecho) et.trecho = trechoDoBloco(b);
   const crono = `<span class="sg-crono" id="sg-crono">⏱ ${Math.floor((Date.now() - et.t0) / 60000)} de ${prev} min</span>`;
@@ -8269,6 +8383,7 @@ function htmlTeoriaSessao(et) {
   if (et.fase === 'ler') return `<div class="card">
       <div class="bp-tipo">Passo 1 de 3 · Ler ${crono}</div><h3>${esc(t.nome)}</h3>
       ${et.erradas && et.erradas.length ? `<div class="teste-erradas"><strong>No teste, você errou ${et.erradas.length === 1 ? 'esta' : 'estas'}:</strong><ol>${et.erradas.map(x => `<li>${esc(String(x).slice(0, 160))}${String(x).length > 160 ? '…' : ''}</li>`).join('')}</ol></div>` : ''}
+      ${et.revisao ? '' : htmlVistasAntes(t)}
       ${material}
       <button class="primary grande" data-action="teoriaAvancar" data-fase="lembrar" data-enter>Já estudei → testar o que lembro</button>
       ${!et.revisao && !et.erradas && questoesTeste(et.m, et.tp).length >= 3 ? '<button class="link-discreto" data-action="testarPrimeiro">Já sei este assunto: testar primeiro</button>' : ''}
@@ -8728,6 +8843,7 @@ function htmlFimBlocoC(et) {
   return `<div class="card center">
     <div class="bp-tipo">Bloco concluído</div><h3 style="margin:.3rem 0">${esc(nome)}</h3>
     <p class="muted">${pl(feitas.length, 'questão feita', 'questões feitas')}${rever ? ` · ${rever} para rever` : ''}</p>
+    ${htmlAntesDepois(run)}
     <p style="margin:1rem 0 .3rem"><strong>Como foi?</strong></p>
     <div class="comofoi">${[['facil', 'Fácil'], ['ok', 'Ok'], ['arrastado', 'Arrastado']].map(([v, n]) => `<button class="mini${et.comoFoi === v ? ' ativo' : ''}" data-action="comoFoiC" data-v="${v}" aria-pressed="${et.comoFoi === v}">${n}</button>`).join('')}</div>
     ${mais ? htmlSobrouTempo(et) : ''}
@@ -8976,7 +9092,7 @@ function aplicarModo() {
   if (an) an.textContent = simples ? 'Meu progresso' : 'Análise';
   const met = $('p-metricas');
   if (met) { if (simples) $('tab-analise').prepend(met); else $('p-estudar-agora').after(met); }
-  const pc = $('prova-card'); if (pc) { if (simples) { const a = $('p-metricas'); if (a && a.parentNode === $('tab-analise')) a.after(pc); else $('tab-analise').prepend(pc); } else $('aleatorio-card').after(pc); }
+  const pc = $('prova-card'); if (pc) { if (simples) $('an-acoes').after(pc); else $('aleatorio-card').after(pc); }
   TITULOS.analise = simples ? 'Meu progresso' : 'Análise';
 }
 function escolherModo(el) {
@@ -9004,7 +9120,7 @@ const ACOES = {
   irAba,
   // Estudar agora, confiança e modo
   iniciarSessao, pausarSessao, encerrarSessao, comecarEtapa, pularEtapa, concluirEtapa, teoriaAvancar, teoriaAvaliar,
-  teoriaContinuarDepois, teoriaAjustarDia, teoriaSeguir, teoriaMaisQuestoes, teoriaTextoTodo,
+  teoriaContinuarDepois, teoriaAjustarDia, teoriaSeguir, teoriaMaisQuestoes, teoriaTextoTodo, anteMarcar, anteFim,
   editarResumo, concluirEdicaoResumo, restaurarResumo,
   limparMudancas, alternarAgenda, alternarTelaCheia,
   restaurarPonto, procurarAtualizacoes, aplicarAtualizacoes,
