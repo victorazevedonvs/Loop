@@ -9,7 +9,7 @@
    "banca": "FCC",
    "descricao": "Edital, teoria e questões por tópico de Português, Matemática e Raciocínio Lógico, Matemática Financeira, Probabilidade e Estatística, Atualidades, Conhecimentos Bancários, Vendas, Ética e Informática.",
    "atualizado": "2026-12-29",
-   "kb": 11439,
+   "kb": 11503,
    "pacotes": [
     {
      "id": "banestes-edital",
@@ -112,9 +112,9 @@
     {
      "id": "exatas-provas",
      "nome": "Exatas — questões de provas",
-     "edicao": 4,
+     "edicao": 5,
      "arquivo": "conteudo/pacotes/exatas-provas.json",
-     "kb": 238
+     "kb": 241
     },
     {
      "id": "info-provas",
@@ -154,9 +154,9 @@
     {
      "id": "exatas-complemento",
      "nome": "Exatas — estatística e fluxo de caixa",
-     "edicao": 4,
+     "edicao": 5,
      "arquivo": "conteudo/pacotes/exatas-complemento.json",
-     "kb": 62
+     "kb": 123
     },
     {
      "id": "atualidades",
@@ -267,7 +267,7 @@
    "banca": "",
    "descricao": "Edital de 2013 como base (edital anterior). Teoria e questões de Política de Saúde, Enfermagem e Informática, e questões de Português e Raciocínio Lógico.",
    "atualizado": "2026-12-29",
-   "kb": 11268,
+   "kb": 11271,
    "pacotes": [
     {
      "id": "sesa-edital",
@@ -349,9 +349,9 @@
     {
      "id": "exatas-provas",
      "nome": "Exatas — questões de provas",
-     "edicao": 4,
+     "edicao": 5,
      "arquivo": "conteudo/pacotes/exatas-provas.json",
-     "kb": 238
+     "kb": 241
     },
     {
      "id": "info-provas",
@@ -417,7 +417,7 @@
    "banca": "IDECAN",
    "descricao": "Oficial da Polícia Militar do ES, pelo edital de 2024. Teoria e questões de Português, Raciocínio Lógico, Geografia, História, Informática e Direito.",
    "atualizado": "2026-12-29",
-   "kb": 11522,
+   "kb": 11525,
    "pacotes": [
     {
      "id": "cfo-pmes-edital",
@@ -485,9 +485,9 @@
     {
      "id": "exatas-provas",
      "nome": "Exatas — questões de provas",
-     "edicao": 4,
+     "edicao": 5,
      "arquivo": "conteudo/pacotes/exatas-provas.json",
-     "kb": 238
+     "kb": 241
     },
     {
      "id": "info-provas",
